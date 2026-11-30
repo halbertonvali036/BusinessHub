@@ -1,0 +1,496 @@
+# BusinessHub
+
+**One workspace. Every department. Smarter decisions.**
+
+BusinessHub is a Forge app for Jira Cloud that brings People & Culture, Marketing,
+Finance, Sales, Operations and delivery into a single permission-aware workspace.
+It combines a cross-department operating model, real Jira work-item integration,
+deterministic business analytics and a grounded Rovo agent.
+
+Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
+
+- **Current development version:** 4.6.0
+- **Platform:** Atlassian Forge, Jira Cloud
+- **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
+- **Data:** Forge SQL, one database per installation
+- **AI:** Rovo agent plus eight read-only Rovo MCP tools
+
+---
+
+## Why BusinessHub
+
+Most business teams run on disconnected tools and spreadsheets. A campaign is
+approved in one place, staffed in another, delivered in a third, and reported on
+somewhere else. BusinessHub models the whole hand-off inside Jira:
+
+1. Marketing creates a campaign and requests a budget.
+2. Finance approves or rejects the request.
+3. HR assigns an eligible delivery team.
+4. Operations plans the project and creates tasks, optionally linked to Jira issues.
+5. Delivery status, spend, workload and risks roll up into one recorded view.
+
+Every role sees only the records it is allowed to see. Every write is validated,
+revision-checked, idempotent and audited. The AI layer reads the same
+permission-filtered facts as the UI — it does not invent business data.
+
+---
+
+## Features
+
+### Cross-department workspace
+
+- Unified campaigns, workflows, projects, tasks, budgets and people records.
+- Department envelopes for HR, Marketing, Finance, Sales and Operations.
+- Campaign → budget request → HR staffing → operations plan → delivery flow.
+- Tasks with owners, priorities, due dates, labels, comments and status history.
+- Fictional demo workspace for evaluation without touching real data.
+
+### Role-based access control
+
+Eight roles: **Admin, HR, Marketing, Finance, Sales, Operations, Employee,
+Viewer**.
+
+- Server-side role checks on every read and write.
+- Projections remove HR records, customer data, financial fields, workflows,
+  projects and tasks a role may not see.
+- Monetary values are zeroed only after the role check, never used as facts for
+  a role that cannot read them.
+- Self-demotion and removal of the last administrator are blocked.
+- All access changes are audited.
+
+### Jira work-item integration
+
+- Connect a BusinessHub project to an existing Jira project and issue type.
+- Create a Jira issue from a BusinessHub task using the signed-in user's own
+  Jira permissions.
+- Duplicate creation is prevented by a durable per-task intent and a random
+  correlation label.
+- Ambiguous Jira responses are recovered by marker or acknowledged ID; the app
+  never silently resends.
+- Read live Jira status, refresh it, or apply an available Jira transition.
+- Jira IDs, keys and cached status are returned only by the caller-authorised
+  Jira resolver.
+
+### AI and Rovo
+
+- **Recorded analysis:** facts, risks and rule-based recommendations computed
+  deterministically from the caller's projected workspace.
+- **Workflow bottlenecks:** per-stage active counts, average/longest days in
+  stage and the workflows waiting there.
+- **Next actions:** a server-ranked top-three list, not model-generated ranking.
+- **Rovo agent:** `BusinessHub AI` answers questions through nine declared
+  actions, quotes recorded values and labels any model judgement.
+- **Rovo MCP:** eight read-only tools exposed to Rovo Studio custom agents and
+  opt-in third-party MCP clients.
+- **Confirmation-only writes:** a task can only be created through the in-app
+  preview and confirmation code. Chat and MCP cannot authorise a write.
+
+### Operations and audit
+
+- Revision-based storage with optimistic concurrency.
+- Account-scoped idempotency keys for safe transport retries.
+- Audit pagination and periodic compaction without deleting audit history.
+- Bounded workspace size and replay window for predictable storage behaviour.
+
+---
+
+## Architecture
+
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│ Jira Cloud                                                       │
+│                                                                  │
+│  ┌────────────────────────┐      ┌────────────────────────────┐  │
+│  │ Custom UI              │      │ UI Kit role console        │  │
+│  │ React + TypeScript     │      │ @forge/react               │  │
+│  │ Vite + Tailwind        │      │ Project page               │  │
+│  └───────────┬────────────┘      └─────────────┬──────────────┘  │
+│              │ @forge/bridge                   │ resolver        │
+│              ▼                                 ▼                 │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │ Forge resolver and Rovo action functions                   │  │
+│  │ identity → role projection → validation → service          │  │
+│  └───────────┬───────────────────────┬────────────────────────┘  │
+│              │                       │                           │
+│              ▼                       ▼                           │
+│  ┌──────────────────────┐   ┌────────────────────────────────┐   │
+│  │ Forge SQL            │   │ Jira REST API v3 (asUser)      │   │
+│  │ bh_revision          │   │ projects, metadata, issues,    │   │
+│  │ bh_agent_confirmation│   │ transitions, permissions       │   │
+│  └──────────────────────┘   └────────────────────────────────┘   │
+│              │                                                   │
+│              ▼                                                   │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │ Rovo                                                       │  │
+│  │ rovo:agent actions  •  rovo:mcp read-only tools            │  │
+│  └────────────────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+### Design principles
+
+- **One authorization path.** Resolver and Rovo/MCP calls both resolve a trusted
+  Forge identity, then reuse the same workspace service and projections.
+- **One write path.** Business mutations go through `service.mutate`, which
+  validates the command, checks the revision and records the audit entry.
+- **Deterministic analytics.** Figures come from the database. Rules produce
+  risks and recommendations. A language model may explain them, not invent them.
+- **Additive storage.** New capabilities extend the revision document instead of
+  replacing it, so upgrades do not reset installations.
+
+---
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Platform | Atlassian Forge |
+| Product | Jira Cloud |
+| Backend runtime | Node.js 24.x Forge runtime, ES modules |
+| Resolver | `@forge/resolver`, `@forge/api` |
+| Storage | Forge SQL (`@forge/sql`, MySQL engine) |
+| Frontend | React 18, TypeScript, Vite |
+| Styling | Tailwind CSS |
+| UI Kit console | `@forge/react` |
+| Icons and charts | `lucide-react`, Recharts |
+| Validation | Zod |
+| Tests | Node test runner, `tsx`, Playwright Core |
+| AI integration | Rovo agent, Rovo MCP |
+
+---
+
+## Repository structure
+
+```text
+BusinessHub/
+├── manifest.yml                 Forge modules, actions, scopes and functions
+├── src/
+│   ├── index.js                 Resolver definitions and Rovo action wrappers
+│   ├── backend/
+│   │   ├── access.js            Identity, roles and role projections
+│   │   ├── service.js           Load, mutate, bootstrap and audit
+│   │   ├── repository.js        Forge SQL revision repository
+│   │   ├── migrations.js        Schema migrations
+│   │   ├── validation.js        Command schemas and business rules
+│   │   ├── domain.js            Domain model and invariants
+│   │   ├── roles.js             Role console service
+│   │   ├── directory.js         Jira user directory
+│   │   ├── agent/               Analytics, actions and confirmations
+│   │   └── jira/                Jira REST client and integration service
+│   └── console/                 UI Kit role console
+├── static/hello-world/          Custom UI frontend
+│   └── src/
+│       ├── pages/               Overview, Finance, Marketing, Sales, HR,
+│       │                        Operations, Workflows, Settings, AI
+│       ├── components/          Shared UI and domain components
+│       ├── services/            Bridge, Jira, assistant and repository clients
+│       ├── store/               Reducer and selectors
+│       └── data/                Fictional demo data
+├── tests/                       Backend, security, Jira, manifest and browser tests
+├── PHASE4.md … PHASE8.md        Phase reports and audit evidence
+└── README.md
+```
+
+---
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 22 or newer (the Forge runtime is Node.js 24.x).
+- npm 10 or newer.
+- [Forge CLI](https://developer.atlassian.com/platform/forge/cli-reference/)
+  16 or newer.
+- A Jira Cloud development site.
+- For Rovo: Rovo activated on the site.
+- For the browser test: a Chromium-based browser (Microsoft Edge by default).
+
+### 1. Install dependencies
+
+From the repository root:
+
+```bash
+npm ci
+```
+
+Then install the frontend dependencies:
+
+```bash
+cd static/hello-world
+npm ci
+cd ../..
+```
+
+### 2. Build the frontend
+
+The Forge resource points at `static/hello-world/build`:
+
+```bash
+cd static/hello-world
+npm run build
+cd ../..
+```
+
+The build runs `tsc --noEmit` and then Vite.
+
+### 3. Run the tests
+
+```bash
+npm test
+npm run test:browser
+```
+
+`npm test` covers the backend, RBAC, security, Jira integration, assistant and
+manifest constraints. The browser test uses the built frontend, a local SQLite
+adapter and mocked Bridge/Jira transports.
+
+To use a different installed Chromium channel:
+
+```powershell
+$env:BUSINESSHUB_BROWSER_CHANNEL = "chrome"
+npm run test:browser
+```
+
+### 4. Lint the Forge app
+
+```bash
+forge lint
+```
+
+---
+
+## Forge deployment
+
+> **Important:** `manifest.yml` contains the original app ID
+> `ari:cloud:ecosystem::app/2eb22fe1-cf48-4070-af97-d3654051a7a7`. A fork cannot
+> deploy to that app ID. To deploy independently, create your own Forge app with
+> `forge create` and replace `app.id` in `manifest.yml` with your app ID. Keep
+> the module, action and scope structure.
+
+### Log in and select the app
+
+```bash
+forge login
+```
+
+Run Forge commands from the repository root, where `manifest.yml` lives.
+
+### Deploy to development
+
+```bash
+forge deploy --non-interactive -e development
+```
+
+### Install on a Jira site
+
+```bash
+forge install --non-interactive \
+  --site your-site.atlassian.net \
+  --product jira \
+  --environment development
+```
+
+To upgrade an existing installation after adding scopes or permissions:
+
+```bash
+forge install --non-interactive --upgrade \
+  --site your-site.atlassian.net \
+  --product jira \
+  --environment development
+```
+
+### Initialise the workspace
+
+1. Open **Apps → BusinessHub** in Jira as a Jira administrator.
+2. Select **Initialize as Jira administrator** and accept any consent prompt.
+3. Open **Settings → Roles and permissions** and assign roles.
+4. Leave the workspace empty, or load the fictional demo data **before** adding
+   real records.
+
+The initial administrator can act across departments, but may not decide their
+own budget request. Use a separate Finance account to test the approval hand-off.
+
+### Scopes
+
+| Scope | Purpose |
+| --- | --- |
+| `read:permission:jira` | Verify Jira administration and project permissions |
+| `read:jira-work` | Read projects, issue metadata, issues and transitions |
+| `write:jira-work` | Create issues and apply transitions |
+| `read:jira-user` | Find and validate eligible Jira assignees |
+
+No external egress, third-party API, analytics service or model API key is used.
+
+---
+
+## Rovo agent and Rovo MCP
+
+### Rovo agent
+
+`rovo:agent` key `businesshub-ai` exposes nine actions:
+
+- Business overview
+- Financial analysis
+- Delivery risks
+- Workload analysis
+- Campaign analysis
+- Sales analysis
+- Workflow analysis
+- Executive report
+- Prepare a delivery task
+
+The agent is instructed to quote recorded values, separate facts from rule-based
+recommendations, respect restricted sections and never claim that chat created a
+task. Task creation requires the in-app confirmation dialog.
+
+### Rovo MCP
+
+`rovo:mcp` exposes eight **read-only** analysis tools. The prepare and create
+actions are deliberately excluded from MCP. Rovo chat receives only a task
+preview; confirmation credentials are returned through the in-app resolver.
+
+- Module: `businesshub-mcp`
+- Server name: `BusinessHub Insights`
+- Endpoint:
+  `https://mcp.atlassian.com/forge/2eb22fe1-cf48-4070-af97-d3654051a7a7`
+
+External MCP access is disabled by default. A site or organisation administrator
+must enable it under **Apps → Sites → your site → Connected apps** in Atlassian
+Administration. Tools then run subject to the invoking user's own permissions.
+
+### Analytics model
+
+Every analysis response contains:
+
+- `facts` — values read from the caller's projected workspace;
+- `risks` — deterministic rules with severity and source;
+- `recommendations` — deterministic actions with priority, rationale and owner;
+- `nextActions` — the top three recommendations in server order;
+- `revision` — the workspace revision the facts came from;
+- `restricted` — sections the caller's role cannot read.
+
+No business figure is generated by a language model.
+
+---
+
+## Security and data model
+
+### Storage
+
+The workspace is a bounded document model stored in `bh_revision`. Each commit
+is one revision containing the changed collections and audit metadata. A unique
+revision primary key makes competing writes conflict rather than overwrite each
+other. Each installation and environment has its own Forge SQL database.
+
+- Maximum encoded workspace: 600 kB.
+- Replay is bounded to 24 rows; older changes are compacted into checkpoints.
+- Audit rows and idempotency keys are retained.
+- Money is stored as integer USD cents; no currency conversion is performed.
+
+### Authorization
+
+- Every request resolves identity from the trusted Forge context.
+- No client supplies an installation ID or acting identity.
+- Role assignments are read before each operation.
+- `present()` removes records and fields the role cannot read.
+- Command validation uses strict Zod schemas and rejects unknown fields.
+- Role changes, organization settings and budget decisions are checked again in
+  the mutation service.
+
+### Confirmation-based task creation
+
+1. The app prepares a proposal and stores the exact task fields server-side.
+2. The user sees a preview and a six-character code.
+3. Confirming requires the matching code and an account-bound token.
+4. The token expires after 10 minutes.
+5. A retry reuses the stored request ID and does not create a second task.
+
+Chat can prepare a task preview; MCP exposes analysis only. Neither can
+authorise the write.
+
+### Jira permissions
+
+All Jira calls use `api.asUser()`. Project permission and create metadata are
+checked before creation. A definitive 4xx rejection permits a corrected attempt;
+an uncertain result is recovered by correlation label or acknowledged issue ID.
+The app never automatically resends an unconfirmed creation.
+
+---
+
+## Codegeist 2026
+
+**Event:** Codegeist 2026 — Apps for Business Teams  
+**Team:** Inception  
+**Project:** BusinessHub
+
+The project was built in phases:
+
+| Phase | Focus |
+| --- | --- |
+| 1–3 | Domain model, Forge SQL persistence, RBAC and Custom UI |
+| 4 | Rovo agent, grounded analytics and confirmation-based task creation |
+| 5 | UI Kit role console and administration |
+| 6 | Premium product experience and responsive Custom UI |
+| 7 | Security, performance and final audit |
+| 8 | Rovo MCP, workflow insights and Marketplace readiness |
+
+Phase reports with evidence, test results and limitations:
+
+- [Phase 4 — BusinessHub AI](PHASE4.md)
+- [Phase 5 — Role console](PHASE5.md)
+- [Phase 6 — Product experience](PHASE6.md)
+- [Phase 7 — Security and final audit](PHASE7.md)
+- [Phase 8 — Rovo MCP and Marketplace readiness](PHASE8.md)
+
+### Current status
+
+- Development version **4.6.0** deployed to a Jira development site.
+- **40/40** backend tests, **1/1** built-frontend integration test.
+- Clean `forge lint`, clean frontend TypeScript/Vite build.
+- Zero production-dependency vulnerabilities in both npm projects.
+- Not published to the Atlassian Marketplace.
+- Teamwork Graph evaluated but not implemented; see `PHASE8.md` for the
+  supported alternatives and the existing Jira work-item link.
+
+---
+
+## Known limitations
+
+- Designed for a small, single-customer installation; benchmark before larger
+  rollouts.
+- Custom UI is tested on Chromium-based browsers; Safari and Firefox are not
+  covered by the automated browser test.
+- Jira issue creation supports standard fields and transitions only. Custom
+  required fields without defaults or transition screens with required inputs
+  must be completed in Jira.
+- Jira status is the source for linked issues; changes to other task fields after
+  creation are not mirrored.
+- Rovo chat requires Rovo activation. Rovo MCP is a Preview capability and
+  external access is off until an administrator enables it.
+- Teamwork Graph is not integrated.
+- Marketplace publication requires a privacy policy, terms, support channel,
+  listing assets and a hosted verification pass.
+
+---
+
+## Contributing
+
+This repository is a Codegeist project. Issues and pull requests are welcome.
+
+Before opening a pull request:
+
+```bash
+npm ci
+npm test
+cd static/hello-world && npm ci && npm run build
+cd ../..
+forge lint
+```
+
+Please do not commit real customer data, credentials or environment files.
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE).

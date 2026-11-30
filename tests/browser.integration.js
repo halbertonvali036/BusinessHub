@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { basename, join } from 'node:path';
+import test from 'node:test';
+import { chromium } from 'playwright-core';
+import { storage } from './support/sqlite.js';
+import { createJiraService } from '../src/backend/jira/service.js';
+import { createAgentService } from '../src/backend/agent/service.js';
+
+test('built frontend saves a cross-role workflow through Bridge and reloads shared state', { timeout: 80_000 }, async () => {
+  const { repo, service, db, confirmations } = storage();
+  const agent = createAgentService({ service, confirmations, jira: { create: async () => { throw new Error('Not requested'); } } });
+  const delivery = { id: '12301', key: 'DLV', name: 'Delivery Test Project' };
+  const type = { id: '12302', name: 'Task' };
+  let currentIssue;
+  let remoteClock = Date.now();
+  function status(name, id, category) {
+    return { name, id, statusCategory: { key: category } };
+  }
+  const jiraIntegration = createJiraService(repo, {
+    permissions: async () => true,
+    projects: async () => ({ projects: [delivery], next: null }),
+    project: async () => delivery,
+    issueTypes: async () => ({ types: [type], next: null }),
+    createFields: async () => ({
+      summary: { required: true }, labels: {}, description: {}, duedate: {},
+      priority: { allowedValues: [{ id: '2', name: 'High' }] },
+      assignee: {},
+    }),
+    assignees: async () => [{ accountId: 'jira-fixture-staff', name: 'Jira Fixture Staff' }],
+    createIssue: async (fields) => {
+      assert.equal(fields.project.id, delivery.id);
+      assert.equal(fields.issuetype.id, type.id);
+      assert.equal(fields.assignee.accountId, 'jira-fixture-staff');
+      currentIssue = { id: '12803', key: 'DLV-3', fields: {
+        project: delivery, status: status('To Do', '1', 'new'), updated: new Date(++remoteClock).toISOString(),
+      } };
+      return { id: currentIssue.id, key: currentIssue.key };
+    },
+    issue: async () => currentIssue,
+    transitions: async () => [{ id: '31', statusId: '3', statusName: 'Done', name: 'Complete' }],
+    transition: async () => {
+      currentIssue.fields.status = status('Done', '3', 'done');
+      currentIssue.fields.updated = new Date(++remoteClock).toISOString();
+    },
+  });
+  const build = join(process.cwd(), 'static', 'hello-world', 'build');
+  const assets = new Map(readdirSync(join(build, 'assets')).map((name) =>
+    [name, readFileSync(join(build, 'assets', name))]));
+  const bridge = [...assets].find(([, body]) => body.includes('Unable to establish a connection with the Custom UI bridge'));
+  assert.ok(bridge, 'Build the frontend before running this test');
+  const exportName = String(bridge[1]).match(/export\{\w+ as (\w+)\};\s*$/)?.[1];
+  assert.ok(exportName, 'Bridge chunk shape changed; update the browser fixture');
+  // Substitute only the Atlassian host transport, not any application code.
+  // Each page uses a separate browser context and trusted fixture account.
+  assets.set(bridge[0], Buffer.from(`
+    const mock = {
+      view: { getContext: async () => ({}) },
+      rovo: { isEnabled: async () => true, open: async (payload) => { window.__openedRovo = payload; } },
+      router: { open: async (url) => { window.__openedJira = url; } },
+      invoke: async (method, payload) => (await fetch('/__resolver', {
+        method: 'POST', body: JSON.stringify({ method, payload })
+      })).json()
+    };
+    export { mock as ${exportName} };
+  `));
+  const html = readFileSync(join(build, 'index.html'));
+  const server = createServer((request, response) => {
+    const pathname = new URL(request.url, 'http://localhost').pathname;
+    if (pathname === '/host') {
+      response.writeHead(200, { 'Content-Type': 'text/html' });
+      return response.end('<iframe title="BusinessHub fixture" src="/app" style="width:100%;height:900px;border:0"></iframe>');
+    }
+    if (pathname === '/app') {
+      response.writeHead(200, { 'Content-Type': 'text/html' });
+      return response.end(html);
+    }
+    const asset = pathname.startsWith('/assets/') && assets.get(basename(pathname));
+    if (!asset) return response.writeHead(404).end();
+    response.writeHead(200, { 'Content-Type': pathname.endsWith('.css') ? 'text/css' : 'text/javascript' });
+    response.end(asset);
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const errors = [];
+  let browser;
+  try {
+    await service.bootstrap('admin-fixture', async () => true);
+    const send = async (account, command) => service.mutate(account, {
+      command, requestId: randomUUID(), revision: (await service.load(account)).revision,
+    });
+    for (const role of ['marketing', 'finance', 'hr', 'operations']) {
+      await send('admin-fixture', { type: 'SET_ROLE', account: role, role });
+    }
+    await send('finance', { type: 'SET_DEPARTMENT_BUDGET', departmentId: 'marketing', amount: 250000 });
+    await send('hr', { type: 'CREATE_EMPLOYEE', input: {
+      name: 'Fictional Planner', departmentId: 'marketing', role: 'Planner', email: 'planner@example.test',
+      location: 'Remote', status: 'active', startDate: '2020-01-01', skills: [], utilization: 10,
+    } });
+    browser = await chromium.launch({ channel: process.env.BUSINESSHUB_BROWSER_CHANNEL || 'msedge' });
+
+    async function open(account, route, width = 1440) {
+      const context = await browser.newContext({ viewport: { width, height: 950 } });
+      const page = await context.newPage();
+      page.setDefaultTimeout(8000);
+      page.on('pageerror', (error) => errors.push(error.message));
+      // Assigned by the fixture, not the client payload.
+      await page.route('**/__resolver', async (intercept) => {
+        const { method, payload } = intercept.request().postDataJSON();
+        try {
+          let data;
+          if (method === 'workspace.load') data = await service.load(account);
+          else if (method === 'workspace.mutate') data = await service.mutate(account, payload);
+          else if (method === 'workspace.members') data = await service.members(account);
+          else if (method.startsWith('assistant.')) data = await agent[method.slice(10)](account, payload);
+          else if (method.startsWith('jira.')) data = await jiraIntegration[method.slice(5)](account, payload);
+          else throw new Error('Unexpected test request');
+          await intercept.fulfill({ json: { ok: true, data } });
+        } catch (error) {
+          await intercept.fulfill({ json: { ok: false, code: error.code ?? 'UNAVAILABLE', message: error.message } });
+        }
+      });
+      await page.goto(`${base}/host`);
+      async function navigate(path) {
+        await page.locator('iframe').evaluate((frame, hash) => { frame.contentWindow.location.hash = `#/${hash}`; }, path);
+      }
+      await navigate(route);
+      return { page, frame: page.frameLocator('iframe'), navigate };
+    }
+    const marketing = await open('marketing', 'marketing', 390);
+    const { frame } = marketing;
+    const button = (scope, name) => scope.getByRole('button', { name, exact: true });
+    await button(frame, 'New campaign').first().click();
+    await frame.getByLabel('Campaign name').fill('Cross-browser fictional campaign');
+    await frame.getByLabel('Campaign goal').fill('Confirm a persistent, authorized workflow.');
+    await button(frame, 'Create & request budget').click();
+    await frame.getByRole('heading', { name: 'Cross-department workflows' }).waitFor();
+    const workflow = (await service.load('marketing')).workspace.workflows[0];
+    const finance = await open('finance', 'finance');
+    await button(finance.frame, 'Decide').click();
+    await button(finance.frame, 'Approve').click();
+    await finance.frame.getByText('Queue is clear', { exact: true }).waitFor();
+    const hr = await open('hr', `workflows?focus=${workflow.id}`);
+    await button(hr.frame, 'Select Marketing team').click();
+    await hr.frame.getByRole('button', { name: /Assign .*continue/ }).click();
+    await hr.frame.getByText('Team assigned', { exact: true }).waitFor();
+    const ops = await open('operations', `workflows?focus=${workflow.id}`);
+    await ops.frame.getByLabel('Task 1', { exact: true }).waitFor();
+    const remove = (index) => button(ops.frame, `Remove task ${index}`);
+    for (let index = 4; index > 1; index--) await remove(index).click();
+    await button(ops.frame, 'Create project & tasks').click();
+    await button(ops.frame, 'Open board').click();
+    await button(ops.frame, 'Connect Jira project').click();
+    await ops.frame.getByLabel('Existing Jira project').selectOption(delivery.id);
+    await ops.frame.getByLabel('Jira issue type').selectOption(type.id);
+    await button(ops.frame, 'Connect project').click();
+    await ops.frame.getByRole('button', { name: /^Create Jira issue for / }).click();
+    await ops.frame.getByLabel('Find an eligible Jira assignee').fill('Fixture Staff');
+    await button(ops.frame, 'Search users').click();
+    await ops.frame.getByLabel('Jira assignee', { exact: true }).selectOption('jira-fixture-staff');
+    await button(ops.frame, 'Create Jira issue').click();
+    await button(ops.frame, 'Open DLV-3 in Jira').click();
+    assert.equal(await ops.page.locator('iframe').evaluate((frame) => frame.contentWindow.__openedJira), '/browse/DLV-3');
+    await ops.frame.getByLabel('Apply a Jira transition').selectOption('31');
+    await button(ops.frame, 'Apply transition').click();
+    await ops.frame.getByText('Jira: Done', { exact: true }).waitFor();
+    assert.equal((await service.load('operations')).workspace.workflows[0].status, 'completed');
+    currentIssue.fields.status = status('To Do', '1', 'new');
+    currentIssue.fields.updated = new Date(++remoteClock).toISOString();
+    await button(ops.frame, 'Sync status from Jira').click();
+    await ops.frame.getByText('Jira: To Do', { exact: true }).waitFor();
+
+    // A new context (not just an existing tab cache) sees the saved decision.
+    const reopened = await open('marketing', `workflows?focus=${workflow.id}`);
+    await reopened.frame.getByRole('heading', { name: 'Delivery in flight' }).waitFor();
+    await reopened.navigate('finance');
+    await reopened.frame.getByText('This section isn’t available to your role').waitFor();
+    assert.deepEqual(await reopened.page.evaluate(() => Object.keys(localStorage)), []);
+    const ai = await open('finance', 'ai');
+    await ai.frame.getByRole('heading', { name: 'Recorded analysis' }).waitFor();
+    await ai.frame.getByRole('tab', { name: 'Finance', exact: true }).click();
+    await ai.frame.getByText('Approved budget', { exact: true }).waitFor();
+    await button(ai.frame, 'Open in Rovo').click();
+    assert.equal(await ai.page.locator('iframe').evaluate((frame) =>
+      frame.contentWindow.__openedRovo.agentKey), 'businesshub-ai');
+    await ai.frame.getByRole('tab', { name: 'Executive report', exact: true }).click();
+    await ai.frame.getByRole('heading', { name: 'Executive report', exact: true }).waitFor();
+
+    // The shell must never introduce horizontal scrolling inside the Jira
+    // iframe, at any of the supported widths, in either theme.
+    for (const width of [375, 768, 1440, 1920]) {
+      const view = await open('admin-fixture', 'overview', width);
+      await view.frame.getByRole('heading', { name: /Good (morning|afternoon|evening)/ }).waitFor();
+      const overflow = async () => view.page.locator('iframe').evaluate((frame) => {
+        const doc = frame.contentDocument;
+        return {
+          horizontal: doc.documentElement.scrollWidth - doc.documentElement.clientWidth,
+          height: doc.documentElement.clientHeight,
+        };
+      });
+      const light = await overflow();
+      assert.ok(light.horizontal <= 1, `${width}px light layout overflows by ${light.horizontal}px`);
+      await button(view.frame, 'Switch to dark mode').click();
+      await view.frame.locator('html.dark').waitFor();
+      const dark = await overflow();
+      assert.ok(dark.horizontal <= 1, `${width}px dark layout overflows by ${dark.horizontal}px`);
+      await button(view.frame, 'Switch to light mode').click();
+      await view.frame.locator('html:not(.dark)').waitFor();
+
+      // Check every route, not just the dashboard. Each page owns its own
+      // grids and tables, so a dashboard-only check would miss regressions.
+      for (const path of ['workflows', 'hr', 'marketing', 'sales', 'finance', 'operations', 'ai', 'settings']) {
+        await view.navigate(path);
+        await view.frame.locator('main h1').first().waitFor();
+        const page = await overflow();
+        assert.ok(page.horizontal <= 1, `${width}px ${path} overflows by ${page.horizontal}px`);
+      }
+      await view.page.context().close();
+    }
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.close();
+    db.close();
+  }
+});

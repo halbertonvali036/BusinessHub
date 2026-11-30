@@ -1,0 +1,1089 @@
+import { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  CalendarClock,
+  CheckCircle2,
+  CircleAlert,
+  ClipboardList,
+  Clock,
+  Database,
+  Gauge,
+  Handshake,
+  Megaphone,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  TrendingUp,
+  UserRound,
+  Users,
+  Wallet,
+  Workflow,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { useBusinessHub } from '../context/BusinessHubContext';
+import type { Navigate } from '../hooks/useHashRoute';
+import { useChartTheme } from '../hooks/useChartTheme';
+import {
+  campaignRoi,
+  departmentUtilization,
+  financialSeries,
+  financeMetrics,
+  getCampaign,
+  overviewMetrics,
+  pipelineStages,
+  salesMetrics,
+  salesSeries,
+  upcomingDeadlines,
+  workflowProgress,
+} from '../store/selectors';
+import { canOpenRoute, ROLE_LABELS, ROLE_SUMMARIES } from '../config/navigation';
+import { deriveInsights } from '../services/insights';
+import { formatCurrency, formatDate, formatPercent, relativeTime } from '../utils/format';
+import { ActivityFeed } from '../components/common/ActivityFeed';
+import { DeadlineList } from '../components/common/DeadlineList';
+import { InsightCard } from '../components/common/InsightCard';
+import { CreateCampaignModal } from '../components/workflow/CreateCampaignModal';
+import { WorkflowTimeline } from '../components/workflow/WorkflowTimeline';
+import { Avatar, AvatarStack } from '../components/ui/Avatar';
+import { Badge, StatusBadge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Card, CardBody, CardHeader } from '../components/ui/Card';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { ProgressBar } from '../components/ui/ProgressBar';
+import { StatCard } from '../components/ui/StatCard';
+
+type OverviewPageProps = {
+  navigate: Navigate;
+};
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+type Stat = {
+  id: string;
+  label: string;
+  value: string;
+  icon: LucideIcon;
+  tone: 'brand' | 'success' | 'warning' | 'danger' | 'info' | 'purple';
+  hint?: string;
+  delta?: number;
+  deltaLabel?: string;
+  spark?: number[];
+};
+
+export function OverviewPage({ navigate }: OverviewPageProps) {
+  const {
+    state,
+    role,
+    viewer,
+    themeMode,
+    setThemeMode,
+  } = useBusinessHub();
+  const chart = useChartTheme();
+  const [range, setRange] = useState<'6m' | '12m'>('6m');
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const financeAccess = canOpenRoute(role, 'finance');
+  const hrAccess = canOpenRoute(role, 'hr');
+  const marketingAccess = canOpenRoute(role, 'marketing');
+  const salesAccess = canOpenRoute(role, 'sales');
+  const operationsAccess = canOpenRoute(role, 'operations');
+  const workflowAccess = canOpenRoute(role, 'workflows');
+  const personal = role === 'employee' || role === 'viewer';
+
+  const metrics = useMemo(() => overviewMetrics(state), [state]);
+  const finances = useMemo(() => financeMetrics(state), [state]);
+  const sales = useMemo(() => salesMetrics(state), [state]);
+  const monthly = useMemo(() => financialSeries(state), [state]);
+  const salesTrend = useMemo(() => salesSeries(state), [state]);
+  const series = useMemo(
+    () => (range === '6m' ? monthly.slice(-6) : monthly),
+    [monthly, range],
+  );
+  const budgets = useMemo(() => departmentUtilization(state), [state]);
+  const insights = useMemo(() => deriveInsights(state), [state]);
+  const deadlines = useMemo(() => upcomingDeadlines(state, 5), [state]);
+  const pipeline = useMemo(() => pipelineStages(state), [state]);
+
+  const pendingRequests = useMemo(
+    () => state.budgetRequests.filter((request) => request.status === 'pending'),
+    [state.budgetRequests],
+  );
+
+  const workflowInFocus = useMemo(() => {
+    const active = state.workflows.filter(
+      (workflow) => workflow.status !== 'completed' && workflow.status !== 'rejected',
+    );
+    const pool = active.length > 0 ? active : state.workflows;
+    return [...pool].sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    )[0];
+  }, [state.workflows]);
+
+  const focusCampaign = workflowInFocus ? getCampaign(state, workflowInFocus.campaignId) : undefined;
+
+  const pendingLeave = state.leaveRequests.filter((request) => request.status === 'pending');
+  const openTasks = state.tasks.filter((task) => task.status !== 'done');
+  const overdueTasks = openTasks.filter((task) => new Date(task.dueDate) < new Date());
+  const blockedProjects = state.projects.filter((project) => project.status === 'blocked');
+  const atRiskCustomers = state.customers.filter((customer) => customer.health === 'at-risk');
+  const jiraLinked = state.tasks.filter((task) => task.jiraSynced).length;
+
+  const firstName = (viewer.displayName ?? state.settings.profile.name).split(' ')[0];
+
+  /* ------------------------------------------------------------ KPI sets */
+
+  const stats: Stat[] = [];
+
+  if (financeAccess) {
+    stats.push(
+      {
+        id: 'revenue',
+        label: 'Revenue (12 mo)',
+        value: formatCurrency(metrics.revenueTtm, { compact: true }),
+        icon: TrendingUp,
+        tone: 'success',
+        delta: metrics.revenueGrowth,
+        deltaLabel: 'vs prior 6 months',
+        spark: monthly.map((point) => point.revenue),
+      },
+      {
+        id: 'margin',
+        label: 'Net margin',
+        value: formatCurrency(finances.margin, { compact: true }),
+        icon: Gauge,
+        tone: finances.margin >= 0 ? 'brand' : 'danger',
+        hint: `${formatPercent(finances.marginPercent)} of posted revenue`,
+      },
+      {
+        id: 'budget',
+        label: 'Budget utilisation',
+        value: `${metrics.budgetUtilization}%`,
+        icon: Wallet,
+        tone: metrics.budgetUtilization > 85 ? 'warning' : 'purple',
+        hint: `${formatCurrency(metrics.totalBudget - metrics.totalSpent, { compact: true })} remaining`,
+      },
+      {
+        id: 'approvals',
+        label: 'Pending approvals',
+        value: String(metrics.pendingApprovals),
+        icon: Clock,
+        tone: metrics.pendingApprovals > 0 ? 'warning' : 'success',
+        hint: `${formatCurrency(metrics.pendingAmount, { compact: true })} blocked`,
+      },
+    );
+  }
+
+  if (role === 'admin') {
+    stats.push(
+      {
+        id: 'employees',
+        label: 'Employees',
+        value: String(metrics.employees),
+        icon: Users,
+        tone: 'info',
+        hint: `${metrics.onboarding} onboarding`,
+      },
+      {
+        id: 'projects',
+        label: 'Active projects',
+        value: String(metrics.activeProjects),
+        icon: Target,
+        tone: blockedProjects.length > 0 ? 'danger' : 'brand',
+        hint: blockedProjects.length > 0 ? `${blockedProjects.length} blocked` : 'All on track',
+      },
+    );
+  }
+
+  if (hrAccess && !financeAccess) {
+    stats.push(
+      {
+        id: 'headcount',
+        label: 'Headcount',
+        value: String(state.employees.length),
+        icon: Users,
+        tone: 'info',
+        hint: `${state.employees.filter((employee) => employee.status === 'onboarding').length} onboarding`,
+      },
+      {
+        id: 'vacancies',
+        label: 'Open vacancies',
+        value: String(state.vacancies.filter((vacancy) => vacancy.status === 'open').length),
+        icon: UserRound,
+        tone: 'purple',
+        hint: `${state.candidates.length} candidates in funnel`,
+      },
+      {
+        id: 'leave',
+        label: 'Pending leave',
+        value: String(pendingLeave.length),
+        icon: CalendarClock,
+        tone: pendingLeave.length > 0 ? 'warning' : 'success',
+        hint: 'Awaiting a People team decision',
+      },
+      {
+        id: 'staffing',
+        label: 'Awaiting staffing',
+        value: String(state.workflows.filter((workflow) => workflow.status === 'hr-assignment').length),
+        icon: ClipboardList,
+        tone: 'brand',
+        hint: 'Approved campaigns without a team',
+      },
+    );
+  }
+
+  if (marketingAccess && role !== 'admin') {
+    const campaignBudget = state.campaigns.reduce((total, campaign) => total + campaign.budget, 0);
+    const campaignSpend = state.campaigns.reduce((total, campaign) => total + campaign.spend, 0);
+    const averageRoi = state.campaigns.length > 0
+      ? Math.round(state.campaigns.reduce((total, campaign) => total + campaignRoi(campaign), 0) / state.campaigns.length)
+      : 0;
+
+    stats.push(
+      {
+        id: 'campaigns',
+        label: 'Active campaigns',
+        value: String(metrics.activeCampaigns),
+        icon: Megaphone,
+        tone: 'brand',
+        hint: `${state.campaigns.filter((campaign) => campaign.status === 'pending-approval').length} awaiting approval`,
+      },
+      {
+        id: 'campaign-budget',
+        label: 'Campaign budget',
+        value: formatCurrency(campaignBudget, { compact: true }),
+        icon: Wallet,
+        tone: 'purple',
+        hint: `${formatCurrency(campaignSpend, { compact: true })} spent`,
+      },
+      {
+        id: 'roi',
+        label: 'Average ROI',
+        value: `${averageRoi}%`,
+        icon: TrendingUp,
+        tone: averageRoi >= 0 ? 'success' : 'danger',
+        hint: 'Across recorded campaigns',
+      },
+      {
+        id: 'awaiting-finance',
+        label: 'Awaiting Finance',
+        value: String(state.workflows.filter((workflow) => workflow.status === 'budget-review').length),
+        icon: Clock,
+        tone: 'warning',
+        hint: 'Budget decisions in the queue',
+      },
+    );
+  }
+
+  if (salesAccess) {
+    stats.push(
+      {
+        id: 'pipeline',
+        label: 'Open pipeline',
+        value: formatCurrency(metrics.openPipeline, { compact: true }),
+        icon: Handshake,
+        tone: 'brand',
+        hint: `${metrics.openLeads} open leads`,
+        spark: salesTrend.map((point) => point.pipeline),
+      },
+      {
+        id: 'forecast',
+        label: 'Weighted forecast',
+        value: formatCurrency(sales.weightedPipeline, { compact: true }),
+        icon: Gauge,
+        tone: 'info',
+        hint: 'Probability applied',
+      },
+      {
+        id: 'arr',
+        label: 'Customer ARR',
+        value: formatCurrency(sales.arr, { compact: true }),
+        icon: TrendingUp,
+        tone: 'success',
+        hint: `${state.customers.filter((customer) => customer.health !== 'churned').length} active accounts`,
+      },
+      {
+        id: 'risk',
+        label: 'Accounts at risk',
+        value: String(atRiskCustomers.length),
+        icon: AlertTriangle,
+        tone: atRiskCustomers.length > 0 ? 'warning' : 'success',
+        hint: 'Health checks to review',
+      },
+    );
+  }
+
+  if (operationsAccess) {
+    stats.push(
+      {
+        id: 'projects',
+        label: 'Active projects',
+        value: String(metrics.activeProjects),
+        icon: Target,
+        tone: 'brand',
+        hint: `${blockedProjects.length} blocked`,
+      },
+      {
+        id: 'open-tasks',
+        label: 'Open tasks',
+        value: String(openTasks.length),
+        icon: ClipboardList,
+        tone: 'info',
+        hint: `${state.tasks.filter((task) => task.status === 'review').length} in review`,
+      },
+      {
+        id: 'overdue',
+        label: 'Overdue tasks',
+        value: String(overdueTasks.length),
+        icon: Clock,
+        tone: overdueTasks.length > 0 ? 'danger' : 'success',
+        hint: overdueTasks.length > 0 ? 'Rebalance the board' : 'Everything on time',
+      },
+      {
+        id: 'jira',
+        label: 'Jira issues linked',
+        value: String(jiraLinked),
+        icon: BadgeCheck,
+        tone: 'success',
+        hint: `${state.tasks.filter((task) => task.jiraState === 'pending').length} awaiting a result`,
+      },
+    );
+  }
+
+  const nextAction = workflowInFocus
+    ? workflowInFocus.status === 'budget-review'
+      ? { label: 'Review the budget', route: financeAccess ? 'finance' : 'workflows' }
+      : workflowInFocus.status === 'hr-assignment'
+        ? { label: 'Assign the team', route: 'workflows' }
+        : workflowInFocus.status === 'ops-planning'
+          ? { label: 'Create the delivery plan', route: 'workflows' }
+          : { label: 'Open the workflow', route: 'workflows' }
+    : null;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Workspace overview"
+        title={`${greeting()}, ${firstName}`}
+        description={`${ROLE_SUMMARIES[role]} Every figure on this page is read from records your role is authorised to see.`}
+        meta={
+          <>
+            <Badge tone="brand" dot>{ROLE_LABELS[role]}</Badge>
+            <Badge tone="neutral">
+              <Database size={10} aria-hidden="true" />
+              {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared Jira workspace'}
+            </Badge>
+            <Badge tone="success" dot>Server-verified access</Badge>
+          </>
+        }
+        actions={
+          <>
+            {workflowAccess ? (
+              <Button icon={Workflow} onClick={() => navigate('workflows')}>
+                Open workflows
+              </Button>
+            ) : null}
+            {marketingAccess ? (
+              <Button variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>
+                New campaign
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+
+      {/* Blocking approvals */}
+      {pendingRequests.length > 0 && (financeAccess || marketingAccess) ? (
+        <section className="flex flex-col gap-3 rounded-xl border border-warning/25 bg-warning-soft/50 p-4 sm:flex-row sm:items-center">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-warning/20 bg-surface/70 text-warning">
+            <Clock size={16} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-ink">
+              {pendingRequests.length} approval{pendingRequests.length === 1 ? '' : 's'} waiting in Finance
+            </p>
+            <p className="mt-0.5 text-xs leading-5 text-muted">
+              {formatCurrency(metrics.pendingAmount)} is held. Approval unlocks HR assignment and Operations
+              planning for the linked campaigns.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            iconRight={ArrowRight}
+            onClick={() => navigate(financeAccess ? 'finance' : 'workflows')}
+          >
+            {financeAccess ? 'Review queue' : 'View workflows'}
+          </Button>
+        </section>
+      ) : null}
+
+      {/* Key metrics */}
+      {stats.length > 0 ? (
+        <section aria-labelledby="kpi-heading" className="space-y-2">
+          <div className="flex items-end justify-between gap-2">
+            <h2 id="kpi-heading" className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              At a glance
+            </h2>
+            <span className="text-[10px] text-muted">Authorised figures only</span>
+          </div>
+          <div className="bh-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            {stats.map((stat) => (
+              <StatCard
+                key={stat.id}
+                label={stat.label}
+                value={stat.value}
+                icon={stat.icon}
+                tone={stat.tone}
+                hint={stat.hint}
+                delta={stat.delta}
+                deltaLabel={stat.deltaLabel}
+                spark={stat.spark}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Role-specific chart row */}
+      {financeAccess ? (
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader
+              title="Revenue vs expenses"
+              description="Posted ledger entries, trailing months, USD."
+              icon={TrendingUp}
+              action={
+                <div className="flex rounded-lg border border-line bg-raised p-0.5" role="group" aria-label="Chart range">
+                  {(['6m', '12m'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setRange(option)}
+                      aria-pressed={range === option}
+                      className={
+                        range === option
+                          ? 'rounded-md bg-surface px-2 py-1 text-2xs font-semibold text-ink shadow-sm'
+                          : 'rounded-md px-2 py-1 text-2xs font-medium text-muted hover:text-ink'
+                      }
+                    >
+                      {option === '6m' ? '6 months' : '12 months'}
+                    </button>
+                  ))}
+                </div>
+              }
+            />
+            <div className="h-[280px] w-full px-2 pb-2 pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={series} margin={{ top: 5, right: 16, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={chart.palette.brand} stopOpacity={0.24} />
+                      <stop offset="100%" stopColor={chart.palette.brand} stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="expenseFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={chart.palette.slate} stopOpacity={0.16} />
+                      <stop offset="100%" stopColor={chart.palette.slate} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 11 }} dy={6} />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: chart.axis, fontSize: 11 }}
+                    tickFormatter={(value: number) => formatCurrency(value, { compact: true })}
+                    width={54}
+                  />
+                  <Tooltip
+                    formatter={(value, name) => [
+                      formatCurrency(Number(value)),
+                      name === 'revenue' ? 'Revenue' : 'Expenses',
+                    ]}
+                    contentStyle={{
+                      background: chart.tooltipBg,
+                      border: `1px solid ${chart.tooltipBorder}`,
+                      borderRadius: 12,
+                      fontSize: 12,
+                      boxShadow: '0 12px 30px rgba(15,23,42,0.14)',
+                    }}
+                    labelStyle={{ color: chart.axis, fontSize: 11, marginBottom: 4 }}
+                  />
+                  <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 11, color: chart.axis, paddingTop: 8 }} />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke={chart.palette.brand}
+                    strokeWidth={2}
+                    fill="url(#revenueFill)"
+                    name="Revenue"
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="expenses"
+                    stroke={chart.palette.slate}
+                    strokeWidth={2}
+                    fill="url(#expenseFill)"
+                    name="Expenses"
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Department budgets"
+              description="Annual envelope utilisation."
+              icon={Wallet}
+              action={
+                <Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('finance')}>
+                  Details
+                </Button>
+              }
+            />
+            <CardBody className="space-y-3.5">
+              {budgets.map((department) => (
+                <div key={department.id}>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: department.color }} aria-hidden="true" />
+                      <span className="truncate text-xs font-medium text-ink">{department.name}</span>
+                    </div>
+                    <span className="bh-tabular shrink-0 text-2xs text-muted">
+                      {formatCurrency(department.committed, { compact: true })} /{' '}
+                      {formatCurrency(department.budget, { compact: true })}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={department.utilization}
+                    tone={department.utilization > 90 ? 'danger' : department.utilization > 85 ? 'warning' : 'brand'}
+                  />
+                </div>
+              ))}
+              <div className="rounded-lg border border-line bg-raised/60 p-3">
+                <div className="flex items-center justify-between text-2xs text-muted">
+                  <span>Total utilisation</span>
+                  <span className="font-semibold text-ink">{metrics.budgetUtilization}%</span>
+                </div>
+                <p className="mt-1 text-2xs text-muted">
+                  {formatCurrency(metrics.totalBudget - metrics.totalSpent)} remains across all departments.
+                </p>
+              </div>
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+
+      {salesAccess ? (
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader
+              title="Pipeline by stage"
+              description="Open and won leads from the CRM records you can read."
+              icon={Handshake}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('sales')}>Open CRM</Button>}
+            />
+            <div className="h-[260px] w-full px-2 pb-2 pt-4">
+              {state.leads.length === 0 ? (
+                <EmptyState icon={Handshake} title="No leads recorded" description="Add a lead in Sales & CRM to start the pipeline." compact />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={pipeline} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
+                    <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="stage" tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 11 }} dy={6} />
+                    <YAxis tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 11 }} width={34} allowDecimals={false} />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(79,70,229,0.06)' }}
+                      contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
+                      formatter={(value) => [String(value), 'Leads']}
+                    />
+                    <Bar dataKey="count" fill={chart.palette.brand} radius={[4, 4, 0, 0]} barSize={34} name="Leads" />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Customer health" description="Active accounts by recorded health." icon={ShieldCheck} />
+            <CardBody className="space-y-3">
+              {(['healthy', 'at-risk', 'churned'] as const).map((health) => {
+                const count = state.customers.filter((customer) => customer.health === health).length;
+                const total = Math.max(state.customers.length, 1);
+                return (
+                  <div key={health}>
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <StatusBadge status={health} />
+                      <span className="bh-tabular font-medium text-ink">{count}</span>
+                    </div>
+                    <ProgressBar
+                      value={(count / total) * 100}
+                      tone={health === 'healthy' ? 'success' : health === 'at-risk' ? 'warning' : 'danger'}
+                    />
+                  </div>
+                );
+              })}
+              {state.customers.length === 0 ? (
+                <p className="text-xs text-muted">No customer records are visible to this role.</p>
+              ) : null}
+              <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('sales')}>
+                Review accounts
+              </Button>
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+
+      {hrAccess && !financeAccess ? (
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader
+              title="Headcount by department"
+              description="Active, onboarding and on-leave employees."
+              icon={Users}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('hr')}>Open directory</Button>}
+            />
+            <div className="h-[260px] w-full px-2 pb-2 pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={state.departments.map((department) => ({
+                    name: department.shortName,
+                    people: state.employees.filter((employee) => employee.departmentId === department.id).length,
+                  }))}
+                  margin={{ top: 4, right: 12, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 11 }} dy={6} />
+                  <YAxis tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 11 }} width={30} allowDecimals={false} />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(79,70,229,0.06)' }}
+                    contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
+                    formatter={(value) => [String(value), 'People']}
+                  />
+                  <Bar dataKey="people" fill={chart.palette.indigo} radius={[4, 4, 0, 0]} barSize={34} name="People" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Leave decisions"
+              description="Pending requests visible to People & Culture."
+              icon={CalendarClock}
+              action={<Badge tone={pendingLeave.length > 0 ? 'warning' : 'success'}>{pendingLeave.length} pending</Badge>}
+            />
+            <div className="divide-y divide-line">
+              {pendingLeave.slice(0, 4).map((request) => {
+                const employee = state.employees.find((item) => item.id === request.employeeId);
+                return (
+                  <div key={request.id} className="flex items-center gap-2.5 px-4 py-2.5">
+                    <Avatar name={employee?.name ?? 'Employee'} size="xs" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-ink">{employee?.name ?? 'Employee'}</p>
+                      <p className="text-2xs text-muted">
+                        {request.days} day{request.days === 1 ? '' : 's'} from {formatDate(request.startDate, 'short')}
+                      </p>
+                    </div>
+                    <StatusBadge status={request.type} />
+                  </div>
+                );
+              })}
+              {pendingLeave.length === 0 ? (
+                <EmptyState icon={CheckCircle2} title="No leave waiting" description="Requests appear here for a People team decision." compact />
+              ) : null}
+            </div>
+            <div className="border-t border-line px-4 py-3">
+              <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('hr')}>
+                Review in People & Culture
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
+      {marketingAccess && role !== 'admin' ? (
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader
+              title="Campaign budget vs spend"
+              description="Recorded campaign envelopes, largest first."
+              icon={Megaphone}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('marketing')}>Open Marketing</Button>}
+            />
+            <div className="h-[260px] w-full px-2 pb-2 pt-4">
+              {state.campaigns.length === 0 ? (
+                <EmptyState icon={Megaphone} title="No campaigns yet" description="Create a campaign to start a cross-department workflow." compact />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={[...state.campaigns]
+                      .sort((a, b) => b.budget - a.budget)
+                      .slice(0, 6)
+                      .map((campaign) => ({
+                        name: campaign.code,
+                        budget: campaign.budget,
+                        spend: campaign.spend,
+                      }))}
+                    margin={{ top: 4, right: 12, left: 0, bottom: 0 }}
+                    barGap={2}
+                  >
+                    <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 10 }} dy={6} />
+                    <YAxis
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: chart.axis, fontSize: 10 }}
+                      width={48}
+                      tickFormatter={(value: number) => formatCurrency(value, { compact: true })}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(79,70,229,0.06)' }}
+                      contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
+                      formatter={(value, name) => [formatCurrency(Number(value)), name === 'budget' ? 'Budget' : 'Spend']}
+                    />
+                    <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 11, color: chart.axis, paddingTop: 8 }} />
+                    <Bar dataKey="budget" fill={chart.palette.brand} radius={[3, 3, 0, 0]} barSize={14} name="Budget" />
+                    <Bar dataKey="spend" fill={chart.palette.sky} radius={[3, 3, 0, 0]} barSize={14} name="Spend" />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Workflow hand-offs" description="Where your campaigns are waiting." icon={Workflow} />
+            <CardBody className="space-y-3">
+              {[
+                { status: 'budget-review', label: 'Finance review', tone: 'warning' as const, icon: Wallet },
+                { status: 'hr-assignment', label: 'Team assignment', tone: 'purple' as const, icon: Users },
+                { status: 'ops-planning', label: 'Delivery planning', tone: 'info' as const, icon: ClipboardList },
+                { status: 'in-flight', label: 'In delivery', tone: 'success' as const, icon: Target },
+              ].map((item) => {
+                const count = state.workflows.filter((workflow) => workflow.status === item.status).length;
+                const Icon = item.icon;
+                return (
+                  <div key={item.status} className="flex items-center gap-2.5">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-raised text-muted">
+                      <Icon size={13} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-muted">{item.label}</span>
+                    <Badge tone={item.tone}>{count}</Badge>
+                  </div>
+                );
+              })}
+              <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('workflows')}>
+                Open workflow board
+              </Button>
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+
+      {operationsAccess ? (
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader
+              title="Delivery board"
+              description="Task status across the projects your role can read."
+              icon={ClipboardList}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('operations')}>Open Operations</Button>}
+            />
+            <div className="h-[260px] w-full px-2 pb-2 pt-4">
+              {state.tasks.length === 0 ? (
+                <EmptyState icon={ClipboardList} title="No tasks yet" description="Tasks appear when a workflow reaches delivery planning." compact />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={(['backlog', 'todo', 'in-progress', 'review', 'done'] as const).map((status) => ({
+                      status,
+                      count: state.tasks.filter((task) => task.status === status).length,
+                    }))}
+                    margin={{ top: 4, right: 12, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="status" tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 10 }} dy={6} />
+                    <YAxis tickLine={false} axisLine={false} tick={{ fill: chart.axis, fontSize: 11 }} width={30} allowDecimals={false} />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(79,70,229,0.06)' }}
+                      contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
+                      formatter={(value) => [String(value), 'Tasks']}
+                    />
+                    <Bar dataKey="count" fill={chart.palette.brand} radius={[4, 4, 0, 0]} barSize={34} name="Tasks" />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Delivery risk" description="Live blockers from project and task records." icon={AlertTriangle} />
+            <CardBody className="space-y-3">
+              <RiskRow label="Overdue tasks" value={overdueTasks.length} tone={overdueTasks.length > 0 ? 'danger' : 'success'} />
+              <RiskRow label="Blocked projects" value={blockedProjects.length} tone={blockedProjects.length > 0 ? 'danger' : 'success'} />
+              <RiskRow
+                label="Jira awaiting result"
+                value={state.tasks.filter((task) => task.jiraState === 'pending').length}
+                tone={state.tasks.some((task) => task.jiraState === 'pending') ? 'warning' : 'success'}
+              />
+              <div className="rounded-lg border border-line bg-raised/60 p-3">
+                <p className="text-2xs text-muted">
+                  {state.projects.filter((project) => project.jiraConnected).length} of {state.projects.length}{' '}
+                  projects are connected to Jira. Issue creation uses your own Jira permissions.
+                </p>
+              </div>
+              <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('operations')}>
+                Review delivery
+              </Button>
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Signature workflow */}
+      {workflowAccess && workflowInFocus ? (
+        <Card>
+          <CardHeader
+            title="Workflow in focus"
+            description="The live hand-off across Marketing, Finance, People and Operations."
+            icon={Workflow}
+            action={
+              <div className="flex items-center gap-2">
+                <StatusBadge status={workflowInFocus.status} />
+                <Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('workflows', { focus: workflowInFocus.id })}>
+                  Open
+                </Button>
+              </div>
+            }
+          />
+          <CardBody className="space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink">{workflowInFocus.name}</p>
+                <p className="mt-0.5 text-2xs text-muted">
+                  {workflowInFocus.code}
+                  {focusCampaign ? ` · ${focusCampaign.channel} · ${formatCurrency(focusCampaign.budget, { compact: true })}` : ''}
+                  {' · updated '}
+                  {relativeTime(workflowInFocus.updatedAt)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <AvatarStack
+                  names={workflowInFocus.assigneeIds
+                    .map((id) => state.employees.find((employee) => employee.id === id)?.name)
+                    .filter((name): name is string => Boolean(name))}
+                  max={4}
+                  size="xs"
+                  emptyLabel="No team yet"
+                />
+                <span className="text-2xs font-medium text-muted">{workflowProgress(workflowInFocus)}%</span>
+              </div>
+            </div>
+            <WorkflowTimeline workflow={workflowInFocus} state={state} compact />
+            {nextAction ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                <p className="text-2xs text-muted">
+                  Next permitted step: <span className="font-medium text-ink">{nextAction.label}</span>
+                </p>
+                <Button size="sm" variant="outline" iconRight={ArrowRight} onClick={() => navigate(nextAction.route as Parameters<Navigate>[0])}>
+                  Continue
+                </Button>
+              </div>
+            ) : null}
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {/* Personal experience for employee / viewer */}
+      {personal ? (
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader title="Your access" description="BusinessHub derives this from your verified Jira account." icon={ShieldCheck} />
+            <CardBody className="space-y-4">
+              <div className="flex items-center gap-3">
+                <Avatar name={viewer.displayName ?? state.settings.profile.name} size="lg" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">{viewer.displayName ?? state.settings.profile.name}</p>
+                  <p className="text-2xs text-muted">{state.settings.profile.email || 'Signed in through Jira'}</p>
+                </div>
+                <Badge tone="brand" dot className="ml-auto">{ROLE_LABELS[role]}</Badge>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <AccessRow label="Workspace overview" granted />
+                <AccessRow label="BusinessHub AI" granted />
+                <AccessRow label="Personal settings" granted />
+                <AccessRow label="Department records" granted={false} />
+              </div>
+              <p className="rounded-lg border border-line bg-raised/60 p-3 text-2xs leading-4 text-muted">
+                Employee records are not linked to Atlassian accounts, so personal tasks and private HR or
+                finance data are not disclosed. Ask a BusinessHub administrator if you need a department role.
+              </p>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Workspace preferences" description="Applies to this Jira session." icon={Megaphone} />
+            <CardBody className="space-y-2">
+              {([
+                { id: 'light', label: 'Light', icon: UserRound },
+                { id: 'dark', label: 'Dark', icon: Gauge },
+                { id: 'system', label: 'System', icon: Database },
+              ] as const).map((option) => {
+                const active = themeMode === option.id;
+                const Icon = option.icon;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setThemeMode(option.id)}
+                    aria-pressed={active}
+                    className={
+                      active
+                        ? 'flex w-full items-center gap-2.5 rounded-lg border border-brand/35 bg-brand-soft/50 px-3 py-2 text-left'
+                        : 'flex w-full items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-left transition-colors hover:bg-raised'
+                    }
+                  >
+                    <Icon size={14} className={active ? 'text-brand' : 'text-muted'} aria-hidden="true" />
+                    <span className="flex-1 text-xs font-medium text-ink">{option.label}</span>
+                    {active ? <CheckCircle2 size={14} className="text-brand" aria-hidden="true" /> : null}
+                  </button>
+                );
+              })}
+              <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('ai')}>
+                Open BusinessHub AI
+              </Button>
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Activity, deadlines, signals */}
+      {!personal ? (
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card>
+            <CardHeader
+              title="Recent activity"
+              description="Every department, one audit trail."
+              action={
+                <Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('operations')}>
+                  Feed
+                </Button>
+              }
+            />
+            <ActivityFeed activities={state.activities} limit={5} navigate={navigate} compact />
+          </Card>
+
+          <Card>
+            <CardHeader title="Upcoming deadlines" description="Next three weeks." icon={Clock} />
+            <DeadlineList deadlines={deadlines} navigate={navigate} />
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Business signals"
+              description="Deterministic checks on records you can read."
+              action={<Button size="xs" variant="ghost" iconRight={ArrowUpRight} onClick={() => navigate('ai')}>Open AI</Button>}
+            />
+            <CardBody className="space-y-2.5">
+              {insights.length === 0 ? (
+                <EmptyState
+                  icon={CheckCircle2}
+                  title="No signals fired"
+                  description="Rule-based checks found nothing that needs attention in your visible records."
+                  compact
+                />
+              ) : (
+                insights.slice(0, 3).map((insight) => (
+                  <InsightCard key={insight.id} insight={insight} navigate={navigate} compact />
+                ))
+              )}
+              {insights.length > 0 ? (
+                <Button variant="outline" size="sm" fullWidth iconRight={Sparkles} onClick={() => navigate('ai')}>
+                  Ask BusinessHub AI
+                </Button>
+              ) : null}
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+
+      <p className="pt-1 text-center text-2xs text-muted">
+        {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'BusinessHub workspace'} · Records shown depend
+        on your role · App ID preserved
+      </p>
+
+      <CreateCampaignModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        navigate={navigate}
+      />
+    </div>
+  );
+}
+
+function RiskRow({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: 'success' | 'warning' | 'danger';
+}) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-2">
+      <span
+        className={
+          tone === 'danger'
+            ? 'h-2 w-2 rounded-full bg-danger'
+            : tone === 'warning'
+              ? 'h-2 w-2 rounded-full bg-warning'
+              : 'h-2 w-2 rounded-full bg-success'
+        }
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1 truncate text-xs text-muted">{label}</span>
+      <span className="bh-tabular text-xs font-semibold text-ink">{value}</span>
+    </div>
+  );
+}
+
+function AccessRow({ label, granted }: { label: string; granted: boolean }) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-2">
+      {granted ? (
+        <CheckCircle2 size={13} className="shrink-0 text-success" aria-hidden="true" />
+      ) : (
+        <CircleAlert size={13} className="shrink-0 text-muted" aria-hidden="true" />
+      )}
+      <span className={granted ? 'text-xs font-medium text-ink' : 'text-xs text-muted'}>{label}</span>
+      <span className="ml-auto text-[10px] text-muted">{granted ? 'Allowed' : 'Restricted'}</span>
+    </div>
+  );
+}

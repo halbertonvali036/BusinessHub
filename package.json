@@ -1,0 +1,34 @@
+{
+  "name": "jira-global-page-custom-ui",
+  "version": "1.1.21",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "tsx --test tests/*.test.js",
+    "test:browser": "tsx --test tests/browser.integration.js"
+  },
+  "overrides": {
+    "prosemirror-view": "1.44.0",
+    "@forge/manifest": {
+      "glob": "14.0.6"
+    }
+  },
+  "devDependencies": {
+    "eslint": "^8.56.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "playwright-core": "1.65.1",
+    "react-test-renderer": "^18.3.1",
+    "tsx": "4.23.15",
+    "yaml": "^2.9.1"
+  },
+  "dependencies": {
+    "@forge/api": "8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "2.0.2",
+    "@forge/sql": "4.0.11",
+    "react": "^18.3.1",
+    "zod": "4.6.7"
+  }
+}

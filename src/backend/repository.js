@@ -1,0 +1,130 @@
+import { requireThat } from './errors.js';
+
+const INTERVAL = 24;
+const MAX_BYTES = 600_000; // Leave room under Forge SQL's 1 MiB single request cap.
+const monetaryFields = {
+  departments: ['budget', 'spent'], campaigns: ['budget', 'spend', 'revenue'],
+  budgetRequests: ['amount'], customers: ['arr'], leads: ['value'], deals: ['value'],
+  projects: ['budget', 'spent'], transactions: ['amount'],
+};
+
+export const cents = (amount) => Math.round(amount * 100);
+export const dollars = (amount) => amount / 100;
+
+function convertMoney(changes, convert) {
+  if (!changes.workspace) return changes;
+  const workspace = { ...changes.workspace };
+  for (const [collection, fields] of Object.entries(monetaryFields)) {
+    if (!workspace[collection]) continue;
+    workspace[collection] = workspace[collection].map((record) => ({
+      ...record,
+      ...Object.fromEntries(fields.map((field) => [field, convert(record[field])])),
+    }));
+  }
+  return { ...changes, workspace };
+}
+
+// Unchanged arrays retain their references in the reducer. Checkpoints bound
+// replay; interim revisions only contain collections changed by the command.
+function delta(before, after) {
+  const workspace = Object.fromEntries(
+    Object.entries(after.workspace).filter(([key, value]) => before.workspace[key] !== value),
+  );
+  const changes = { workspace };
+  if (before.members !== after.members) changes.members = after.members;
+  if (before.roleHistory !== after.roleHistory) changes.roleHistory = after.roleHistory;
+  return changes;
+}
+
+function encode(state) {
+  const result = JSON.stringify(convertMoney(state, cents));
+  requireThat(Buffer.byteLength(result) <= MAX_BYTES,
+    'This workspace has reached its storage limit. Contact your BusinessHub administrator.', 'CAPACITY');
+  return result;
+}
+
+function encodeFull(state, previous) {
+  const result = JSON.stringify(convertMoney(state, cents));
+  const size = Buffer.byteLength(result);
+  if (size > MAX_BYTES) {
+    // Recovery path: an installation may already be over the cap (for example
+    // data written before the limit existed). Refusing every write would trap
+    // it, so allow the commit only when it is strictly smaller than the state
+    // already stored. Deletions can therefore shrink back under the limit,
+    // while any further growth is still rejected. Computing the previous size
+    // is only needed on this exceptional path.
+    const previousSize = previous
+      ? Buffer.byteLength(JSON.stringify(convertMoney(previous.state, cents)))
+      : Number.POSITIVE_INFINITY;
+    requireThat(size < previousSize,
+      'This workspace has reached its storage limit. Remove records before adding more.', 'CAPACITY');
+  }
+  return result;
+}
+
+export function createRevisionRepository(sql) {
+  const query = (text, ...args) => sql.prepare(text).bindParams(...args).execute();
+  return {
+    async load() {
+      // A single statement gives a consistent view when another user commits.
+      const { rows } = await sql.executeRaw(`SELECT revision, checkpoint, changes
+        FROM bh_revision WHERE revision >=
+          (SELECT MAX(revision) FROM bh_revision WHERE checkpoint = 1)
+        ORDER BY revision DESC LIMIT ${INTERVAL}`);
+      if (rows.length === 0) return null;
+      const checkpointIndex = rows.findIndex((row) => Number(row.checkpoint) === 1);
+      if (checkpointIndex < 0) throw new Error('Checkpoint missing');
+      let state;
+      for (const row of rows.slice(0, checkpointIndex + 1).reverse()) {
+        const changes = convertMoney(JSON.parse(row.changes), dollars);
+        state = {
+          workspace: { ...state?.workspace, ...changes.workspace },
+          members: changes.members ?? state?.members,
+          roleHistory: changes.roleHistory ?? state?.roleHistory ?? [],
+        };
+      }
+      return { revision: Number(rows[0].revision), state };
+    },
+    async findRequest(key) {
+      const { rows } = await query('SELECT fingerprint FROM bh_revision WHERE request_key = ?', key);
+      return rows[0];
+    },
+    async commit(previous, state, audit) {
+      const revision = (previous?.revision ?? 0) + 1;
+      // A destructive command gets a checkpoint too, so compaction can
+      // remove prior versions of deleted records without waiting for traffic.
+      const checkpoint = revision === 1 || revision % INTERVAL === 0 ||
+        audit.operation.startsWith('DELETE_') || audit.operation === 'SET_ROLE';
+      // Check the full aggregate on every write, not only at checkpoint time.
+      // Over-capacity installations may still shrink via a delete (see encodeFull).
+      const full = encodeFull(state, previous);
+      const patch = checkpoint ? null : encode(delta(previous.state, state));
+      // At most 24 rows are read per replay, under the 4 MiB SQL response cap.
+      // Large changes use a single checkpoint; load only from the newest one.
+      const isCheckpoint = checkpoint || Buffer.byteLength(patch) > 96_000;
+      const changes = isCheckpoint ? full : patch;
+      await query(`INSERT INTO bh_revision
+        (revision, request_key, fingerprint, actor, operation, subject, recorded_at, checkpoint, changes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      revision, audit.key, audit.fingerprint, audit.actor, audit.operation, audit.subject,
+      audit.timestamp, isCheckpoint ? 1 : 0, changes);
+      return revision;
+    },
+    async audit(before) {
+      const { rows } = await query(`SELECT revision, actor, operation, subject, recorded_at
+        FROM bh_revision WHERE revision < ? ORDER BY revision DESC LIMIT 51`, before);
+      const items = rows.slice(0, 50);
+      return { items, next: rows.length > 50 ? Number(items.at(-1).revision) : null };
+    },
+    async compact() {
+      const { rows } = await sql.executeRaw(
+        'SELECT revision FROM bh_revision WHERE checkpoint = 1 ORDER BY revision DESC LIMIT 1',
+      );
+      if (!rows.length) return;
+      // Older payloads are not needed after a durable checkpoint. Keep their
+      // audit and idempotency metadata; never touch the current logical data.
+      await query("UPDATE bh_revision SET changes = '{}', archived = 1 WHERE archived = 0 AND revision < ?",
+        Number(rows[0].revision));
+    },
+  };
+}
