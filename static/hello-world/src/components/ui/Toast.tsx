@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { useBusinessHub } from '../../context/BusinessHubContext';
+import { t } from '../../i18n';
 import type { ToastVariant } from '../../types';
 import { cn } from '../../utils/cn';
 
@@ -42,9 +43,9 @@ export function ToastViewport() {
             <span className={cn('absolute inset-y-0 left-0 w-1', style.barClass)} aria-hidden="true" />
             <Icon size={18} className={cn('mt-0.5 shrink-0', style.iconClass)} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-ink">{toast.title}</p>
+              <p className="text-sm font-semibold text-ink">{t(toast.title)}</p>
               {toast.description ? (
-                <p className="mt-0.5 text-xs leading-5 text-muted">{toast.description}</p>
+                <p className="mt-0.5 text-xs leading-5 text-muted">{t(toast.description)}</p>
               ) : null}
             </div>
             <button

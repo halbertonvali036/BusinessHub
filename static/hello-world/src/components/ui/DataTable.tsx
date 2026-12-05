@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Inbox } from 'lucide-react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
@@ -133,7 +134,7 @@ export function DataTable<T extends { id: string }>({
                         active && 'text-ink',
                       )}
                     >
-                      {column.header}
+                      {t(column.header)}
                       {active ? (
                         sort.direction === 'asc' ? (
                           <ArrowUp size={12} aria-hidden="true" />
@@ -145,7 +146,7 @@ export function DataTable<T extends { id: string }>({
                       )}
                     </button>
                   ) : (
-                    column.header
+                    t(column.header)
                   )}
                 </th>
               );

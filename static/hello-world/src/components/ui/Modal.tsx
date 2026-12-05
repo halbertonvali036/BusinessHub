@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 import { IconButton } from './Button';
 
@@ -134,11 +135,11 @@ export function Modal({
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-base font-semibold text-ink">
-              {title}
+              {t(title)}
             </h2>
             {description ? (
               <p id={descriptionId} className="mt-1 text-xs leading-5 text-muted">
-                {description}
+                {t(description)}
               </p>
             ) : null}
           </div>

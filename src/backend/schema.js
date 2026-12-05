@@ -31,3 +31,10 @@ export const revisionTable = `CREATE TABLE IF NOT EXISTS bh_revision (
   INDEX bh_checkpoint (checkpoint, revision),
   INDEX bh_archived (archived, revision)
 )`;
+
+// One quota row per account per installation; no business data is retained.
+export const intelligenceQuotaTable = `CREATE TABLE IF NOT EXISTS bh_intelligence_quota (
+  account_hash CHAR(64) NOT NULL PRIMARY KEY,
+  window_id BIGINT NOT NULL,
+  requests INT NOT NULL
+)`;

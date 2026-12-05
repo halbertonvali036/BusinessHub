@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { t, tNode } from '../../i18n';
 import { cn } from '../../utils/cn';
 import { Sparkline } from './Sparkline';
 
@@ -80,7 +81,7 @@ export function StatCard({
       />
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 truncate text-2xs font-semibold uppercase tracking-[0.1em] text-muted">
-          {label}
+          {t(label)}
         </p>
         <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', palette.icon)}>
           <Icon size={15} aria-hidden="true" />
@@ -108,8 +109,8 @@ export function StatCard({
               {Math.abs(delta).toFixed(1)}%
             </span>
           ) : null}
-          {deltaLabel ? <span className="text-2xs text-muted">{deltaLabel}</span> : null}
-          {hint ? <span className="line-clamp-1 text-2xs text-muted">{hint}</span> : null}
+          {deltaLabel ? <span className="text-2xs text-muted">{t(deltaLabel)}</span> : null}
+          {hint ? <span className="line-clamp-1 text-2xs text-muted">{tNode(hint)}</span> : null}
         </div>
         {spark && spark.length > 1 ? (
           <Sparkline data={spark} color={palette.spark} className="-mb-1 shrink-0 opacity-90" />

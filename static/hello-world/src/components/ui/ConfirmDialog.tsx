@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { t } from '../../i18n';
 import { Button } from './Button';
 import { Modal } from './Modal';
 
@@ -47,7 +48,7 @@ export function ConfirmDialog({
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
           <AlertTriangle size={18} aria-hidden="true" />
         </span>
-        <p className="text-sm leading-6 text-muted">{description}</p>
+        <p className="text-sm leading-6 text-muted">{t(description)}</p>
       </div>
     </Modal>
   );

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { t } from '../../i18n';
 import { avatarColor, cn, initials } from '../../utils/cn';
 
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -46,7 +47,7 @@ export function Avatar({ name, size = 'md', status, className, color }: AvatarPr
             'absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface',
             STATUS_COLOR[status] ?? 'bg-muted',
           )}
-          title={status.replace('-', ' ')}
+          title={t(status.replace('-', ' '))}
         />
       ) : null}
       <span className="sr-only">{name}</span>
@@ -63,7 +64,7 @@ type AvatarStackProps = {
 
 export function AvatarStack({ names, max = 4, size = 'sm', emptyLabel = 'Unassigned' }: AvatarStackProps) {
   if (names.length === 0) {
-    return <span className="text-xs text-muted">{emptyLabel}</span>;
+    return <span className="text-xs text-muted">{t(emptyLabel)}</span>;
   }
 
   const visible = names.slice(0, max);

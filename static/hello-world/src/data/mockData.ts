@@ -379,7 +379,7 @@ export const campaigns: Campaign[] = [
     status: 'pending-approval',
     budget: 64_000,
     spend: 0,
-    startDate: isoOffsetDays(14),
+    startDate: isoOffsetDays(-10),
     endDate: isoOffsetDays(90),
     ownerId: EMP.noah,
     teamIds: [],

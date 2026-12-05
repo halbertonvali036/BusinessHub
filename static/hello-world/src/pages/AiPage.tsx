@@ -674,7 +674,7 @@ export function AiPage({ navigate }: AiPageProps) {
             />
             <CardBody className="space-y-2 text-2xs leading-4 text-muted">
               <p>
-                {ROVO_MCP.serverName} exposes the same role-filtered analysis as eight read-only tools.
+                {ROVO_MCP.serverName} exposes {ROVO_MCP.tools.length} read-only analysis and simulation tools.
                 No write or confirmation tool is exposed, so an external client can never create a task.
               </p>
               <p className="break-all rounded-md border border-line bg-raised/40 px-2 py-1.5 font-mono text-2xs text-ink">

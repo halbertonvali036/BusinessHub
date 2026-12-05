@@ -5,6 +5,7 @@ import ForgeReconciler, {
   SectionMessage, Select, Spinner, Stack, Text, Textfield, User,
 } from '@forge/react';
 import { invoke, router, rovo } from '@forge/bridge';
+import Intelligence from '../intelligence/index.jsx';
 
 /** This scoped UI Kit resource is separate from the existing Custom UI app.
  * Every screen is backed by a role-checked resolver. UI state never establishes
@@ -159,10 +160,11 @@ function Console() {
           <Button onClick={() => run(() => load(previewRole))} isDisabled={busy}>Enter Preview</Button>
         </Inline>}
         <ButtonGroup>
-          {['Dashboard', 'Permissions', ...(administrator ? ['Members', 'History'] : [])].map((name) =>
+          {['Dashboard', 'Permissions', ...(!preview ? ['Intelligence'] : []), ...(administrator ? ['Members', 'History'] : [])].map((name) =>
             <Button key={name} appearance={tab === name ? 'primary' : 'default'}
               onClick={() => run(() => selectTab(name))} isDisabled={busy}>{name}</Button>)}
         </ButtonGroup>
+        {tab === 'Intelligence' && !preview && <Intelligence />}
 
         {tab === 'Dashboard' && <Stack space="space.200">
           <Heading as="h2">{model.dashboard.title}</Heading>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 type EmptyStateProps = {
@@ -35,9 +36,9 @@ export function EmptyState({
         <span className="absolute inset-0 rounded-xl border border-brand/10" aria-hidden="true" />
         <Icon size={19} aria-hidden="true" />
       </span>
-      <p className="text-[13px] font-semibold text-ink">{title}</p>
+      <p className="text-[13px] font-semibold text-ink">{t(title)}</p>
       {description ? (
-        <p className="mt-1 max-w-sm text-xs leading-5 text-muted">{description}</p>
+        <p className="mt-1 max-w-sm text-xs leading-5 text-muted">{t(description)}</p>
       ) : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>

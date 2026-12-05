@@ -9,11 +9,11 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.6.0
+- **Current development version:** 4.7.0
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
-- **AI:** Rovo agent plus eight read-only Rovo MCP tools
+- **AI:** Rovo agent plus ten read-only Rovo MCP tools
 
 ---
 
@@ -78,9 +78,9 @@ Viewer**.
 - **Workflow bottlenecks:** per-stage active counts, average/longest days in
   stage and the workflows waiting there.
 - **Next actions:** a server-ranked top-three list, not model-generated ranking.
-- **Rovo agent:** `BusinessHub AI` answers questions through nine declared
+- **Rovo agent:** `BusinessHub AI` answers questions through eleven declared
   actions, quotes recorded values and labels any model judgement.
-- **Rovo MCP:** eight read-only tools exposed to Rovo Studio custom agents and
+- **Rovo MCP:** ten read-only tools exposed to Rovo Studio custom agents and
   opt-in third-party MCP clients.
 - **Confirmation-only writes:** a task can only be created through the in-app
   preview and confirmation code. Chat and MCP cannot authorise a write.
@@ -325,9 +325,33 @@ No external egress, third-party API, analytics service or model API key is used.
 
 ## Rovo agent and Rovo MCP
 
+### Enterprise Intelligence (Phase 9)
+
+In a Jira project, open **BusinessHub roles → Intelligence**. The native
+workspace brings together record-backed KPIs, a risk centre, cross-department
+dependencies, an interactive two-scenario comparison, period ledger reports,
+source evidence and individually reviewed task creation.
+
+- The Forge resolver reads the caller's authorized SQL snapshot once per
+  request. Reports carry evidence IDs, a revision, UTC dates and coverage
+  limits. Scenario arithmetic operates on a disposable copy.
+- Risk scores prioritize review. Expense estimates require twelve complete
+  months and a holdout check; otherwise the report provides a descriptive
+  baseline or refuses an estimate. No calibrated probability is claimed.
+- The [official Rovo launcher](https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/rovo/)
+  opens native chat with a contextual prompt. The in-app outputs are
+  deterministic; native Rovo owns the model response and follow-ups.
+- The same evidence and scenarios can be requested through supported
+  [Rovo actions](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/)
+  and [Rovo MCP](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/).
+  Jira creation is still opt-in and requires the in-app code.
+
+See [Phase 9](PHASE9.md) for the methods, security controls, **50 intelligence
+evaluations**, limits and the fictional delayed-campaign demonstration.
+
 ### Rovo agent
 
-`rovo:agent` key `businesshub-ai` exposes nine actions:
+`rovo:agent` key `businesshub-ai` exposes eleven actions:
 
 - Business overview
 - Financial analysis
@@ -337,6 +361,8 @@ No external egress, third-party API, analytics service or model API key is used.
 - Sales analysis
 - Workflow analysis
 - Executive report
+- Enterprise evidence report
+- Compare a business scenario
 - Prepare a delivery task
 
 The agent is instructed to quote recorded values, separate facts from rule-based
@@ -345,7 +371,7 @@ task. Task creation requires the in-app confirmation dialog.
 
 ### Rovo MCP
 
-`rovo:mcp` exposes eight **read-only** analysis tools. The prepare and create
+`rovo:mcp` exposes ten **read-only** analysis and simulation tools. The prepare and create
 actions are deliberately excluded from MCP. Rovo chat receives only a task
 preview; confirmation credentials are returned through the in-app resolver.
 
@@ -360,7 +386,7 @@ Administration. Tools then run subject to the invoking user's own permissions.
 
 ### Analytics model
 
-Every analysis response contains:
+The original analysis actions return:
 
 - `facts` — values read from the caller's projected workspace;
 - `risks` — deterministic rules with severity and source;
@@ -433,6 +459,7 @@ The project was built in phases:
 | 6 | Premium product experience and responsive Custom UI |
 | 7 | Security, performance and final audit |
 | 8 | Rovo MCP, workflow insights and Marketplace readiness |
+| 9 | Enterprise risk, evidence, scenarios, forecasting and confirmed actions |
 
 Phase reports with evidence, test results and limitations:
 
@@ -441,11 +468,13 @@ Phase reports with evidence, test results and limitations:
 - [Phase 6 — Product experience](PHASE6.md)
 - [Phase 7 — Security and final audit](PHASE7.md)
 - [Phase 8 — Rovo MCP and Marketplace readiness](PHASE8.md)
+- [Phase 9 — Enterprise Intelligence and Rovo Copilot](PHASE9.md)
 
 ### Current status
 
-- Development version **4.6.0** deployed to a Jira development site.
-- **40/40** backend tests, **1/1** built-frontend integration test.
+- Development version **4.7.0** deployed to the existing Jira development
+  installation. Hosted Rovo and MCP calls still need verification.
+- **93/93** automated tests and **1/1** built-frontend integration test.
 - Clean `forge lint`, clean frontend TypeScript/Vite build.
 - Zero production-dependency vulnerabilities in both npm projects.
 - Not published to the Atlassian Marketplace.

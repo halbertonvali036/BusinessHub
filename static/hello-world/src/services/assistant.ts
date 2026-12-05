@@ -329,6 +329,8 @@ export const ROVO_MCP = {
   endpoint: 'https://mcp.atlassian.com/forge/2eb22fe1-cf48-4070-af97-d3654051a7a7',
   serverName: 'BusinessHub Insights',
   tools: [
+    { key: 'businesshub-enterprise-report', label: 'Enterprise evidence report' },
+    { key: 'businesshub-simulate-scenario', label: 'Compare a business scenario' },
     { key: 'businesshub-business-overview', label: 'Business overview' },
     { key: 'businesshub-financial-analysis', label: 'Financial analysis' },
     { key: 'businesshub-delivery-risks', label: 'Delivery risks' },

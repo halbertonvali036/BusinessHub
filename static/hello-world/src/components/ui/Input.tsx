@@ -6,6 +6,7 @@ import type {
   TextareaHTMLAttributes,
 } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 type FieldWrapperProps = {
@@ -31,18 +32,18 @@ function FieldWrapper({
     <div className={cn('w-full', className)}>
       {label ? (
         <label htmlFor={id} className="bh-label">
-          {label}
+          {t(label)}
           {required ? <span className="ml-0.5 text-danger">*</span> : null}
         </label>
       ) : null}
       {children}
       {error ? (
         <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-danger">
-          {error}
+          {t(error)}
         </p>
       ) : hint ? (
         <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
-          {hint}
+          {t(hint)}
         </p>
       ) : null}
     </div>
@@ -58,7 +59,7 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, hint, error, leftIcon: LeftIcon, className, containerClassName, id, ...rest },
+  { label, hint, error, leftIcon: LeftIcon, placeholder, className, containerClassName, id, ...rest },
   ref,
 ) {
   const generatedId = useId();
@@ -84,6 +85,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         <input
           ref={ref}
           id={inputId}
+          placeholder={placeholder ? t(placeholder) : undefined}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
           className={cn(
@@ -107,7 +109,7 @@ type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
 };
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { label, hint, error, className, containerClassName, id, rows = 3, ...rest },
+  { label, hint, error, placeholder, className, containerClassName, id, rows = 3, ...rest },
   ref,
 ) {
   const generatedId = useId();
@@ -126,6 +128,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         ref={ref}
         id={textareaId}
         rows={rows}
+        placeholder={placeholder ? t(placeholder) : undefined}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${textareaId}-error` : hint ? `${textareaId}-hint` : undefined}
         className={cn(
@@ -181,10 +184,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         }}
         {...rest}
       >
-        {placeholder ? <option value="">{placeholder}</option> : null}
+        {placeholder ? <option value="">{t(placeholder)}</option> : null}
         {options.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </select>

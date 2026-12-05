@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 import { IconButton } from './Button';
 
@@ -99,7 +100,7 @@ export function Dropdown({
             <div
               ref={menuRef}
               role="menu"
-              aria-label={label}
+              aria-label={t(label)}
               style={{ top: position.top, left: position.left, width: MENU_WIDTH }}
               className="fixed z-[55] max-h-80 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop animate-fade-in"
             >
@@ -125,7 +126,7 @@ export function Dropdown({
                       )}
                     >
                       {ItemIcon ? <ItemIcon size={14} aria-hidden="true" /> : null}
-                      {item.label}
+                      {t(item.label)}
                     </button>
                   </div>
                 );

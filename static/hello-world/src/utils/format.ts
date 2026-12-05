@@ -1,13 +1,16 @@
 /** Formatting helpers shared by tables, charts and cards. */
+import { intlLocale } from '../i18n';
 
 const currencyFormatters = new Map<string, Intl.NumberFormat>();
 
-function currencyFormatter(currency: string, compact: boolean): Intl.NumberFormat {
-  const key = `${currency}:${compact ? 'compact' : 'full'}`;
+function currencyFormatter(currency: string, compact: boolean, locale: string): Intl.NumberFormat {
+  const key = `${locale}:${currency}:${compact ? 'compact' : 'full'}`;
   const existing = currencyFormatters.get(key);
   if (existing) return existing;
 
-  const formatter = new Intl.NumberFormat('en-US', {
+  // Only the presentation locale changes. The currency code and the amount are
+  // never converted, so a USD record stays a USD record in both languages.
+  const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     notation: compact ? 'compact' : 'standard',
@@ -22,26 +25,32 @@ export function formatCurrency(
   options: { currency?: string; compact?: boolean; decimals?: boolean } = {},
 ): string {
   const { currency = 'USD', compact = false, decimals = false } = options;
+  const locale = intlLocale();
   if (decimals && !compact) {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
   }
-  return currencyFormatter(currency, compact).format(amount);
+  return currencyFormatter(currency, compact, locale).format(amount);
 }
 
 export function formatNumber(value: number, compact = false): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(intlLocale(), {
     notation: compact ? 'compact' : 'standard',
     maximumFractionDigits: compact ? 1 : 0,
   }).format(value);
 }
 
 export function formatPercent(value: number, decimals = 0): string {
-  return `${value.toFixed(decimals)}%`;
+  // The stored value is already a percentage (for example 42 for 42%). Intl
+  // expects a fraction, and places the percent sign according to the locale.
+  return new Intl.NumberFormat(intlLocale(), {
+    style: 'percent',
+    maximumFractionDigits: decimals,
+  }).format(value / 100);
 }
 
 export function formatDate(isoDate: string, style: 'short' | 'medium' | 'long' = 'medium'): string {
@@ -56,14 +65,14 @@ export function formatDate(isoDate: string, style: 'short' | 'medium' | 'long' =
         ? { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }
         : { month: 'short', day: 'numeric', year: 'numeric' };
 
-  return new Intl.DateTimeFormat('en-US', options).format(date);
+  return new Intl.DateTimeFormat(intlLocale(), options).format(date);
 }
 
 export function formatDateTime(isoDate: string): string {
   if (!isoDate) return '—';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -78,7 +87,7 @@ export function relativeTime(isoDate: string): string {
 
   const diffMs = date.getTime() - Date.now();
   const diffMinutes = Math.round(diffMs / 60_000);
-  const formatter = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  const formatter = new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' });
 
   if (Math.abs(diffMinutes) < 60) return formatter.format(diffMinutes, 'minute');
   const diffHours = Math.round(diffMinutes / 60);

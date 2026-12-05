@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 type TooltipProps = {
@@ -29,7 +30,7 @@ export function Tooltip({ label, side = 'right', children, className }: TooltipP
           side === 'right' ? 'left-full top-1/2 ml-3 -translate-y-1/2' : 'bottom-full left-1/2 mb-2 -translate-x-1/2',
         )}
       >
-        {label}
+        {t(label)}
       </span>
     </span>
   );

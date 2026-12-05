@@ -3,7 +3,7 @@ import api, { NeedsAuthenticationError, route } from '@forge/api';
 import sql from '@forge/sql';
 import { identity } from './backend/access.js';
 import { WorkspaceError } from './backend/errors.js';
-import { migrate } from './backend/migrations.js';
+import { migrate, ensureIntelligenceSchema } from './backend/migrations.js';
 import { createRevisionRepository } from './backend/repository.js';
 import { createWorkspaceService } from './backend/service.js';
 import { createJiraApi } from './backend/jira/api.js';
@@ -13,6 +13,8 @@ import { createAgentService } from './backend/agent/service.js';
 import { actionAccount } from './backend/agent/context.js';
 import { createDirectory } from './backend/directory.js';
 import { createRoleConsole } from './backend/roles.js';
+import { createIntelligenceService } from './backend/intelligence/service.js';
+import { createIntelligenceQuota } from './backend/intelligence/quota.js';
 
 const resolver = new Resolver();
 const repository = createRevisionRepository(sql);
@@ -22,6 +24,8 @@ const roleConsole = createRoleConsole({ service, directory });
 const jira = createJiraService(repository, createJiraApi((path, options) => api.asUser().requestJira(path, options)));
 const confirmations = createConfirmationStore(sql);
 const agent = createAgentService({ service, jira, confirmations });
+const intelligence = createIntelligenceService({ service,
+  consume: createIntelligenceQuota(sql, Date.now, ensureIntelligenceSchema) });
 
 function define(key, execute) {
   resolver.define(key, async ({ context, payload }) => {
@@ -62,6 +66,8 @@ define('jira.transition', jira.transition);
 // read-only except for the explicit prepare/confirm pair, which reuses the same
 // validated workspace command path as the rest of the app.
 define('assistant.insights', agent.insights);
+define('intelligence.report', intelligence.report);
+define('intelligence.scenario', intelligence.scenario);
 define('assistant.prepareTask', agent.prepareTask);
 define('assistant.confirmTask', agent.confirmTask);
 define('workspace.bootstrap', (account) => service.bootstrap(account, async () => {
@@ -102,13 +108,18 @@ function rovoAction(key) {
         throw new WorkspaceError('FORBIDDEN',
           'Confirm task creation in the BusinessHub AI page. Chat cannot authorize a write.');
       }
-      const data = await agent.action(key, account, payload);
+      // These tools share the identity boundary but use a bounded evidence
+      // document instead of returning an entire workspace to the model.
+      const { context: _runtime, ...inputs } = payload ?? {};
       if (key === 'prepare-jira-task') {
         return { ok: true, action: key, data: {
-          preview: data.preview,
-          instruction: 'Show this proposal. To create it, the user must open BusinessHub AI, select Create task on a recommendation, and review and confirm the task there. Nothing has been created.',
+          preview: await agent.previewTask(account, payload),
+          instruction: 'Show this proposal. To create it, open BusinessHub Intelligence in the project role console or BusinessHub AI, enter the proposal, and review and confirm it there. Nothing has been created.',
         } };
       }
+      const data = key === 'enterprise-report' ? await intelligence.report(account, inputs)
+        : key === 'simulate-scenario' ? await intelligence.scenario(account, inputs)
+          : await agent.action(key, account, payload);
       return { ok: true, action: key, data };
     } catch (error) {
       if (error instanceof NeedsAuthenticationError) throw error;
@@ -125,6 +136,8 @@ function rovoAction(key) {
 }
 
 export const businessOverview = rovoAction('business-overview');
+export const enterpriseReport = rovoAction('enterprise-report');
+export const simulateScenario = rovoAction('simulate-scenario');
 export const financialAnalysis = rovoAction('financial-analysis');
 export const deliveryRisks = rovoAction('delivery-risks');
 export const workloadAnalysis = rovoAction('workload-analysis');

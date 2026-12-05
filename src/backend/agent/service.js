@@ -145,23 +145,9 @@ export function createAgentService({ service, jira, confirmations }) {
     };
   }
 
-  return {
-    /** Read-only analysis for the in-app AI page. */
-    async insights(account, payload) {
-      const { focus } = parse(focusSchema, payload);
-      const loaded = await session(account);
-      if (focus === 'executive') {
-        const report = buildReport(analyse(loaded));
-        return { ...report, focus, disclosure: disclosure(report) };
-      }
-      return focused(loaded, focus);
-    },
-
-    /**
-     * Propose a task. Nothing is written to the workspace here: the returned
-     * token and code are the only way to create the task afterwards.
-     */
-    async prepareTask(account, payload) {
+  // Native chat and the confirmation dialog validate against the same
+  // projected records. Only the dialog may allocate a confirmation row.
+  async function taskPreview(account, payload) {
       const input = parse(proposalSchema, payload);
       const loaded = await session(account);
       const role = loaded.role;
@@ -180,8 +166,9 @@ export function createAgentService({ service, jira, confirmations }) {
       requireThat(!input.assigneeId || assignee, 'Assignee not found.', 'NOT_FOUND');
 
       const dueDateDefaulted = !input.dueDate;
-      const dueDate = input.dueDate ?? addDays(Date.now(), 14);
-      requireThat(dueDate >= date(Date.now()),
+      const now = Date.now();
+      const dueDate = input.dueDate ?? addDays(now, 14);
+      requireThat(dueDate >= date(now),
         'Choose a due date today or later.', 'INVALID');
 
       // Jira creation uses the caller's own Jira permissions, and the Jira
@@ -189,31 +176,54 @@ export function createAgentService({ service, jira, confirmations }) {
       // preview never promises something that cannot be delivered.
       const wantsJira = input.createJiraIssue;
       if (wantsJira) {
-        requireThat(allowed(role, 'operations'),
-          'Your role cannot create Jira issues.', 'FORBIDDEN');
         requireThat(project.jiraConnected,
           `${project.key} is not connected to a Jira project. Connect it in Operations first.`, 'INVALID');
       }
 
-      const commandInput = {
+      return {
         title: input.title,
-        projectId: project.id,
-        assigneeId: assignee?.id ?? null,
-        status: 'todo',
+        project: { id: project.id, key: project.key, name: project.name },
         priority: input.priority,
         dueDate,
-        labels: [`ai-${randomUUID()}`],
-        description: input.details ?? '',
+        dueDateDefaulted,
+        assignee: assignee ? { id: assignee.id, name: assignee.name } : null,
+        details: input.details ?? '',
+        createJiraIssue: wantsJira,
+        jiraProjectConnected: Boolean(project.jiraConnected),
       };
+  }
 
+  return {
+    /** Read-only analysis for the in-app AI page. */
+    async insights(account, payload) {
+      const { focus } = parse(focusSchema, payload);
+      const loaded = await session(account);
+      if (focus === 'executive') {
+        const report = buildReport(analyse(loaded));
+        return { ...report, focus, disclosure: disclosure(report) };
+      }
+      return focused(loaded, focus);
+    },
+
+    async previewTask(account, payload) {
+      return taskPreview(account, actionInputs(payload));
+    },
+
+    async prepareTask(account, payload) {
+      const preview = await taskPreview(account, payload);
       const issued = await confirmations.issue({
         accountHash: hash(account),
         operation: 'CREATE_TASK',
         payload: {
-          input: commandInput,
-          createJiraIssue: wantsJira,
-          projectId: project.id,
-          projectKey: project.key,
+          input: {
+            title: preview.title, projectId: preview.project.id,
+            assigneeId: preview.assignee?.id ?? null, status: 'todo',
+            priority: preview.priority, dueDate: preview.dueDate,
+            labels: [`ai-${randomUUID()}`], description: preview.details,
+          },
+          createJiraIssue: preview.createJiraIssue,
+          projectId: preview.project.id,
+          projectKey: preview.project.key,
         },
       });
 
@@ -222,18 +232,8 @@ export function createAgentService({ service, jira, confirmations }) {
         confirmationCode: issued.code,
         expiresAt: new Date(issued.expiresAt).toISOString(),
         expiresInSeconds: Math.round(CONFIRMATION_TTL_MS / 1000),
-        preview: {
-          title: input.title,
-          project: { id: project.id, key: project.key, name: project.name },
-          priority: input.priority,
-          dueDate,
-          dueDateDefaulted,
-          assignee: assignee ? { id: assignee.id, name: assignee.name } : null,
-          details: input.details ?? '',
-          createJiraIssue: wantsJira,
-          jiraProjectConnected: Boolean(project.jiraConnected),
-        },
-        instruction: `Show this preview to the user and ask them to reply with the confirmation code ${issued.code}. Do not call the create action until the user's latest message contains that code.`,
+        preview,
+        instruction: 'Review the proposal and enter the code in the BusinessHub confirmation dialog.',
         note: 'Nothing has been created yet.',
       };
     },

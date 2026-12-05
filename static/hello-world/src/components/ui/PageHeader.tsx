@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 type PageHeaderProps = {
@@ -29,14 +30,14 @@ export function PageHeader({ title, description, eyebrow, actions, meta, classNa
         {eyebrow ? (
           <p className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-[0.14em] text-brand">
             <span className="h-1 w-1 rounded-full bg-brand" aria-hidden="true" />
-            {eyebrow}
+            {t(eyebrow)}
           </p>
         ) : null}
         <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[26px]">
-          {title}
+          {t(title)}
         </h1>
         {description ? (
-          <p className="mt-1.5 max-w-2xl text-[13px] leading-6 text-muted">{description}</p>
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-6 text-muted">{t(description)}</p>
         ) : null}
         {meta ? <div className="mt-3 flex flex-wrap items-center gap-2">{meta}</div> : null}
       </div>

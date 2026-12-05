@@ -44,7 +44,8 @@ async function mount() {
   }).code;
   // Only our local source is evaluated, with fixed mocked imports.
   new Function('require', compiled)((name) =>
-    name === '@forge/react' ? kit : name === '@forge/bridge' ? bridge : require(name));
+    name === '@forge/react' ? kit : name === '@forge/bridge' ? bridge
+      : name === '../intelligence/index.jsx' ? { default: () => null, __esModule: true } : require(name));
   await act(async () => { tree = Renderer.create(node); });
   const button = (text) => tree.root.findAllByType('Button')
     .find((item) => item.props.children === text);
@@ -72,6 +73,7 @@ test('UI Kit preview for all eight roles disables writes and launches, then rest
         .some((item) => item.props.title === 'Read-only role preview'));
       assert.equal(fixture.button('Members'), undefined);
       assert.equal(fixture.button('History'), undefined);
+      assert.equal(fixture.button('Intelligence'), undefined);
       assert.equal(fixture.button('Open BusinessHub AI in Rovo').props.isDisabled, true);
       assert.equal(fixture.button('overview').props.isDisabled, true);
       assert.equal(fixture.button('Review assignment'), undefined);

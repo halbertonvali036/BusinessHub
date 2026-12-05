@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 import { CountBadge } from './Badge';
 
@@ -34,7 +35,7 @@ export function Tabs({
   if (variant === 'underline') {
     return (
       <div className={cn('border-b border-line', className)}>
-        <div role="tablist" aria-label={ariaLabel} className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
+        <div role="tablist" aria-label={t(ariaLabel)} className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
           {items.map((item) => {
             const selected = item.id === value;
             return (
@@ -53,7 +54,7 @@ export function Tabs({
                 )}
               >
                 {item.icon}
-                {item.label}
+                {t(item.label)}
                 {typeof item.count === 'number' ? <CountBadge count={item.count} /> : null}
               </button>
             );
@@ -67,7 +68,7 @@ export function Tabs({
     <div className={cn('min-w-0', className)}>
       <div
         role="tablist"
-        aria-label={ariaLabel}
+        aria-label={t(ariaLabel)}
         className="no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line bg-raised/80 p-1"
       >
         {items.map((item) => {
@@ -88,7 +89,7 @@ export function Tabs({
               )}
             >
               {item.icon}
-              {item.label}
+              {t(item.label)}
               {typeof item.count === 'number' ? <CountBadge count={item.count} /> : null}
             </button>
           );

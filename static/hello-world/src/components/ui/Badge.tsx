@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t, tNode } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 export type BadgeTone =
@@ -50,7 +51,7 @@ export function Badge({ tone = 'neutral', children, dot = false, className }: Ba
       {dot ? (
         <span className={cn('h-1.5 w-1.5 rounded-full', DOT_CLASSES[tone])} aria-hidden="true" />
       ) : null}
-      {children}
+      {tNode(children)}
     </span>
   );
 }
@@ -122,15 +123,16 @@ const STATUS_DEFINITIONS: Record<string, StatusDefinition> = {
 };
 
 export function statusDefinition(status: string): StatusDefinition {
-  return (
-    STATUS_DEFINITIONS[status] ?? {
-      label: status
-        .split('-')
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' '),
-      tone: 'neutral',
-    }
-  );
+  const definition = STATUS_DEFINITIONS[status] ?? {
+    label: status
+      .split('-')
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' '),
+    tone: 'neutral' as const,
+  };
+  // Translations are read at render time, not when this module is imported, so
+  // switching language updates every status pill without a reload.
+  return { ...definition, label: t(definition.label) };
 }
 
 export function StatusBadge({ status, dot = true }: { status: string; dot?: boolean }) {

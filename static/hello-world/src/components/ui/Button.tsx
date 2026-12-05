@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { t, tNode } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 export type ButtonVariant =
@@ -80,7 +81,7 @@ export function Button({
       ) : Icon ? (
         <Icon size={iconSize} aria-hidden="true" />
       ) : null}
-      {children}
+      {tNode(children)}
       {IconRight ? <IconRight size={iconSize} aria-hidden="true" /> : null}
     </button>
   );
@@ -109,8 +110,8 @@ export function IconButton({
   return (
     <button
       type={type}
-      aria-label={label}
-      title={label}
+      aria-label={t(label)}
+      title={t(label)}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-lg transition-colors duration-150',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/45 focus-visible:ring-offset-1 focus-visible:ring-offset-surface',

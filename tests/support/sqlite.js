@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { confirmationTable, revisionTable } from '../../src/backend/schema.js';
+import { confirmationTable, revisionTable, intelligenceQuotaTable } from '../../src/backend/schema.js';
 import { createRevisionRepository } from '../../src/backend/repository.js';
 import { createWorkspaceService } from '../../src/backend/service.js';
 import { createConfirmationStore } from '../../src/backend/agent/confirmation.js';
@@ -14,12 +14,21 @@ export function storage(file = ':memory:') {
     db.exec('CREATE INDEX IF NOT EXISTS bh_archived ON bh_revision(archived, revision)');
     db.exec(confirmationTable.replace(/,\n  INDEX \w+ \(\w+\)/g, ''));
     db.exec('CREATE INDEX IF NOT EXISTS bh_confirmation_expiry ON bh_agent_confirmation(expires_at)');
+    db.exec(intelligenceQuotaTable);
   };
   migrate();
   function execute(statement, args = []) {
+    // SQLite's equivalent atomic upsert for the MySQL fixed-window quota.
+    if (statement.includes('ON DUPLICATE KEY UPDATE')) {
+      statement = `INSERT INTO bh_intelligence_quota (account_hash, window_id, requests) VALUES (?, ?, 0)
+        ON CONFLICT(account_hash) DO UPDATE SET
+          requests = CASE WHEN window_id < excluded.window_id THEN 0 ELSE requests END,
+          window_id = MAX(window_id, excluded.window_id)`;
+    }
     const statementHandle = db.prepare(statement);
-    return { rows: statement.trimStart().startsWith('SELECT')
-      ? statementHandle.all(...args) : statementHandle.run(...args) };
+    if (statement.trimStart().startsWith('SELECT')) return { rows: statementHandle.all(...args) };
+    const written = statementHandle.run(...args);
+    return { rows: { ...written, affectedRows: written.changes } };
   }
   const sql = {
     executeRaw: async (statement) => execute(statement),

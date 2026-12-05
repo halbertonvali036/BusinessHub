@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { t, tNode } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 /** Base surface used by every panel in the application. */
@@ -44,9 +45,9 @@ export function CardHeader({
           </span>
         ) : null}
         <div className="min-w-0">
-          <h2 className="truncate text-[13px] font-semibold tracking-tight text-ink">{title}</h2>
+          <h2 className="truncate text-[13px] font-semibold tracking-tight text-ink">{tNode(title)}</h2>
           {description ? (
-            <p className="mt-0.5 text-2xs leading-4 text-muted">{description}</p>
+            <p className="mt-0.5 text-2xs leading-4 text-muted">{tNode(description)}</p>
           ) : null}
         </div>
       </div>

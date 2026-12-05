@@ -1,4 +1,5 @@
 import { Search, X } from 'lucide-react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 type SearchInputProps = {
@@ -29,8 +30,8 @@ export function SearchInput({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
+        placeholder={t(placeholder)}
+        aria-label={t(ariaLabel)}
         autoFocus={autoFocus}
         className="bh-input h-9 pl-9 pr-8 text-sm [&::-webkit-search-cancel-button]:hidden"
       />

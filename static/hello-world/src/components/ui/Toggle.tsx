@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { t } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 type ToggleProps = {
@@ -26,9 +27,9 @@ export function Toggle({
       {label ? (
         <div className="min-w-0">
           <label htmlFor={id} className="block cursor-pointer text-sm font-medium text-ink">
-            {label}
+            {t(label)}
           </label>
-          {description ? <p className="mt-0.5 text-xs leading-5 text-muted">{description}</p> : null}
+          {description ? <p className="mt-0.5 text-xs leading-5 text-muted">{t(description)}</p> : null}
         </div>
       ) : null}
       <button
@@ -36,7 +37,7 @@ export function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label}
+        aria-label={t(label)}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(

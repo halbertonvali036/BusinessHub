@@ -1,6 +1,7 @@
 import { ChevronRight, Home } from 'lucide-react';
 import type { RouteKey } from '../../types';
 import type { Navigate } from '../../hooks/useHashRoute';
+import { t } from '../../i18n';
 
 type Crumb = {
   label: string;
@@ -41,7 +42,7 @@ export function Breadcrumbs({ items, navigate, className }: BreadcrumbsProps) {
               <ChevronRight size={12} className="shrink-0 text-muted/60" aria-hidden="true" />
               {last || !item.route ? (
                 <span aria-current="page" className="truncate text-2xs font-semibold text-ink">
-                  {item.label}
+                  {t(item.label)}
                 </span>
               ) : (
                 <button
@@ -49,7 +50,7 @@ export function Breadcrumbs({ items, navigate, className }: BreadcrumbsProps) {
                   onClick={() => navigate(item.route as RouteKey)}
                   className="truncate rounded px-1 py-0.5 text-2xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                 >
-                  {item.label}
+                  {t(item.label)}
                 </button>
               )}
             </li>
