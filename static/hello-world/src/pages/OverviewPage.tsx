@@ -68,6 +68,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { StatCard } from '../components/ui/StatCard';
+import { t, tCount } from '../i18n';
 
 type OverviewPageProps = {
   navigate: Navigate;
@@ -75,9 +76,9 @@ type OverviewPageProps = {
 
 function greeting(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return t('Good morning');
+  if (hour < 18) return t('Good afternoon');
+  return t('Good evening');
 }
 
 type Stat = {
@@ -384,29 +385,29 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Workspace overview"
+        eyebrow={t("Workspace overview")}
         title={`${greeting()}, ${firstName}`}
-        description={`${ROLE_SUMMARIES[role]} Every figure on this page is read from records your role is authorised to see.`}
+        description={`${t(ROLE_SUMMARIES[role])} ${t('Every figure on this page is read from records your role is authorised to see.')}`}
         meta={
           <>
-            <Badge tone="brand" dot>{ROLE_LABELS[role]}</Badge>
+            <Badge tone="brand" dot>{t(ROLE_LABELS[role])}</Badge>
             <Badge tone="neutral">
               <Database size={10} aria-hidden="true" />
-              {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared Jira workspace'}
+              {t(state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared Jira workspace')}
             </Badge>
-            <Badge tone="success" dot>Server-verified access</Badge>
+            <Badge tone="success" dot>{t("Server-verified access")}</Badge>
           </>
         }
         actions={
           <>
             {workflowAccess ? (
               <Button icon={Workflow} onClick={() => navigate('workflows')}>
-                Open workflows
+                {t("Open workflows")}
               </Button>
             ) : null}
             {marketingAccess ? (
               <Button variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>
-                New campaign
+                {t("New campaign")}
               </Button>
             ) : null}
           </>
@@ -421,11 +422,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-ink">
-              {pendingRequests.length} approval{pendingRequests.length === 1 ? '' : 's'} waiting in Finance
+              {tCount(pendingRequests.length, '{count} approval waiting in Finance', '{count} approvals waiting in Finance')}
             </p>
             <p className="mt-0.5 text-xs leading-5 text-muted">
-              {formatCurrency(metrics.pendingAmount)} is held. Approval unlocks HR assignment and Operations
-              planning for the linked campaigns.
+              {formatCurrency(metrics.pendingAmount)} {t("is held. Approval unlocks HR assignment and Operations planning for the linked campaigns.")}
             </p>
           </div>
           <Button
@@ -444,9 +444,9 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         <section aria-labelledby="kpi-heading" className="space-y-2">
           <div className="flex items-end justify-between gap-2">
             <h2 id="kpi-heading" className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-              At a glance
+              {t("At a glance")}
             </h2>
-            <span className="text-[10px] text-muted">Authorised figures only</span>
+            <span className="text-[10px] text-muted">{t("Authorised figures only")}</span>
           </div>
           <div className="bh-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
             {stats.map((stat) => (
@@ -471,11 +471,11 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
-              title="Revenue vs expenses"
-              description="Posted ledger entries, trailing months, USD."
+              title={t("Revenue vs expenses")}
+              description={t("Posted ledger entries, trailing months, USD.")}
               icon={TrendingUp}
               action={
-                <div className="flex rounded-lg border border-line bg-raised p-0.5" role="group" aria-label="Chart range">
+                <div className="flex rounded-lg border border-line bg-raised p-0.5" role="group" aria-label={t("Chart range")}>
                   {(['6m', '12m'] as const).map((option) => (
                     <button
                       key={option}
@@ -558,12 +558,12 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
 
           <Card>
             <CardHeader
-              title="Department budgets"
-              description="Annual envelope utilisation."
+              title={t("Department budgets")}
+              description={t("Annual envelope utilisation.")}
               icon={Wallet}
               action={
                 <Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('finance')}>
-                  Details
+                  {t("Details")}
                 </Button>
               }
             />
@@ -588,11 +588,11 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
               ))}
               <div className="rounded-lg border border-line bg-raised/60 p-3">
                 <div className="flex items-center justify-between text-2xs text-muted">
-                  <span>Total utilisation</span>
+                  <span>{t("Total utilisation")}</span>
                   <span className="font-semibold text-ink">{metrics.budgetUtilization}%</span>
                 </div>
                 <p className="mt-1 text-2xs text-muted">
-                  {formatCurrency(metrics.totalBudget - metrics.totalSpent)} remains across all departments.
+                  {formatCurrency(metrics.totalBudget - metrics.totalSpent)} {t("remains across all departments.")}
                 </p>
               </div>
             </CardBody>
@@ -604,14 +604,14 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
-              title="Pipeline by stage"
-              description="Open and won leads from the CRM records you can read."
+              title={t("Pipeline by stage")}
+              description={t("Open and won leads from the CRM records you can read.")}
               icon={Handshake}
-              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('sales')}>Open CRM</Button>}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('sales')}>{t("Open CRM")}</Button>}
             />
             <div className="h-[260px] w-full px-2 pb-2 pt-4">
               {state.leads.length === 0 ? (
-                <EmptyState icon={Handshake} title="No leads recorded" description="Add a lead in Sales & CRM to start the pipeline." compact />
+                <EmptyState icon={Handshake} title={t("No leads recorded")} description={t("Add a lead in Sales & CRM to start the pipeline.")} compact />
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={pipeline} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
@@ -631,7 +631,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
           </Card>
 
           <Card>
-            <CardHeader title="Customer health" description="Active accounts by recorded health." icon={ShieldCheck} />
+            <CardHeader title={t("Customer health")} description={t("Active accounts by recorded health.")} icon={ShieldCheck} />
             <CardBody className="space-y-3">
               {(['healthy', 'at-risk', 'churned'] as const).map((health) => {
                 const count = state.customers.filter((customer) => customer.health === health).length;
@@ -650,10 +650,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 );
               })}
               {state.customers.length === 0 ? (
-                <p className="text-xs text-muted">No customer records are visible to this role.</p>
+                <p className="text-xs text-muted">{t("No customer records are visible to this role.")}</p>
               ) : null}
               <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('sales')}>
-                Review accounts
+                {t("Review accounts")}
               </Button>
             </CardBody>
           </Card>
@@ -664,10 +664,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
-              title="Headcount by department"
-              description="Active, onboarding and on-leave employees."
+              title={t("Headcount by department")}
+              description={t("Active, onboarding and on-leave employees.")}
               icon={Users}
-              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('hr')}>Open directory</Button>}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('hr')}>{t("Open directory")}</Button>}
             />
             <div className="h-[260px] w-full px-2 pb-2 pt-4">
               <ResponsiveContainer width="100%" height="100%">
@@ -694,10 +694,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
 
           <Card>
             <CardHeader
-              title="Leave decisions"
-              description="Pending requests visible to People & Culture."
+              title={t("Leave decisions")}
+              description={t("Pending requests visible to People & Culture.")}
               icon={CalendarClock}
-              action={<Badge tone={pendingLeave.length > 0 ? 'warning' : 'success'}>{pendingLeave.length} pending</Badge>}
+              action={<Badge tone={pendingLeave.length > 0 ? 'warning' : 'success'}>{pendingLeave.length} {t("pending")}</Badge>}
             />
             <div className="divide-y divide-line">
               {pendingLeave.slice(0, 4).map((request) => {
@@ -708,7 +708,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium text-ink">{employee?.name ?? 'Employee'}</p>
                       <p className="text-2xs text-muted">
-                        {request.days} day{request.days === 1 ? '' : 's'} from {formatDate(request.startDate, 'short')}
+                        {tCount(request.days, '{count} day from {date}', '{count} days from {date}', { date: formatDate(request.startDate, 'short') })}
                       </p>
                     </div>
                     <StatusBadge status={request.type} />
@@ -716,12 +716,12 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 );
               })}
               {pendingLeave.length === 0 ? (
-                <EmptyState icon={CheckCircle2} title="No leave waiting" description="Requests appear here for a People team decision." compact />
+                <EmptyState icon={CheckCircle2} title={t("No leave waiting")} description={t("Requests appear here for a People team decision.")} compact />
               ) : null}
             </div>
             <div className="border-t border-line px-4 py-3">
               <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('hr')}>
-                Review in People & Culture
+                {t("Review in People & Culture")}
               </Button>
             </div>
           </Card>
@@ -732,14 +732,14 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
-              title="Campaign budget vs spend"
-              description="Recorded campaign envelopes, largest first."
+              title={t("Campaign budget vs spend")}
+              description={t("Recorded campaign envelopes, largest first.")}
               icon={Megaphone}
-              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('marketing')}>Open Marketing</Button>}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('marketing')}>{t("Open Marketing")}</Button>}
             />
             <div className="h-[260px] w-full px-2 pb-2 pt-4">
               {state.campaigns.length === 0 ? (
-                <EmptyState icon={Megaphone} title="No campaigns yet" description="Create a campaign to start a cross-department workflow." compact />
+                <EmptyState icon={Megaphone} title={t("No campaigns yet")} description={t("Create a campaign to start a cross-department workflow.")} compact />
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -778,7 +778,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
           </Card>
 
           <Card>
-            <CardHeader title="Workflow hand-offs" description="Where your campaigns are waiting." icon={Workflow} />
+            <CardHeader title={t("Workflow hand-offs")} description={t("Where your campaigns are waiting.")} icon={Workflow} />
             <CardBody className="space-y-3">
               {[
                 { status: 'budget-review', label: 'Finance review', tone: 'warning' as const, icon: Wallet },
@@ -799,7 +799,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 );
               })}
               <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('workflows')}>
-                Open workflow board
+                {t("Open workflow board")}
               </Button>
             </CardBody>
           </Card>
@@ -810,14 +810,14 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
-              title="Delivery board"
-              description="Task status across the projects your role can read."
+              title={t("Delivery board")}
+              description={t("Task status across the projects your role can read.")}
               icon={ClipboardList}
-              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('operations')}>Open Operations</Button>}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('operations')}>{t("Open Operations")}</Button>}
             />
             <div className="h-[260px] w-full px-2 pb-2 pt-4">
               {state.tasks.length === 0 ? (
-                <EmptyState icon={ClipboardList} title="No tasks yet" description="Tasks appear when a workflow reaches delivery planning." compact />
+                <EmptyState icon={ClipboardList} title={t("No tasks yet")} description={t("Tasks appear when a workflow reaches delivery planning.")} compact />
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -843,23 +843,23 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
           </Card>
 
           <Card>
-            <CardHeader title="Delivery risk" description="Live blockers from project and task records." icon={AlertTriangle} />
+            <CardHeader title={t("Delivery risk")} description={t("Live blockers from project and task records.")} icon={AlertTriangle} />
             <CardBody className="space-y-3">
-              <RiskRow label="Overdue tasks" value={overdueTasks.length} tone={overdueTasks.length > 0 ? 'danger' : 'success'} />
-              <RiskRow label="Blocked projects" value={blockedProjects.length} tone={blockedProjects.length > 0 ? 'danger' : 'success'} />
+              <RiskRow label={t("Overdue tasks")} value={overdueTasks.length} tone={overdueTasks.length > 0 ? 'danger' : 'success'} />
+              <RiskRow label={t("Blocked projects")} value={blockedProjects.length} tone={blockedProjects.length > 0 ? 'danger' : 'success'} />
               <RiskRow
-                label="Jira awaiting result"
+                label={t("Jira awaiting result")}
                 value={state.tasks.filter((task) => task.jiraState === 'pending').length}
                 tone={state.tasks.some((task) => task.jiraState === 'pending') ? 'warning' : 'success'}
               />
               <div className="rounded-lg border border-line bg-raised/60 p-3">
                 <p className="text-2xs text-muted">
-                  {state.projects.filter((project) => project.jiraConnected).length} of {state.projects.length}{' '}
-                  projects are connected to Jira. Issue creation uses your own Jira permissions.
+                  {state.projects.filter((project) => project.jiraConnected).length} {t("of")} {state.projects.length}{' '}
+                  {t("projects are connected to Jira. Issue creation uses your own Jira permissions.")}
                 </p>
               </div>
               <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('operations')}>
-                Review delivery
+                {t("Review delivery")}
               </Button>
             </CardBody>
           </Card>
@@ -870,14 +870,14 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       {workflowAccess && workflowInFocus ? (
         <Card>
           <CardHeader
-            title="Workflow in focus"
-            description="The live hand-off across Marketing, Finance, People and Operations."
+            title={t("Workflow in focus")}
+            description={t("The live hand-off across Marketing, Finance, People and Operations.")}
             icon={Workflow}
             action={
               <div className="flex items-center gap-2">
                 <StatusBadge status={workflowInFocus.status} />
                 <Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('workflows', { focus: workflowInFocus.id })}>
-                  Open
+                  {t("Open")}
                 </Button>
               </div>
             }
@@ -900,7 +900,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     .filter((name): name is string => Boolean(name))}
                   max={4}
                   size="xs"
-                  emptyLabel="No team yet"
+                  emptyLabel={t("No team yet")}
                 />
                 <span className="text-2xs font-medium text-muted">{workflowProgress(workflowInFocus)}%</span>
               </div>
@@ -909,10 +909,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
             {nextAction ? (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                 <p className="text-2xs text-muted">
-                  Next permitted step: <span className="font-medium text-ink">{nextAction.label}</span>
+                  {t("Next permitted step:")} <span className="font-medium text-ink">{nextAction.label}</span>
                 </p>
                 <Button size="sm" variant="outline" iconRight={ArrowRight} onClick={() => navigate(nextAction.route as Parameters<Navigate>[0])}>
-                  Continue
+                  {t("Continue")}
                 </Button>
               </div>
             ) : null}
@@ -924,7 +924,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       {personal ? (
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
-            <CardHeader title="Your access" description="BusinessHub derives this from your verified Jira account." icon={ShieldCheck} />
+            <CardHeader title={t("Your access")} description={t("BusinessHub derives this from your verified Jira account.")} icon={ShieldCheck} />
             <CardBody className="space-y-4">
               <div className="flex items-center gap-3">
                 <Avatar name={viewer.displayName ?? state.settings.profile.name} size="lg" />
@@ -935,20 +935,19 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 <Badge tone="brand" dot className="ml-auto">{ROLE_LABELS[role]}</Badge>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <AccessRow label="Workspace overview" granted />
-                <AccessRow label="BusinessHub AI" granted />
-                <AccessRow label="Personal settings" granted />
-                <AccessRow label="Department records" granted={false} />
+                <AccessRow label={t("Workspace overview")} granted />
+                <AccessRow label={t("BusinessHub AI")} granted />
+                <AccessRow label={t("Personal settings")} granted />
+                <AccessRow label={t("Department records")} granted={false} />
               </div>
               <p className="rounded-lg border border-line bg-raised/60 p-3 text-2xs leading-4 text-muted">
-                Employee records are not linked to Atlassian accounts, so personal tasks and private HR or
-                finance data are not disclosed. Ask a BusinessHub administrator if you need a department role.
+                {t("Employee records are not linked to Atlassian accounts, so personal tasks and private HR or finance data are not disclosed. Ask a BusinessHub administrator if you need a department role.")}
               </p>
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Workspace preferences" description="Applies to this Jira session." icon={Megaphone} />
+            <CardHeader title={t("Workspace preferences")} description={t("Applies to this Jira session.")} icon={Megaphone} />
             <CardBody className="space-y-2">
               {([
                 { id: 'light', label: 'Light', icon: UserRound },
@@ -976,7 +975,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 );
               })}
               <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('ai')}>
-                Open BusinessHub AI
+                {t("Open BusinessHub AI")}
               </Button>
             </CardBody>
           </Card>
@@ -988,11 +987,11 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         <div className="grid gap-4 xl:grid-cols-3">
           <Card>
             <CardHeader
-              title="Recent activity"
-              description="Every department, one audit trail."
+              title={t("Recent activity")}
+              description={t("Every department, one audit trail.")}
               action={
                 <Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => navigate('operations')}>
-                  Feed
+                  {t("Feed")}
                 </Button>
               }
             />
@@ -1000,22 +999,22 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
           </Card>
 
           <Card>
-            <CardHeader title="Upcoming deadlines" description="Next three weeks." icon={Clock} />
+            <CardHeader title={t("Upcoming deadlines")} description={t("Next three weeks.")} icon={Clock} />
             <DeadlineList deadlines={deadlines} navigate={navigate} />
           </Card>
 
           <Card>
             <CardHeader
-              title="Business signals"
-              description="Deterministic checks on records you can read."
-              action={<Button size="xs" variant="ghost" iconRight={ArrowUpRight} onClick={() => navigate('ai')}>Open AI</Button>}
+              title={t("Business signals")}
+              description={t("Deterministic checks on records you can read.")}
+              action={<Button size="xs" variant="ghost" iconRight={ArrowUpRight} onClick={() => navigate('ai')}>{t("Open AI")}</Button>}
             />
             <CardBody className="space-y-2.5">
               {insights.length === 0 ? (
                 <EmptyState
                   icon={CheckCircle2}
-                  title="No signals fired"
-                  description="Rule-based checks found nothing that needs attention in your visible records."
+                  title={t("No signals fired")}
+                  description={t("Rule-based checks found nothing that needs attention in your visible records.")}
                   compact
                 />
               ) : (
@@ -1025,7 +1024,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
               )}
               {insights.length > 0 ? (
                 <Button variant="outline" size="sm" fullWidth iconRight={Sparkles} onClick={() => navigate('ai')}>
-                  Ask BusinessHub AI
+                  {t("Ask BusinessHub AI")}
                 </Button>
               ) : null}
             </CardBody>
@@ -1034,8 +1033,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       ) : null}
 
       <p className="pt-1 text-center text-2xs text-muted">
-        {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'BusinessHub workspace'} · Records shown depend
-        on your role · App ID preserved
+        {state.meta.dataSource === 'demo' ? t("Fictional demo data") : t("BusinessHub workspace")} {t("· Records shown depend on your role · App ID preserved")}
       </p>
 
       <CreateCampaignModal
@@ -1083,7 +1081,7 @@ function AccessRow({ label, granted }: { label: string; granted: boolean }) {
         <CircleAlert size={13} className="shrink-0 text-muted" aria-hidden="true" />
       )}
       <span className={granted ? 'text-xs font-medium text-ink' : 'text-xs text-muted'}>{label}</span>
-      <span className="ml-auto text-[10px] text-muted">{granted ? 'Allowed' : 'Restricted'}</span>
+      <span className="ml-auto text-[10px] text-muted">{granted ? t("Allowed") : t("Restricted")}</span>
     </div>
   );
 }

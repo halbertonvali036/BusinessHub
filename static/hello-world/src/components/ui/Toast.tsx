@@ -52,7 +52,7 @@ export function ToastViewport() {
               type="button"
               onClick={() => dismissToast(toast.id)}
               className="shrink-0 rounded p-1 text-muted transition-colors hover:bg-raised hover:text-ink"
-              aria-label="Dismiss notification"
+              aria-label={t("Dismiss notification")}
             >
               <X size={14} />
             </button>

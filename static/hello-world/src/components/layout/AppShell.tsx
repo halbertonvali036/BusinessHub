@@ -18,6 +18,7 @@ import { OverviewPage } from '../../pages/OverviewPage';
 import { SalesPage } from '../../pages/SalesPage';
 import { SettingsPage } from '../../pages/SettingsPage';
 import { WorkflowsPage } from '../../pages/WorkflowsPage';
+import { t } from '../../i18n';
 
 /**
  * Application shell.
@@ -86,9 +87,9 @@ export function AppShell() {
         <div className="bh-card">
           <EmptyState
             icon={Lock}
-            title="This section isn’t available to your role"
-            description="Use the sidebar to open a section you have access to. BusinessHub checks access on the server for every request."
-            action={<Button variant="primary" onClick={() => navigate('overview')}>Back to overview</Button>}
+            title={t("This section isn’t available to your role")}
+            description={t("Use the sidebar to open a section you have access to. BusinessHub checks access on the server for every request.")}
+            action={<Button variant="primary" onClick={() => navigate('overview')}>{t("Back to overview")}</Button>}
           />
         </div>
       );
@@ -127,7 +128,7 @@ export function AppShell() {
         }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
-        Skip to main content
+        {t("Skip to main content")}
       </a>
 
       <Sidebar
@@ -158,7 +159,7 @@ export function AppShell() {
           tabIndex={-1}
           className="min-w-0 flex-1 overflow-x-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-7"
         >
-          <span role="status" className="sr-only">{busy ? 'Saving workspace change' : ''}</span>
+          <span role="status" className="sr-only">{busy ? t("Saving workspace change") : ''}</span>
           <div key={route} className="bh-page-enter mx-auto w-full max-w-[1480px]">{page}</div>
         </main>
 
@@ -166,11 +167,10 @@ export function AppShell() {
           <div className="mx-auto flex w-full max-w-[1480px] flex-col items-center justify-between gap-2 text-2xs text-muted sm:flex-row">
             <span className="flex items-center gap-2">
               <BrandMark size={16} label="" />
-              <span>BusinessHub · One Workspace. Every Department. Smarter Decisions.</span>
+              <span>{t("BusinessHub · One Workspace. Every Department. Smarter Decisions.")}</span>
             </span>
             <span className="text-center sm:text-right">
-              {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared Jira workspace'} · Built by
-              Inception
+              {state.meta.dataSource === 'demo' ? t("Fictional demo data") : t("Shared Jira workspace")} {t("· Built by Inception")}
             </span>
           </div>
         </footer>

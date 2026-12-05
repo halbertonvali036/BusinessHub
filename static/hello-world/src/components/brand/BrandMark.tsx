@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { cn } from '../../utils/cn';
+import { t } from '../../i18n';
 
 type BrandMarkProps = {
   size?: number;
@@ -69,10 +70,10 @@ export function BrandName({ className }: { className?: string }) {
   return (
     <span className={cn('block min-w-0 leading-tight', className)}>
       <span className="block truncate text-[15px] font-semibold tracking-tight text-white">
-        BusinessHub
+        {t("BusinessHub")}
       </span>
       <span className="block truncate text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">
-        One workspace
+        {t("One workspace")}
       </span>
     </span>
   );

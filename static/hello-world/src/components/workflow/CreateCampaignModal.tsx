@@ -8,6 +8,7 @@ import { formatCurrency } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Input, Select, Textarea } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 const CHANNELS: CampaignChannel[] = [
   'ABM',
@@ -135,16 +136,16 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
     <Modal
       open={open}
       onClose={onClose}
-      title="Create marketing campaign"
-      description="Campaigns are the entry point of a cross-department workflow."
+      title={t("Create marketing campaign")}
+      description={t("Campaigns are the entry point of a cross-department workflow.")}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" icon={Send} loading={submitting} onClick={handleSubmit}>
-            Create & request budget
+            {t("Create & request budget")}
           </Button>
         </>
       }
@@ -153,30 +154,29 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
         <div className="flex gap-2.5 rounded-lg border border-brand/20 bg-brand-soft/60 p-3">
           <Workflow size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
           <p className="text-xs leading-5 text-muted">
-            Submitting creates a <span className="font-medium text-ink">Finance approval request</span>{' '}
-            and a <span className="font-medium text-ink">cross-department workflow</span>. HR assigns the
-            team after approval; Operations then creates the delivery plan.
+            {t("Submitting creates a")} <span className="font-medium text-ink">{t("Finance approval request")}</span>{' '}
+            {t("and a")} <span className="font-medium text-ink">{t("cross-department workflow")}</span>{t(". HR assigns the team after approval; Operations then creates the delivery plan.")}
           </p>
         </div>
 
         <Input
-          label="Campaign name"
+          label={t("Campaign name")}
           required
           value={form.name}
           onChange={(event) => update('name', event.target.value)}
-          placeholder="e.g. Enterprise ABM — Q1"
+          placeholder={t("e.g. Enterprise ABM — Q1")}
           error={errors.name}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Channel"
+            label={t("Channel")}
             value={form.channel}
             onChange={(event) => update('channel', event.target.value as CampaignChannel)}
             options={CHANNELS.map((channel) => ({ value: channel, label: channel }))}
           />
           <Input
-            label="Budget (USD)"
+            label={t("Budget (USD)")}
             type="number"
             min={1000}
             step={1000}
@@ -190,7 +190,7 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Start date"
+            label={t("Start date")}
             type="date"
             required
             value={form.startDate}
@@ -198,7 +198,7 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
             error={errors.startDate}
           />
           <Input
-            label="End date"
+            label={t("End date")}
             type="date"
             required
             value={form.endDate}
@@ -208,7 +208,7 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
         </div>
 
         <Select
-          label="Campaign owner"
+          label={t("Campaign owner")}
           required
           value={form.ownerId}
           onChange={(event) => update('ownerId', event.target.value)}
@@ -220,21 +220,20 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
         />
 
         <Textarea
-          label="Campaign goal"
+          label={t("Campaign goal")}
           required
           rows={3}
           value={form.goal}
           onChange={(event) => update('goal', event.target.value)}
-          placeholder="What business outcome should this campaign deliver?"
+          placeholder={t("What business outcome should this campaign deliver?")}
           error={errors.goal}
-          hint="Be specific — this goal is shown to Finance and Operations."
+          hint={t("Be specific — this goal is shown to Finance and Operations.")}
         />
 
         <div className="flex items-start gap-2 rounded-md border border-line bg-raised/60 px-3 py-2">
           <Info size={13} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
           <p className="text-2xs leading-4 text-muted">
-            This creates a budget request for Finance and shares the campaign with HR and
-            Operations in the BusinessHub workspace.
+            {t("This creates a budget request for Finance and shares the campaign with HR and Operations in the BusinessHub workspace.")}
           </p>
         </div>
       </div>

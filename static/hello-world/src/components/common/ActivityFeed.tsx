@@ -12,6 +12,7 @@ import type { Activity, ActivityType, RouteKey } from '../../types';
 import type { Navigate } from '../../hooks/useHashRoute';
 import { cn } from '../../utils/cn';
 import { relativeTime } from '../../utils/format';
+import { t } from '../../i18n';
 
 const ACTIVITY_ICONS: Record<ActivityType, { icon: LucideIcon; className: string }> = {
   campaign: { icon: Megaphone, className: 'border-brand/20 bg-brand-soft text-brand' },
@@ -115,7 +116,7 @@ export function ActivityFeed({
         );
       })}
       {visible.length === 0 ? (
-        <li className="py-6 text-center text-xs text-muted">No recorded activity yet.</li>
+        <li className="py-6 text-center text-xs text-muted">{t("No recorded activity yet.")}</li>
       ) : null}
     </ul>
   );

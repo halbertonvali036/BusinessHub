@@ -5,6 +5,7 @@ import type { AuditPage } from '../../services/repository';
 import { formatDateTime } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Card, CardBody, CardHeader } from '../ui/Card';
+import { t } from '../../i18n';
 
 export function AuditTrail() {
   const [trail, setTrail] = useState<AuditPage | null>(null);
@@ -23,9 +24,9 @@ export function AuditTrail() {
   }
   return (
     <Card>
-      <CardHeader title="Workspace audit trail" icon={History}
-        description="Server-recorded operation, authenticated actor and record reference."
-        action={<Button loading={loading} onClick={() => void load()}>Load latest</Button>} />
+      <CardHeader title={t("Workspace audit trail")} icon={History}
+        description={t("Server-recorded operation, authenticated actor and record reference.")}
+        action={<Button loading={loading} onClick={() => void load()}>{t("Load latest")}</Button>} />
       {(trail || error) && <CardBody className="space-y-3">
         {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         <ul className="max-h-80 divide-y divide-line overflow-auto">
@@ -36,7 +37,7 @@ export function AuditTrail() {
           </li>)}
         </ul>
         {trail?.next && <Button size="sm" loading={loading} onClick={() => void load(trail.next ?? undefined)}>
-          Older entries
+          {t("Older entries")}
         </Button>}
       </CardBody>}
     </Card>

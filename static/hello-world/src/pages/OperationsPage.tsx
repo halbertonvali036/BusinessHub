@@ -35,6 +35,7 @@ import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
 import { JiraConnectModal } from '../components/operations/JiraConnectModal';
 import { JiraTaskModal } from '../components/operations/JiraTaskModal';
+import { t } from '../i18n';
 
 type OperationsPageProps = {
   navigate: Navigate;
@@ -118,13 +119,13 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Business Operations"
-        title="Projects, tasks and delivery"
-        description="Connect existing Jira projects, create issues from tasks, and synchronize delivery status."
+        eyebrow={t("Business Operations")}
+        title={t("Projects, tasks and delivery")}
+        description={t("Connect existing Jira projects, create issues from tasks, and synchronize delivery status.")}
         actions={
           <>
             <Button icon={ListTodo} onClick={() => setTab('board')}>
-              Task board
+              {t("Task board")}
             </Button>
             <Button
               variant="primary"
@@ -134,7 +135,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                 setProjectFormOpen(true);
               }}
             >
-              New project
+              {t("New project")}
             </Button>
           </>
         }
@@ -142,28 +143,28 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Active projects"
+          label={t("Active projects")}
           value={String(state.projects.filter((project) => project.status === 'active').length)}
           icon={FolderKanban}
           tone="brand"
           hint={`${state.projects.filter((project) => project.status === 'blocked').length} blocked`}
         />
         <StatCard
-          label="Open tasks"
+          label={t("Open tasks")}
           value={String(openTasks.length)}
           icon={ListTodo}
           tone="info"
           hint={`${reviewTasks.length} waiting in review`}
         />
         <StatCard
-          label="Overdue"
+          label={t("Overdue")}
           value={String(overdueTasks.length)}
           icon={AlertTriangle}
           tone={overdueTasks.length > 0 ? 'danger' : 'success'}
           hint={overdueTasks.length > 0 ? overdueTasks[0]?.key : 'Nothing overdue'}
         />
         <StatCard
-          label="Jira-linked tasks"
+          label={t("Jira-linked tasks")}
           value={`${syncedTasks.length}/${state.tasks.length}`}
           icon={CheckCircle2}
           tone="purple"
@@ -184,15 +185,15 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
       {tab === 'projects' ? (
         <Card>
           <CardHeader
-            title="Delivery projects"
-            description="Every project links back to a campaign and a cross-department workflow."
+            title={t("Delivery projects")}
+            description={t("Every project links back to a campaign and a cross-department workflow.")}
             icon={FolderKanban}
             action={
               <div className="flex flex-wrap items-center gap-2">
                 <SearchInput
                   value={query}
                   onChange={setQuery}
-                  placeholder="Search projects…"
+                  placeholder={t("Search projects…")}
                   ariaLabel="Search projects"
                   className="w-full sm:w-52"
                 />
@@ -201,14 +202,14 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                   onChange={(event) =>
                     setProjectStatus(event.target.value as ProjectStatus | 'all')
                   }
-                  aria-label="Filter projects by status"
+                  aria-label={t("Filter projects by status")}
                   className="bh-input h-9 w-full cursor-pointer text-xs sm:w-36"
                 >
-                  <option value="all">Any status</option>
-                  <option value="planning">Planning</option>
-                  <option value="active">Active</option>
-                  <option value="blocked">Blocked</option>
-                  <option value="completed">Completed</option>
+                  <option value="all">{t("Any status")}</option>
+                  <option value="planning">{t("Planning")}</option>
+                  <option value="active">{t("Active")}</option>
+                  <option value="blocked">{t("Blocked")}</option>
+                  <option value="completed">{t("Completed")}</option>
                 </select>
               </div>
             }
@@ -216,8 +217,8 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
           {filteredProjects.length === 0 ? (
             <EmptyState
               icon={FolderKanban}
-              title="No projects match"
-              description="Adjust the search or status filter, or create a project from a workflow."
+              title={t("No projects match")}
+              description={t("Adjust the search or status filter, or create a project from a workflow.")}
             />
           ) : (
             <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -269,7 +270,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
 
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <StatusBadge status={project.status} />
-                      {overdue > 0 ? <Badge tone="danger">{overdue} overdue</Badge> : null}
+                      {overdue > 0 ? <Badge tone="danger">{overdue} {t("overdue")}</Badge> : null}
                     </div>
 
                     <p className="mt-2 line-clamp-2 text-2xs leading-4 text-muted">
@@ -289,7 +290,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                       />
                       <div className="mt-1.5 flex items-center justify-between text-2xs text-muted">
                         <span>
-                          {done}/{tasks.length} tasks
+                          {done}/{tasks.length} {t("tasks")}
                         </span>
                         <span>{project.progress}%</span>
                       </div>
@@ -303,7 +304,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                         </span>
                       </div>
                       <Button size="xs" variant="ghost" iconRight={ArrowRight} onClick={() => openBoard(project)}>
-                        Board
+                        {t("Board")}
                       </Button>
                     </div>
                   </div>
@@ -330,7 +331,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                   <select
                     value={selectedProject?.id ?? ''}
                     onChange={(event) => setSelectedProjectId(event.target.value)}
-                    aria-label="Select project"
+                    aria-label={t("Select project")}
                     className="bh-input h-9 w-full cursor-pointer text-xs sm:w-56"
                   >
                     {state.projects.map((project) => (
@@ -349,7 +350,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                       setTaskFormOpen(true);
                     }}
                   >
-                    New task
+                    {t("New task")}
                   </Button>
                 </div>
               }
@@ -386,13 +387,13 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                         }
                         className="text-2xs font-medium text-brand hover:underline"
                       >
-                        View campaign
+                        {t("View campaign")}
                       </button>
                     ) : null}
                   </div>
                   <select
                     value={selectedProject.status}
-                    aria-label="Update project status"
+                    aria-label={t("Update project status")}
                     onChange={async (event) => {
                       const status = event.currentTarget.value as ProjectStatus;
                       if (!await dispatch({
@@ -405,17 +406,17 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                     }}
                     className="bh-input h-8 w-36 cursor-pointer px-2 text-xs"
                   >
-                    <option value="planning">Planning</option>
-                    <option value="active">Active</option>
-                    <option value="blocked">Blocked</option>
-                    <option value="completed">Completed</option>
+                    <option value="planning">{t("Planning")}</option>
+                    <option value="active">{t("Active")}</option>
+                    <option value="blocked">{t("Blocked")}</option>
+                    <option value="completed">{t("Completed")}</option>
                   </select>
                 </div>
 
                 <ProgressBar
                   value={selectedProject.progress}
                   showLabel
-                  label="Delivery progress"
+                  label={t("Delivery progress")}
                   tone={
                     selectedProject.status === 'blocked'
                       ? 'danger'
@@ -429,8 +430,8 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                 {projectTasks.length === 0 ? (
                   <EmptyState
                     icon={ListTodo}
-                    title="No tasks yet"
-                    description="Create the first task for this project."
+                    title={t("No tasks yet")}
+                    description={t("Create the first task for this project.")}
                     action={
                       <Button
                         size="sm"
@@ -441,7 +442,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                           setTaskFormOpen(true);
                         }}
                       >
-                        New task
+                        {t("New task")}
                       </Button>
                     }
                   />
@@ -460,7 +461,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                           <div className="space-y-2 p-2">
                             {tasks.length === 0 ? (
                               <p className="rounded border border-dashed border-line px-2 py-3 text-center text-2xs text-muted">
-                                Empty
+                                {t("Empty")}
                               </p>
                             ) : (
                               tasks.map((task) => {
@@ -513,10 +514,10 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                                       {assignee ? (
                                         <Avatar name={assignee.name} size="xs" />
                                       ) : (
-                                        <span className="text-2xs text-muted">Unassigned</span>
+                                        <span className="text-2xs text-muted">{t("Unassigned")}</span>
                                       )}
                                       {jiraLocked(task)
-                                        ? <Button size="xs" aria-label={`Jira for ${task.key}`} onClick={() => setJiraTask(task.id)}>Jira</Button>
+                                        ? <Button size="xs" aria-label={`Jira for ${task.key}`} onClick={() => setJiraTask(task.id)}>{t("Jira")}</Button>
                                         : <select
                                         value={task.status}
                                         aria-label={`Move ${task.key}`}
@@ -545,7 +546,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                                     </div>
                                     {selectedProject.jiraConnected && !jiraLocked(task) && <Button size="xs" variant="ghost"
                                       aria-label={`Create Jira issue for ${task.key}`}
-                                      onClick={() => setJiraTask(task.id)}>Create Jira issue</Button>}
+                                      onClick={() => setJiraTask(task.id)}>{t("Create Jira issue")}</Button>}
                                   </div>
                                 );
                               })
@@ -560,8 +561,8 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
             ) : (
               <EmptyState
                 icon={FolderKanban}
-                title="No project selected"
-                description="Create a project or open one from the projects tab."
+                title={t("No project selected")}
+                description={t("Create a project or open one from the projects tab.")}
               />
             )}
           </Card>
@@ -569,13 +570,13 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
           {selectedProject ? (
             <Card>
               <CardHeader
-                title="All tasks"
-                description="Sortable view across the selected project."
+                title={t("All tasks")}
+                description={t("Sortable view across the selected project.")}
                 icon={Filter}
               />
               <div className="divide-y divide-line">
                 {projectTasks.length === 0 ? (
-                  <p className="px-5 py-6 text-center text-xs text-muted">No tasks in this project.</p>
+                  <p className="px-5 py-6 text-center text-xs text-muted">{t("No tasks in this project.")}</p>
                 ) : (
                   projectTasks
                     .slice()
@@ -592,7 +593,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs font-medium text-ink">{task.title}</p>
                             <p className="text-2xs text-muted">
-                              {task.key} · due {formatDate(task.dueDate, 'short')} ·{' '}
+                              {task.key} {t("· due")} {formatDate(task.dueDate, 'short')} ·{' '}
                               {relativeTime(task.dueDate)}
                             </p>
                           </div>
@@ -656,9 +657,9 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
 
       <ConfirmDialog
         open={Boolean(deleteProject)}
-        title="Delete this project?"
+        title={t("Delete this project?")}
         description={`${deleteProject?.name ?? 'This project'} and all of its tasks will be deleted. Linked workflows will lose their delivery project.`}
-        confirmLabel="Delete project"
+        confirmLabel={t("Delete project")}
         onConfirm={async () => {
           if (!deleteProject) return;
           if (!await dispatch({ type: 'DELETE_PROJECT', projectId: deleteProject.id, actor })) return;
@@ -671,9 +672,9 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
 
       <ConfirmDialog
         open={Boolean(deleteTask)}
-        title="Delete this task?"
+        title={t("Delete this task?")}
         description={`${deleteTask?.key ?? 'This task'} will be removed from the board and from its workflow.`}
-        confirmLabel="Delete task"
+        confirmLabel={t("Delete task")}
         onConfirm={async () => {
           if (!deleteTask) return;
           if (!await dispatch({ type: 'DELETE_TASK', taskId: deleteTask.id, actor })) return;
@@ -799,32 +800,32 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
       open={open}
       onClose={onClose}
       title={project ? 'Edit project' : 'New project'}
-      description="Projects group the operational tasks created by a workflow or by the delivery team."
+      description={t("Projects group the operational tasks created by a workflow or by the delivery team.")}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" icon={project ? Save : Plus} onClick={handleSubmit}>
-            {project ? 'Save project' : 'Create project'}
+            {project ? t("Save project") : t("Create project")}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <Input
-          label="Project name"
+          label={t("Project name")}
           required
           value={name}
           onChange={(event) => setName(event.target.value)}
           error={errors.name}
-          placeholder="e.g. Q1 Partner Enablement"
+          placeholder={t("e.g. Q1 Partner Enablement")}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Department"
+            label={t("Department")}
             value={departmentId}
             onChange={(event) => {
               setDepartmentId(event.target.value as DepartmentId);
@@ -833,19 +834,19 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
             options={DEPARTMENTS}
           />
           <Select
-            label="Owner"
+            label={t("Owner")}
             required
             value={ownerId}
             onChange={(event) => setOwnerId(event.target.value)}
             options={ownerOptions}
-            placeholder="Select an owner"
+            placeholder={t("Select an owner")}
             error={errors.ownerId}
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Status"
+            label={t("Status")}
             value={status}
             onChange={(event) => setStatus(event.target.value as ProjectStatus)}
             options={[
@@ -856,7 +857,7 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
             ]}
           />
           <Input
-            label="Budget (USD)"
+            label={t("Budget (USD)")}
             type="number"
             min={1000}
             step={1000}
@@ -868,13 +869,13 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Start date"
+            label={t("Start date")}
             type="date"
             value={startDate}
             onChange={(event) => setStartDate(event.target.value)}
           />
           <Input
-            label="Due date"
+            label={t("Due date")}
             type="date"
             required
             value={dueDate}
@@ -884,11 +885,11 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
         </div>
 
         <Textarea
-          label="Description"
+          label={t("Description")}
           rows={3}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          placeholder="What will this project deliver?"
+          placeholder={t("What will this project deliver?")}
         />
       </div>
     </Modal>
@@ -1005,42 +1006,42 @@ function TaskFormModal({ open, task, projectId, onClose }: TaskFormModalProps) {
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" icon={task ? Save : Plus} onClick={handleSubmit}>
-            {task ? 'Save task' : 'Create task'}
+            {task ? t("Save task") : t("Create task")}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <Input
-          label="Task title"
+          label={t("Task title")}
           required
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           error={errors.title}
-          placeholder="e.g. Confirm creative assets with brand"
+          placeholder={t("e.g. Confirm creative assets with brand")}
         />
 
         <Textarea
-          label="Description"
+          label={t("Description")}
           rows={3}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          placeholder="Acceptance criteria and context…"
+          placeholder={t("Acceptance criteria and context…")}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Assignee"
+            label={t("Assignee")}
             value={assigneeId}
             onChange={(event) => setAssigneeId(event.target.value)}
             options={assigneeOptions}
-            placeholder="Unassigned"
+            placeholder={t("Unassigned")}
           />
           <Input
-            label="Due date"
+            label={t("Due date")}
             type="date"
             required
             value={dueDate}
@@ -1051,14 +1052,14 @@ function TaskFormModal({ open, task, projectId, onClose }: TaskFormModalProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Status"
+            label={t("Status")}
             value={status}
             disabled={Boolean(task && jiraLocked(task))}
             onChange={(event) => setStatus(event.target.value as TaskStatus)}
             options={BOARD_COLUMNS.map((column) => ({ value: column.id, label: column.label }))}
           />
           <Select
-            label="Priority"
+            label={t("Priority")}
             value={priority}
             onChange={(event) => setPriority(event.target.value as Priority)}
             options={PRIORITIES.map((option) => ({
@@ -1069,11 +1070,11 @@ function TaskFormModal({ open, task, projectId, onClose }: TaskFormModalProps) {
         </div>
 
         <Input
-          label="Labels"
+          label={t("Labels")}
           value={labels}
           onChange={(event) => setLabels(event.target.value)}
-          placeholder="Comma separated, e.g. creative, launch"
-          hint="BusinessHub task labels are local. Jira gets a separate creation marker for recovery."
+          placeholder={t("Comma separated, e.g. creative, launch")}
+          hint={t("BusinessHub task labels are local. Jira gets a separate creation marker for recovery.")}
         />
       </div>
     </Modal>

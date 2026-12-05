@@ -79,6 +79,24 @@ export function t(source: string, params?: Record<string, string | number>): str
 }
 
 /** Translate a resolver validation message. Falls back to the generic message. */
+/**
+ * Translate a counted phrase.
+ *
+ * English needs a different word for one and many, while Turkish keeps the
+ * noun singular after a numeral ("3 görev", never "3 görevler"). Callers pass
+ * both English forms and the catalogue translates whichever form it receives.
+ * The `{count}` placeholder is filled in automatically.
+ */
+export function tCount(
+  count: number,
+  singular: string,
+  plural: string,
+  params: Record<string, string | number> = {},
+): string {
+  const source = currentLocale === 'tr' || count === 1 ? singular : plural;
+  return t(source, { count, ...params });
+}
+
 export function translateServerMessage(source: string): string {
   if (!source) return source;
   if (currentLocale !== 'tr') return source;

@@ -6,6 +6,7 @@ import type { Project } from '../../types';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 export function JiraConnectModal({ project, onClose }: { project: Project; onClose: () => void }) {
   const { refreshWorkspace, toast } = useBusinessHub();
@@ -78,34 +79,34 @@ export function JiraConnectModal({ project, onClose }: { project: Project; onClo
     onClose();
   }
 
-  return <Modal open title="Connect a Jira project" onClose={onClose}
+  return <Modal open title={t("Connect a Jira project")} onClose={onClose}
     description={`Choose an existing Jira project and issue type for tasks from ${project.name}. No Jira project is created.`}
     footer={<>
-      <Button onClick={onClose}>Close</Button>
+      <Button onClick={onClose}>{t("Close")}</Button>
       <Button variant="primary" loading={pending} disabled={!typeId || !jiraProjectId}
-        onClick={() => void run(save)}>Connect project</Button>
+        onClick={() => void run(save)}>{t("Connect project")}</Button>
     </>}>
     <div className="space-y-4">
       <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
         event.preventDefault();
         void search(query);
       }}>
-        <Input label="Search Jira projects" value={query} maxLength={100}
+        <Input label={t("Search Jira projects")} value={query} maxLength={100}
           onChange={(event) => setQuery(event.currentTarget.value)} />
-        <Button type="submit" disabled={pending}>Search projects</Button>
+        <Button type="submit" disabled={pending}>{t("Search projects")}</Button>
       </form>
-      <Select label="Existing Jira project" value={jiraProjectId} disabled={pending}
-        placeholder="Select a project" options={projects.map(({ id, key, name }) => ({ value: id, label: `${key} — ${name}` }))}
+      <Select label={t("Existing Jira project")} value={jiraProjectId} disabled={pending}
+        placeholder={t("Select a project")} options={projects.map(({ id, key, name }) => ({ value: id, label: `${key} — ${name}` }))}
         onChange={(event) => void loadTypes(event.currentTarget.value)} />
       {projectNext !== null && <Button size="sm" disabled={pending}
-        onClick={() => void search(activeQuery, projectNext)}>Load more projects</Button>}
-      <Select label="Jira issue type" value={typeId} disabled={pending || !jiraProjectId}
-        placeholder="Select a standard issue type" options={types.map(({ id, name }) => ({ value: id, label: name }))}
+        onClick={() => void search(activeQuery, projectNext)}>{t("Load more projects")}</Button>}
+      <Select label={t("Jira issue type")} value={typeId} disabled={pending || !jiraProjectId}
+        placeholder={t("Select a standard issue type")} options={types.map(({ id, name }) => ({ value: id, label: name }))}
         onChange={(event) => setType(event.currentTarget.value)} />
       {typeNext !== null && <Button size="sm" disabled={pending}
-        onClick={() => void loadTypes(jiraProjectId, typeNext)}>Load more issue types</Button>}
+        onClick={() => void loadTypes(jiraProjectId, typeNext)}>{t("Load more issue types")}</Button>}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-      {!pending && !error && !projects.length && <p className="text-xs text-muted">No matching Jira projects.</p>}
+      {!pending && !error && !projects.length && <p className="text-xs text-muted">{t("No matching Jira projects.")}</p>}
     </div>
   </Modal>;
 }

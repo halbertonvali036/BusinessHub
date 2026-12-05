@@ -5,6 +5,7 @@ import type { DepartmentId, JobVacancy } from '../../types';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 type VacancyFormModalProps = {
   open: boolean;
@@ -74,36 +75,36 @@ export function VacancyFormModal({ open, vacancy, onClose }: VacancyFormModalPro
       open={open}
       onClose={onClose}
       title={vacancy ? 'Edit vacancy' : 'Open a vacancy'}
-      description="Vacancies feed the recruitment pipeline and applicant counts."
+      description={t("Vacancies feed the recruitment pipeline and applicant counts.")}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" icon={BriefcaseBusiness} onClick={handleSubmit}>
-            Save vacancy
+            {t("Save vacancy")}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
-        {vacancy && <Select label="Status" value={status}
+        {vacancy && <Select label={t("Status")} value={status}
           onChange={(event) => setStatus(event.currentTarget.value as JobVacancy['status'])}
           options={[{ value: 'open', label: 'Open' }, { value: 'paused', label: 'Paused' }, { value: 'closed', label: 'Closed' }]} />}
         <Input
-          label="Role title"
+          label={t("Role title")}
           required
           value={title}
           onChange={(event) => {
             setTitle(event.target.value);
             setError('');
           }}
-          placeholder="e.g. Senior Campaign Manager"
+          placeholder={t("e.g. Senior Campaign Manager")}
           error={error}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Department"
+            label={t("Department")}
             value={departmentId}
             onChange={(event) => {
               setDepartmentId(event.target.value as DepartmentId);
@@ -112,7 +113,7 @@ export function VacancyFormModal({ open, vacancy, onClose }: VacancyFormModalPro
             options={DEPARTMENTS}
           />
           <Select
-            label="Employment type"
+            label={t("Employment type")}
             value={type}
             onChange={(event) => setType(event.target.value as JobVacancy['type'])}
             options={[
@@ -124,18 +125,18 @@ export function VacancyFormModal({ open, vacancy, onClose }: VacancyFormModalPro
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Location"
+            label={t("Location")}
             value={location}
             onChange={(event) => setLocation(event.target.value)}
-            placeholder="City, Country"
+            placeholder={t("City, Country")}
           />
           <Select
-            label="Hiring manager"
+            label={t("Hiring manager")}
             required
             value={hiringManagerId}
             onChange={(event) => setHiringManagerId(event.target.value)}
             options={managerOptions}
-            placeholder="Select a manager"
+            placeholder={t("Select a manager")}
           />
         </div>
       </div>

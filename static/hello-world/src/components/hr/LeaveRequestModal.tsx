@@ -6,6 +6,7 @@ import { isoOffsetDays } from '../../utils/cn';
 import { Button } from '../ui/Button';
 import { Input, Select, Textarea } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t, tCount } from '../../i18n';
 
 type LeaveRequestModalProps = {
   open: boolean;
@@ -85,22 +86,22 @@ export function LeaveRequestModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="New leave request"
-      description="Requests are routed to the People team for a decision."
+      title={t("New leave request")}
+      description={t("Requests are routed to the People team for a decision.")}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" icon={CalendarPlus} onClick={handleSubmit}>
-            Submit request
+            {t("Submit request")}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <Select
-          label="Employee"
+          label={t("Employee")}
           required
           value={employeeId}
           onChange={(event) => setEmployeeId(event.target.value)}
@@ -108,28 +109,28 @@ export function LeaveRequestModal({
             value: employee.id,
             label: `${employee.name} — ${employee.role}`,
           }))}
-          placeholder="Select an employee"
+          placeholder={t("Select an employee")}
           error={errors.employeeId}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Leave type"
+            label={t("Leave type")}
             value={type}
             onChange={(event) => setType(event.target.value as LeaveType)}
             options={LEAVE_TYPES}
           />
           <Input
-            label="Days requested"
-            value={days > 0 ? `${days} day${days === 1 ? '' : 's'}` : '—'}
+            label={t("Days requested")}
+            value={days > 0 ? tCount(days, '{count} day', '{count} days') : '—'}
             readOnly
-            hint="Calculated from the dates below."
+            hint={t("Calculated from the dates below.")}
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Start date"
+            label={t("Start date")}
             type="date"
             required
             value={startDate}
@@ -137,7 +138,7 @@ export function LeaveRequestModal({
             error={errors.startDate}
           />
           <Input
-            label="End date"
+            label={t("End date")}
             type="date"
             required
             value={endDate}
@@ -147,12 +148,12 @@ export function LeaveRequestModal({
         </div>
 
         <Textarea
-          label="Reason"
+          label={t("Reason")}
           required
           rows={3}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          placeholder="Share context for the approver…"
+          placeholder={t("Share context for the approver…")}
           error={errors.reason}
         />
       </div>

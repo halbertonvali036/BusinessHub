@@ -22,17 +22,17 @@ type BreadcrumbsProps = {
  */
 export function Breadcrumbs({ items, navigate, className }: BreadcrumbsProps) {
   return (
-    <nav aria-label="Breadcrumb" className={className}>
+    <nav aria-label={t("Breadcrumb")} className={className}>
       <ol className="flex min-w-0 items-center gap-1.5">
         <li className="flex items-center">
           <button
             type="button"
             onClick={() => navigate('overview')}
-            aria-label="BusinessHub overview"
+            aria-label={t("BusinessHub overview")}
             className="inline-flex items-center gap-1.5 rounded px-1 py-0.5 text-2xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
           >
             <Home size={12} aria-hidden="true" />
-            <span className="hidden sm:inline">BusinessHub</span>
+            <span className="hidden sm:inline">{t("BusinessHub")}</span>
           </button>
         </li>
         {items.map((item, index) => {

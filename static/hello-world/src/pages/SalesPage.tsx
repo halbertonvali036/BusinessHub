@@ -40,6 +40,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
+import { t } from '../i18n';
 
 type SalesPageProps = {
   navigate: Navigate;
@@ -92,7 +93,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
           <p className="truncate text-xs font-semibold text-ink">{deal.name}</p>
           <p className="truncate text-2xs text-muted">
             {state.customers.find((customer) => customer.id === deal.customerId)?.name ??
-              'Unknown customer'}
+              t("Unknown customer")}
           </p>
         </div>
       ),
@@ -164,7 +165,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
     },
     {
       key: 'edit', header: 'Details', render: (deal) =>
-        <Button size="xs" onClick={() => setRecord(deal)}>Edit deal</Button>,
+        <Button size="xs" onClick={() => setRecord(deal)}>{t("Edit deal")}</Button>,
     },
   ];
 
@@ -245,9 +246,9 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
           }}
           className="bh-input h-8 w-28 cursor-pointer px-2 text-xs"
         >
-          <option value="healthy">Healthy</option>
-          <option value="at-risk">At risk</option>
-          <option value="churned">Churned</option>
+          <option value="healthy">{t("Healthy")}</option>
+          <option value="at-risk">{t("At risk")}</option>
+          <option value="churned">{t("Churned")}</option>
         </select>
       ),
     },
@@ -256,13 +257,13 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Sales & CRM"
-        title="Pipeline and customer health"
-        description="Qualify leads, move deals through the pipeline and keep account health visible to the whole business."
+        eyebrow={t("Sales & CRM")}
+        title={t("Pipeline and customer health")}
+        description={t("Qualify leads, move deals through the pipeline and keep account health visible to the whole business.")}
         actions={
           <>
             <Button icon={Users} onClick={() => navigate('hr')}>
-              Team
+              {t("Team")}
             </Button>
             <Button
               variant="primary"
@@ -276,7 +277,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                 }
               }}
             >
-              {tab === 'deals' ? 'New deal' : tab === 'customers' ? 'New customer' : 'New lead'}
+              {tab === 'deals' ? t("New deal") : tab === 'customers' ? 'New customer' : 'New lead'}
             </Button>
           </>
         }
@@ -284,28 +285,28 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Open pipeline"
+          label={t("Open pipeline")}
           value={formatCurrency(openPipeline(state), { compact: true })}
           icon={Wallet}
           tone="brand"
           hint={`${state.leads.filter((lead) => lead.stage !== 'won' && lead.stage !== 'lost').length} open leads`}
         />
         <StatCard
-          label="Weighted forecast"
+          label={t("Weighted forecast")}
           value={formatCurrency(metrics.weightedPipeline, { compact: true })}
           icon={TrendingUp}
           tone="success"
           hint={`${metrics.openDeals} open deals`}
         />
         <StatCard
-          label="Won this period"
+          label={t("Won this period")}
           value={formatCurrency(metrics.wonValue, { compact: true })}
           icon={Target}
           tone="purple"
           hint={`${state.deals.filter((deal) => deal.stage === 'won').length} closed deals`}
         />
         <StatCard
-          label="Customer ARR"
+          label={t("Customer ARR")}
           value={formatCurrency(metrics.arr, { compact: true })}
           icon={Handshake}
           tone={metrics.atRisk > 0 ? 'warning' : 'info'}
@@ -315,8 +316,8 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
 
       <Card>
         <CardHeader
-          title="Lead and deal activity"
-          description="Monthly lead value by creation date and won deal value by close date."
+          title={t("Lead and deal activity")}
+          description={t("Monthly lead value by creation date and won deal value by close date.")}
           icon={TrendingUp}
         />
         <div className="h-[220px] w-full px-2 pb-3 pt-4">
@@ -403,12 +404,12 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
             <SearchInput
               value={query}
               onChange={setQuery}
-              placeholder="Search leads, companies, sources…"
+              placeholder={t("Search leads, companies, sources…")}
               ariaLabel="Search leads"
               className="sm:max-w-sm"
             />
             <p className="text-2xs text-muted">
-              Select a lead to edit or delete it. Moving a lead to “Won” creates a customer.
+              {t("Select a lead to edit or delete it. Moving a lead to “Won” creates a customer.")}
             </p>
           </div>
 
@@ -431,7 +432,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                   <div className="flex-1 space-y-2 p-2.5">
                     {leads.length === 0 ? (
                       <p className="rounded-md border border-dashed border-line px-2 py-4 text-center text-2xs text-muted">
-                        No leads in this stage
+                        {t("No leads in this stage")}
                       </p>
                     ) : (
                       leads.map((lead) => (
@@ -478,8 +479,8 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
       {tab === 'deals' ? (
         <Card>
           <CardHeader
-            title="Deals"
-            description="Weighted forecast uses each deal's probability."
+            title={t("Deals")}
+            description={t("Weighted forecast uses each deal's probability.")}
             icon={Handshake}
           />
           <DataTable
@@ -495,8 +496,8 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
       {tab === 'customers' ? (
         <Card>
           <CardHeader
-            title="Customer accounts"
-            description="Update health to reflect renewal risk."
+            title={t("Customer accounts")}
+            description={t("Update health to reflect renewal risk.")}
             icon={Building2}
           />
           <DataTable
@@ -546,10 +547,10 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                 if (selectedLead) setDeleteTarget(selectedLead);
               }}
             >
-              Delete
+              {t("Delete")}
             </Button>
             <Button variant="secondary" onClick={() => setSelectedLeadId(null)}>
-              Close
+              {t("Close")}
             </Button>
             <Button
               variant="primary"
@@ -561,7 +562,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                 setLeadFormOpen(true);
               }}
             >
-              Edit lead
+              {t("Edit lead")}
             </Button>
           </>
         }
@@ -570,13 +571,13 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-md border border-line bg-raised/50 p-3">
-                <p className="text-2xs uppercase tracking-wide text-muted">Value</p>
+                <p className="text-2xs uppercase tracking-wide text-muted">{t("Value")}</p>
                 <p className="mt-1 text-sm font-semibold text-ink">
                   {formatCurrency(selectedLead.value)}
                 </p>
               </div>
               <div className="rounded-md border border-line bg-raised/50 p-3">
-                <p className="text-2xs uppercase tracking-wide text-muted">Owner</p>
+                <p className="text-2xs uppercase tracking-wide text-muted">{t("Owner")}</p>
                 <p className="mt-1 text-sm font-semibold text-ink">
                   {state.employees.find((employee) => employee.id === selectedLead.ownerId)?.name ??
                     'Unassigned'}
@@ -584,7 +585,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
               </div>
             </div>
             <div>
-              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">Stage</p>
+              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">{t("Stage")}</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {LEAD_STAGES.map((stage) => (
                   <button
@@ -604,7 +605,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
               </div>
             </div>
             <div>
-              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">Notes</p>
+              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">{t("Notes")}</p>
               <p className="mt-1 text-xs leading-5 text-muted">
                 {selectedLead.notes ?? 'No notes recorded for this lead.'}
               </p>
@@ -620,7 +621,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                 />
                 <div>
                   <p className="text-xs font-medium text-ink">{selectedLead.name}</p>
-                  <p className="text-2xs text-muted">Primary contact</p>
+                  <p className="text-2xs text-muted">{t("Primary contact")}</p>
                 </div>
               </div>
               <Badge tone="neutral">{formatDate(selectedLead.createdAt, 'short')}</Badge>
@@ -631,9 +632,9 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete this lead?"
+        title={t("Delete this lead?")}
         description={`${deleteTarget?.company ?? 'This lead'} will be removed from the pipeline. This cannot be undone.`}
-        confirmLabel="Delete lead"
+        confirmLabel={t("Delete lead")}
         onConfirm={async () => {
           if (!deleteTarget) return;
           if (!await dispatch({ type: 'DELETE_LEAD', leadId: deleteTarget.id, actor })) return;
@@ -774,10 +775,10 @@ function LeadFormModal({ open, lead, onClose }: LeadFormModalProps) {
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" icon={lead ? Pencil : Plus} onClick={handleSubmit}>
-            {lead ? 'Save lead' : 'Create lead'}
+            {lead ? t("Save lead") : t("Create lead")}
           </Button>
         </>
       }
@@ -785,26 +786,26 @@ function LeadFormModal({ open, lead, onClose }: LeadFormModalProps) {
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Contact name"
+            label={t("Contact name")}
             required
             value={form.name}
             onChange={(event) => update('name', event.target.value)}
             error={errors.name}
-            placeholder="e.g. Alex Morgan"
+            placeholder={t("e.g. Alex Morgan")}
           />
           <Input
-            label="Company"
+            label={t("Company")}
             required
             value={form.company}
             onChange={(event) => update('company', event.target.value)}
             error={errors.company}
-            placeholder="e.g. Northwind Group"
+            placeholder={t("e.g. Northwind Group")}
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Deal value (USD)"
+            label={t("Deal value (USD)")}
             type="number"
             min={1000}
             step={1000}
@@ -814,7 +815,7 @@ function LeadFormModal({ open, lead, onClose }: LeadFormModalProps) {
             error={errors.value}
           />
           <Select
-            label="Source"
+            label={t("Source")}
             value={form.source}
             onChange={(event) => update('source', event.target.value)}
             options={LEAD_SOURCES.map((source) => ({ value: source, label: source }))}
@@ -823,7 +824,7 @@ function LeadFormModal({ open, lead, onClose }: LeadFormModalProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Owner"
+            label={t("Owner")}
             required
             value={form.ownerId}
             onChange={(event) => update('ownerId', event.target.value)}
@@ -834,7 +835,7 @@ function LeadFormModal({ open, lead, onClose }: LeadFormModalProps) {
             error={errors.ownerId}
           />
           <Select
-            label="Stage"
+            label={t("Stage")}
             value={form.stage}
             onChange={(event) => update('stage', event.target.value as LeadStage)}
             options={LEAD_STAGES.map((stage) => ({
@@ -845,11 +846,11 @@ function LeadFormModal({ open, lead, onClose }: LeadFormModalProps) {
         </div>
 
         <Textarea
-          label="Notes"
+          label={t("Notes")}
           rows={3}
           value={form.notes}
           onChange={(event) => update('notes', event.target.value)}
-          placeholder="Next steps, decision makers, competitive context…"
+          placeholder={t("Next steps, decision makers, competitive context…")}
         />
       </div>
     </Modal>

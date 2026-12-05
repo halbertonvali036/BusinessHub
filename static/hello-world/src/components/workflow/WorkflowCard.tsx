@@ -6,6 +6,7 @@ import { formatCurrency, relativeTime } from '../../utils/format';
 import { AvatarStack } from '../ui/Avatar';
 import { Badge, StatusBadge } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
+import { t } from '../../i18n';
 
 const RISK_TONE = {
   low: 'success',
@@ -47,7 +48,7 @@ export function WorkflowCard({ workflow, campaign, state, selected, onSelect }: 
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink">{workflow.name}</p>
           <p className="mt-0.5 text-2xs text-muted">
-            {workflow.code} · {campaign?.channel ?? 'Campaign'}
+            {workflow.code} · {campaign?.channel ?? t("Campaign")}
           </p>
         </div>
         <StatusBadge status={workflow.status} />
@@ -58,12 +59,12 @@ export function WorkflowCard({ workflow, campaign, state, selected, onSelect }: 
           <>
             <span className="font-medium text-ink">{formatCurrency(campaign.budget, { compact: true })}</span>
             <span aria-hidden="true">·</span>
-            <span>{formatCurrency(campaign.spend, { compact: true })} spent</span>
+            <span>{formatCurrency(campaign.spend, { compact: true })} {t("spent")}</span>
           </>
         ) : null}
         <span className="ml-auto inline-flex items-center gap-1">
           <Flag size={10} aria-hidden="true" />
-          <Badge tone={RISK_TONE[workflow.riskLevel]}>{workflow.riskLevel} risk</Badge>
+          <Badge tone={RISK_TONE[workflow.riskLevel]}>{workflow.riskLevel} {t("risk")}</Badge>
         </span>
       </div>
 
@@ -75,7 +76,7 @@ export function WorkflowCard({ workflow, campaign, state, selected, onSelect }: 
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <AvatarStack names={assigneeNames} max={3} emptyLabel="No team yet" />
+        <AvatarStack names={assigneeNames} max={3} emptyLabel={t("No team yet")} />
         <span className="flex items-center gap-1 text-2xs text-muted">
           <Clock size={10} aria-hidden="true" />
           {relativeTime(workflow.updatedAt)}

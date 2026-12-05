@@ -213,14 +213,14 @@ export function DataTable<T extends { id: string }>({
       </table>
       {footer}
     </div>
-    {!loading && lastPage > 0 && <div aria-label="Table pagination"
+    {!loading && lastPage > 0 && <div aria-label={t("Table pagination")}
       className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-3">
       <span aria-live="polite" className="text-xs text-muted">
-        {start + 1}–{Math.min(start + pageSize, sortedRows.length)} of {sortedRows.length}
+        {start + 1}–{Math.min(start + pageSize, sortedRows.length)} {t("of")} {sortedRows.length}
       </span>
       <div className="flex gap-2">
-        <Button size="xs" disabled={page === 0} onClick={() => setPage(Math.max(0, page - 1))}>Previous</Button>
-        <Button size="xs" disabled={page === lastPage} onClick={() => setPage(page + 1)}>Next</Button>
+        <Button size="xs" disabled={page === 0} onClick={() => setPage(Math.max(0, page - 1))}>{t("Previous")}</Button>
+        <Button size="xs" disabled={page === lastPage} onClick={() => setPage(page + 1)}>{t("Next")}</Button>
       </div>
     </div>}
     </>

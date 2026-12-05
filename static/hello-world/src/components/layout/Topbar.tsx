@@ -34,6 +34,7 @@ import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { IconButton } from '../ui/Button';
+import { t } from '../../i18n';
 
 type TopbarProps = {
   route: RouteKey;
@@ -93,7 +94,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
 
   const unread = state.notifications.filter((notification) => !notification.read).length;
   const displayName = viewer.displayName ?? state.settings.profile.name;
-  const roleLabel = ROLE_LABELS[role];
+  const roleLabel = t(ROLE_LABELS[role]);
 
   // Close both popovers on route changes so they never float over a new page.
   useEffect(() => {
@@ -140,7 +141,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
     <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80">
       <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
         <IconButton
-          label="Open navigation"
+          label={t("Open navigation")}
           icon={Menu}
           onClick={onOpenMenu}
           className="lg:hidden"
@@ -160,16 +161,16 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
             type="button"
             onClick={onOpenSearch}
             className="hidden h-9 w-48 items-center gap-2 rounded-lg border border-line bg-raised/60 px-3 text-xs text-muted transition-colors hover:border-brand/30 hover:bg-surface hover:text-ink xl:flex"
-            aria-label="Search BusinessHub"
+            aria-label={t("Search BusinessHub")}
           >
             <Search size={14} aria-hidden="true" />
-            <span className="flex-1 text-left">Search or jump to…</span>
+            <span className="flex-1 text-left">{t("Search or jump to…")}</span>
             <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted">
-              ⌘K
+              {t("⌘K")}
             </kbd>
           </button>
 
-          <IconButton label="Search" icon={Search} onClick={onOpenSearch} className="xl:hidden" />
+          <IconButton label={t("Search")} icon={Search} onClick={onOpenSearch} className="xl:hidden" />
 
           <span
             className="hidden items-center gap-1.5 rounded-full border border-line bg-raised/60 px-2.5 py-1 text-[10px] font-medium text-muted 2xl:inline-flex"
@@ -178,7 +179,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
               : 'Live workspace shared within this Jira installation.'}
           >
             <Database size={11} aria-hidden="true" />
-            {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared workspace'}
+            {state.meta.dataSource === 'demo' ? t("Fictional demo data") : t("Shared workspace")}
           </span>
 
           <IconButton
@@ -207,12 +208,12 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
             {notificationsOpen ? (
               <div
                 role="dialog"
-                aria-label="Notifications"
+                aria-label={t("Notifications")}
                 className="absolute right-0 top-11 z-40 w-[380px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-line bg-surface shadow-pop animate-fade-in"
               >
                 <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
                   <div>
-                    <p className="text-[13px] font-semibold text-ink">Notifications</p>
+                    <p className="text-[13px] font-semibold text-ink">{t("Notifications")}</p>
                     <p className="text-2xs text-muted">
                       {unread > 0 ? `${unread} unread` : 'Everything is read'}
                     </p>
@@ -224,7 +225,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     disabled={unread === 0}
                   >
                     <CheckCheck size={12} aria-hidden="true" />
-                    Mark all read
+                    {t("Mark all read")}
                   </button>
                 </div>
 
@@ -234,8 +235,8 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                       <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-raised text-muted">
                         <BellOff size={16} aria-hidden="true" />
                       </span>
-                      <p className="text-xs font-medium text-ink">You are all caught up</p>
-                      <p className="text-2xs text-muted">New approvals, assignments and deliveries appear here.</p>
+                      <p className="text-xs font-medium text-ink">{t("You are all caught up")}</p>
+                      <p className="text-2xs text-muted">{t("New approvals, assignments and deliveries appear here.")}</p>
                     </div>
                   ) : (
                     state.notifications.map((notification) => {
@@ -285,7 +286,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     }}
                     className="text-2xs font-medium text-brand hover:underline"
                   >
-                    Open the activity feed
+                    {t("Open the activity feed")}
                   </button>
                 </div>
               </div>
@@ -302,7 +303,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                 setNotificationsOpen(false);
               }}
               className="flex items-center gap-2 rounded-lg p-1 pr-1.5 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:pr-2"
-              aria-label="Open profile menu"
+              aria-label={t("Open profile menu")}
               aria-haspopup="menu"
               aria-expanded={profileOpen}
             >
@@ -319,7 +320,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
             {profileOpen ? (
               <div
                 role="menu"
-                aria-label="Profile menu"
+                aria-label={t("Profile menu")}
                 className="absolute right-0 top-11 z-40 w-64 overflow-hidden rounded-xl border border-line bg-surface shadow-pop animate-fade-in"
               >
                 <div className="border-b border-line px-4 py-3">
@@ -332,7 +333,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <Badge tone="brand" dot>{roleLabel}</Badge>
-                    <span className="text-[10px] text-muted">Server-verified access</span>
+                    <span className="text-[10px] text-muted">{t("Server-verified access")}</span>
                   </div>
                 </div>
 
@@ -347,7 +348,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-raised"
                   >
                     <Settings size={14} className="text-muted" aria-hidden="true" />
-                    Profile & workspace settings
+                    {t("Profile & workspace settings")}
                   </button>
                   <button
                     type="button"
@@ -359,7 +360,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-raised"
                   >
                     <Palette size={14} className="text-muted" aria-hidden="true" />
-                    Appearance & notifications
+                    {t("Appearance & notifications")}
                   </button>
                   <button
                     type="button"
@@ -372,14 +373,14 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     ) : (
                       <Moon size={14} className="text-muted" aria-hidden="true" />
                     )}
-                    Switch to {resolvedTheme === 'dark' ? 'light' : 'dark'} mode
+                    {t("Switch to")} {resolvedTheme === 'dark' ? 'light' : 'dark'} {t("mode")}
                     <Check size={12} className="ml-auto text-muted" aria-hidden="true" />
                   </button>
                 </div>
 
                 <p className="flex items-start gap-1.5 border-t border-line bg-raised/50 px-4 py-2.5 text-[10px] leading-4 text-muted">
                   <ShieldCheck size={11} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  Access and role changes are managed by a BusinessHub administrator.
+                  {t("Access and role changes are managed by a BusinessHub administrator.")}
                 </p>
               </div>
             ) : null}

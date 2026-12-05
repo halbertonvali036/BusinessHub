@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 type Props = {
   kind: 'deal' | 'customer';
@@ -75,37 +76,37 @@ export function SalesRecordModal({ kind, customer, deal, defaultCloseDate, onClo
         <Input label={isDeal ? 'Deal name' : 'Company name'} name="name" defaultValue={deal?.name ?? customer?.name} required />
         {isDeal ? (
           <div className="grid gap-3 sm:grid-cols-2">
-            <Select label="Customer" name="customerId" options={customerOptions}
-              defaultValue={deal?.customerId} placeholder="Choose customer" required />
-            <Input label="Close date" name="closeDate" type="date" defaultValue={deal?.closeDate ?? defaultCloseDate} required />
-            <Input label="Probability (%)" name="probability" type="number" min={0} max={100}
+            <Select label={t("Customer")} name="customerId" options={customerOptions}
+              defaultValue={deal?.customerId} placeholder={t("Choose customer")} required />
+            <Input label={t("Close date")} name="closeDate" type="date" defaultValue={deal?.closeDate ?? defaultCloseDate} required />
+            <Input label={t("Probability (%)")} name="probability" type="number" min={0} max={100}
               defaultValue={deal?.probability ?? 10} step={1} required />
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Industry" name="industry" defaultValue={customer?.industry} required />
-            <Input label="Location" name="location" defaultValue={customer?.location} />
-            <Input label="Primary contact" name="contact" defaultValue={customer?.contactName} required />
-            <Input label="Contact email" name="email" type="email" defaultValue={customer?.email} required />
+            <Input label={t("Industry")} name="industry" defaultValue={customer?.industry} required />
+            <Input label={t("Location")} name="location" defaultValue={customer?.location} />
+            <Input label={t("Primary contact")} name="contact" defaultValue={customer?.contactName} required />
+            <Input label={t("Contact email")} name="email" type="email" defaultValue={customer?.email} required />
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Input label={isDeal ? 'Deal value (USD)' : 'ARR (USD)'} name="value"
             type="number" min={isDeal ? 0.01 : 0} step="0.01" defaultValue={deal?.value ?? customer?.arr} required />
-          <Select label="Owner" name="ownerId" defaultValue={deal?.ownerId ?? customer?.ownerId ?? ''} required
-            placeholder="Choose owner" options={state.employees.map(({ id, name }) => ({ value: id, label: name }))} />
+          <Select label={t("Owner")} name="ownerId" defaultValue={deal?.ownerId ?? customer?.ownerId ?? ''} required
+            placeholder={t("Choose owner")} options={state.employees.map(({ id, name }) => ({ value: id, label: name }))} />
         </div>
         {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          {(customer || deal) && <Button variant="danger" className="mr-auto" onClick={() => setRemove(true)}>Delete</Button>}
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" loading={busy}>Save {isDeal ? 'deal' : 'customer'}</Button>
+          {(customer || deal) && <Button variant="danger" className="mr-auto" onClick={() => setRemove(true)}>{t("Delete")}</Button>}
+          <Button onClick={onClose}>{t("Cancel")}</Button>
+          <Button type="submit" variant="primary" loading={busy}>{t("Save")} {isDeal ? t("deal") : t("customer")}</Button>
         </div>
       </form>
     </Modal>
     <ConfirmDialog open={remove} title={`Delete this ${kind}?`}
       description={isDeal ? 'It will be removed from the sales pipeline.' : 'Customers with linked deals cannot be deleted.'}
-      confirmLabel="Delete record" onCancel={() => setRemove(false)}
+      confirmLabel={t("Delete record")} onCancel={() => setRemove(false)}
       onConfirm={async () => {
         const action = deal ? { type: 'DELETE_DEAL', dealId: deal.id } as const
           : customer ? { type: 'DELETE_CUSTOMER', customerId: customer.id } as const : null;

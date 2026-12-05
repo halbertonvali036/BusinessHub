@@ -35,6 +35,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
+import { t, tCount } from '../i18n';
 
 type FinancePageProps = {
   navigate: Navigate;
@@ -143,7 +144,7 @@ export function FinancePage({ navigate }: FinancePageProps) {
     },
     {
       key: 'post', header: 'Post', render: (transaction) => transaction.status === 'pending'
-        ? <Button size="xs" onClick={() => setPostTarget(transaction)}>Post</Button> : '—',
+        ? <Button size="xs" onClick={() => setPostTarget(transaction)}>{t("Post")}</Button> : '—',
     },
   ];
 
@@ -167,46 +168,46 @@ export function FinancePage({ navigate }: FinancePageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Finance"
-        title="Budgets, approvals and reporting"
-        description="Finance owns the budget gate in the cross-department workflow. Approving a campaign unlocks HR and Operations."
+        eyebrow={t("Finance")}
+        title={t("Budgets, approvals and reporting")}
+        description={t("Finance owns the budget gate in the cross-department workflow. Approving a campaign unlocks HR and Operations.")}
         actions={
           <>
             <Button icon={Download} onClick={exportTransactions}>
-              Export report
+              {t("Export report")}
             </Button>
             <Button variant="primary" icon={Plus} onClick={() => setExpenseOpen(true)}>
-              Expense request
+              {t("Expense request")}
             </Button>
-            <Button onClick={() => setFinanceRecord('transaction')}>Record transaction</Button>
+            <Button onClick={() => setFinanceRecord('transaction')}>{t("Record transaction")}</Button>
           </>
         }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Posted revenue"
+          label={t("Posted revenue")}
           value={formatCurrency(metrics.revenue, { compact: true })}
           icon={TrendingUp}
           tone="success"
           hint={`${state.transactions.filter((item) => item.type === 'revenue' && item.status === 'posted').length} transactions`}
         />
         <StatCard
-          label="Posted expenses"
+          label={t("Posted expenses")}
           value={formatCurrency(metrics.expenses, { compact: true })}
           icon={TrendingDown}
           tone="warning"
           hint={`${state.transactions.filter((item) => item.type === 'expense' && item.status === 'posted').length} transactions`}
         />
         <StatCard
-          label="Operating margin"
+          label={t("Operating margin")}
           value={formatCurrency(metrics.margin, { compact: true })}
           icon={Receipt}
           tone={metrics.margin >= 0 ? 'brand' : 'danger'}
           hint={`${metrics.marginPercent.toFixed(1)}% margin`}
         />
         <StatCard
-          label="Awaiting approval"
+          label={t("Awaiting approval")}
           value={String(metrics.pendingTransactions + pending.length)}
           icon={Clock}
           tone={pending.length > 0 ? 'danger' : 'info'}
@@ -228,17 +229,17 @@ export function FinancePage({ navigate }: FinancePageProps) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-ink">
-              {pending.length} request{pending.length === 1 ? '' : 's'} need a Finance decision
+              {tCount(pending.length, '{count} request needs a Finance decision', '{count} requests need a Finance decision')}
             </span>
             <span className="mt-0.5 block text-xs text-muted">
               {formatCurrency(
                 pending.reduce((total, request) => total + request.amount, 0),
               )}{' '}
-              is blocked. Campaign approvals move the workflow to HR assignment.
+              {t("is blocked. Campaign approvals move the workflow to HR assignment.")}
             </span>
           </span>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-warning">
-            Open queue <ArrowRight size={13} aria-hidden="true" />
+            {t("Open queue")} <ArrowRight size={13} aria-hidden="true" />
           </span>
         </button>
       ) : null}
@@ -258,16 +259,16 @@ export function FinancePage({ navigate }: FinancePageProps) {
         <div className="space-y-4">
           <Card>
             <CardHeader
-              title="Approval queue"
-              description="Campaign budgets and departmental expenses. Decide with a note for the audit trail."
+              title={t("Approval queue")}
+              description={t("Campaign budgets and departmental expenses. Decide with a note for the audit trail.")}
               icon={Wallet}
-              action={<Badge tone={pending.length > 0 ? 'warning' : 'success'}>{pending.length} pending</Badge>}
+              action={<Badge tone={pending.length > 0 ? 'warning' : 'success'}>{pending.length} {t("pending")}</Badge>}
             />
             {pending.length === 0 ? (
               <EmptyState
                 icon={Check}
-                title="Queue is clear"
-                description="Every budget and expense request has been decided. New requests appear here automatically."
+                title={t("Queue is clear")}
+                description={t("Every budget and expense request has been decided. New requests appear here automatically.")}
               />
             ) : (
               <ul className="divide-y divide-line">
@@ -299,7 +300,7 @@ export function FinancePage({ navigate }: FinancePageProps) {
                             </Badge>
                           </div>
                           <p className="mt-0.5 text-2xs text-muted">
-                            {request.id} · {request.departmentId} · requested by{' '}
+                            {request.id} · {request.departmentId} {t("· requested by")}{' '}
                             {resolvePersonName(state, request.requestedById)} ·{' '}
                             {relativeTime(request.submittedAt)}
                           </p>
@@ -312,7 +313,7 @@ export function FinancePage({ navigate }: FinancePageProps) {
                               }
                               className="mt-1 inline-flex items-center gap-1 text-2xs font-medium text-brand hover:underline"
                             >
-                              View campaign <ArrowRight size={10} aria-hidden="true" />
+                              {t("View campaign")} <ArrowRight size={10} aria-hidden="true" />
                             </button>
                           ) : null}
                         </div>
@@ -323,7 +324,7 @@ export function FinancePage({ navigate }: FinancePageProps) {
                           <p className="text-base font-semibold text-ink">
                             {formatCurrency(request.amount)}
                           </p>
-                          <p className="text-2xs text-muted">Requested</p>
+                          <p className="text-2xs text-muted">{t("Requested")}</p>
                         </div>
                         <div className="flex gap-1.5">
                           <Button
@@ -332,7 +333,7 @@ export function FinancePage({ navigate }: FinancePageProps) {
                             icon={Check}
                             onClick={() => setDecisionTarget(request)}
                           >
-                            Decide
+                            {t("Decide")}
                           </Button>
                         </div>
                       </div>
@@ -345,12 +346,12 @@ export function FinancePage({ navigate }: FinancePageProps) {
 
           <Card>
             <CardHeader
-              title="Recent decisions"
-              description="The audit trail Finance and Marketing both rely on."
+              title={t("Recent decisions")}
+              description={t("The audit trail Finance and Marketing both rely on.")}
               icon={FileSpreadsheet}
             />
             {decided.length === 0 ? (
-              <EmptyState icon={FileSpreadsheet} title="No decisions yet" compact />
+              <EmptyState icon={FileSpreadsheet} title={t("No decisions yet")} compact />
             ) : (
               <DataTable
                 columns={[
@@ -416,15 +417,15 @@ export function FinancePage({ navigate }: FinancePageProps) {
       {tab === 'transactions' ? (
         <Card>
           <CardHeader
-            title="Transaction ledger"
-            description="Posted and pending revenue and expenses."
+            title={t("Transaction ledger")}
+            description={t("Posted and pending revenue and expenses.")}
             icon={Receipt}
             action={
               <div className="flex flex-wrap items-center gap-2">
                 <SearchInput
                   value={query}
                   onChange={setQuery}
-                  placeholder="Search ledger…"
+                  placeholder={t("Search ledger…")}
                   ariaLabel="Search transactions"
                   className="w-full sm:w-52"
                 />
@@ -433,12 +434,12 @@ export function FinancePage({ navigate }: FinancePageProps) {
                   onChange={(event) =>
                     setTypeFilter(event.target.value as 'all' | 'revenue' | 'expense')
                   }
-                  aria-label="Filter transactions by type"
+                  aria-label={t("Filter transactions by type")}
                   className="bh-input h-9 w-full cursor-pointer text-xs sm:w-32"
                 >
-                  <option value="all">All types</option>
-                  <option value="revenue">Revenue</option>
-                  <option value="expense">Expense</option>
+                  <option value="all">{t("All types")}</option>
+                  <option value="revenue">{t("Revenue")}</option>
+                  <option value="expense">{t("Expense")}</option>
                 </select>
               </div>
             }
@@ -457,8 +458,8 @@ export function FinancePage({ navigate }: FinancePageProps) {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader
-              title="Department envelopes"
-              description="Annual budget consumed to date."
+              title={t("Department envelopes")}
+              description={t("Annual budget consumed to date.")}
               icon={Wallet}
             />
             <CardBody className="space-y-4">
@@ -496,9 +497,9 @@ export function FinancePage({ navigate }: FinancePageProps) {
                     }
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-2xs text-muted">
-                    <span>{formatCurrency(department.committed)} committed</span>
-                    <span>{formatCurrency(department.remaining)} remaining</span>
-                    <Button size="xs" onClick={() => setFinanceRecord(department)}>Edit budget</Button>
+                    <span>{formatCurrency(department.committed)} {t("committed")}</span>
+                    <span>{formatCurrency(department.remaining)} {t("remaining")}</span>
+                    <Button size="xs" onClick={() => setFinanceRecord(department)}>{t("Edit budget")}</Button>
                   </div>
                 </div>
               ))}
@@ -507,34 +508,34 @@ export function FinancePage({ navigate }: FinancePageProps) {
 
           <Card>
             <CardHeader
-              title="Organisation summary"
-              description="Consolidated position across every department."
+              title={t("Organisation summary")}
+              description={t("Consolidated position across every department.")}
               icon={FileSpreadsheet}
             />
             <CardBody className="space-y-3">
-              <SummaryRow label="Total annual budget" value={formatCurrency(metrics.totalBudget)} />
-              <SummaryRow label="Committed spend" value={formatCurrency(metrics.totalSpent)} />
+              <SummaryRow label={t("Total annual budget")} value={formatCurrency(metrics.totalBudget)} />
+              <SummaryRow label={t("Committed spend")} value={formatCurrency(metrics.totalSpent)} />
               <SummaryRow
-                label="Uncommitted budget"
+                label={t("Uncommitted budget")}
                 value={formatCurrency(metrics.totalBudget - metrics.totalSpent)}
               />
-              <SummaryRow label="Utilisation" value={`${metrics.utilization}%`} />
+              <SummaryRow label={t("Utilisation")} value={`${metrics.utilization}%`} />
               <div className="border-t border-line pt-3">
-                <SummaryRow label="Posted revenue" value={formatCurrency(metrics.revenue)} />
-                <SummaryRow label="Posted expenses" value={formatCurrency(metrics.expenses)} />
+                <SummaryRow label={t("Posted revenue")} value={formatCurrency(metrics.revenue)} />
+                <SummaryRow label={t("Posted expenses")} value={formatCurrency(metrics.expenses)} />
                 <SummaryRow
-                  label="Operating margin"
+                  label={t("Operating margin")}
                   value={formatCurrency(metrics.margin)}
                   emphasis
                 />
               </div>
               <div className="border-t border-line pt-3">
                 <SummaryRow
-                  label="Pending transactions"
+                  label={t("Pending transactions")}
                   value={`${metrics.pendingTransactions} · ${formatCurrency(metrics.pendingTransactionValue)}`}
                 />
                 <SummaryRow
-                  label="Pending approvals"
+                  label={t("Pending approvals")}
                   value={`${pending.length} · ${formatCurrency(
                     pending.reduce((total, request) => total + request.amount, 0),
                   )}`}
@@ -554,9 +555,9 @@ export function FinancePage({ navigate }: FinancePageProps) {
       {financeRecord && <FinanceRecordModal
         department={financeRecord === 'transaction' ? undefined : financeRecord}
         onClose={() => setFinanceRecord(null)} />}
-      <ConfirmDialog open={Boolean(postTarget)} title="Post this ledger transaction?"
+      <ConfirmDialog open={Boolean(postTarget)} title={t("Post this ledger transaction?")}
         description={postTarget ? `${postTarget.reference} · ${formatCurrency(postTarget.amount)}` : ''}
-        confirmLabel="Post transaction" onCancel={() => setPostTarget(null)}
+        confirmLabel={t("Post transaction")} onCancel={() => setPostTarget(null)}
         onConfirm={async () => {
           if (!postTarget || !await dispatch({ type: 'POST_TRANSACTION', transactionId: postTarget.id })) return;
           setPostTarget(null);
@@ -655,10 +656,10 @@ function DecisionModal({ request, onClose, onDecided }: DecisionModalProps) {
             icon={X}
             onClick={() => decide('rejected')}
           >
-            Reject
+            {t("Reject")}
           </Button>
           <Button variant="primary" icon={Check} onClick={() => decide('approved')}>
-            Approve
+            {t("Approve")}
           </Button>
         </>
       }
@@ -672,30 +673,28 @@ function DecisionModal({ request, onClose, onDecided }: DecisionModalProps) {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{formatCurrency(request.amount)}</p>
             <p className="text-2xs text-muted">
-              {request.kind === 'campaign' ? 'Campaign budget' : 'Department expense'} ·{' '}
-              {request.departmentId} · submitted {formatDate(request.submittedAt)}
+              {request.kind === 'campaign' ? t("Campaign budget") : t("Department expense")} ·{' '}
+              {request.departmentId} {t("· submitted")} {formatDate(request.submittedAt)}
             </p>
           </div>
           <StatusBadge status={request.status} />
         </div>
 
         <Textarea
-          label="Decision note"
+          label={t("Decision note")}
           rows={3}
           value={note}
           onChange={(event) => {
             setNote(event.target.value);
             setError('');
           }}
-          placeholder="Optional for approval — required when rejecting."
-          hint="The note appears in the workflow timeline and the requester's notification."
+          placeholder={t("Optional for approval — required when rejecting.")}
+          hint={t("The note appears in the workflow timeline and the requester's notification.")}
           error={error}
         />
 
         <p className="text-2xs leading-4 text-muted">
-          Approving a campaign budget moves the workflow to HR team assignment and notifies
-          Marketing. Approving an expense records a pending transaction and updates department
-          spend.
+          {t("Approving a campaign budget moves the workflow to HR team assignment and notifies Marketing. Approving an expense records a pending transaction and updates department spend.")}
         </p>
       </div>
     </Modal>
@@ -770,32 +769,32 @@ function ExpenseRequestModal({ open, onClose }: { open: boolean; onClose: () => 
     <Modal
       open={open}
       onClose={onClose}
-      title="Request an expense approval"
-      description="Expense requests route to Finance and, once approved, become pending transactions."
+      title={t("Request an expense approval")}
+      description={t("Expense requests route to Finance and, once approved, become pending transactions.")}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="primary" icon={Plus} onClick={handleSubmit}>
-            Submit request
+            {t("Submit request")}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <Input
-          label="Expense description"
+          label={t("Expense description")}
           required
           value={form.title}
           onChange={(event) => update('title', event.target.value)}
-          placeholder="e.g. Localisation vendor retainer"
+          placeholder={t("e.g. Localisation vendor retainer")}
           error={errors.title}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Amount (USD)"
+            label={t("Amount (USD)")}
             type="number"
             min={100}
             step={100}
@@ -805,16 +804,16 @@ function ExpenseRequestModal({ open, onClose }: { open: boolean; onClose: () => 
             error={errors.amount}
           />
           <Input
-            label="Category"
+            label={t("Category")}
             value={form.category}
             onChange={(event) => update('category', event.target.value)}
-            placeholder="Software, Travel, Agency…"
+            placeholder={t("Software, Travel, Agency…")}
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Department"
+            label={t("Department")}
             value={form.departmentId}
             onChange={(event) => {
               update('departmentId', event.target.value as DepartmentId);
@@ -823,16 +822,16 @@ function ExpenseRequestModal({ open, onClose }: { open: boolean; onClose: () => 
             options={DEPARTMENTS}
           />
           <Select
-            label="Project (optional)"
+            label={t("Project (optional)")}
             value={form.projectId}
             onChange={(event) => update('projectId', event.target.value)}
             options={projectOptions}
-            placeholder="No project"
+            placeholder={t("No project")}
           />
         </div>
 
         <p className="rounded-md border border-line bg-raised/60 px-3 py-2 text-2xs leading-4 text-muted">
-          This request is saved in the shared workspace. Finance is notified in the app.
+          {t("This request is saved in the shared workspace. Finance is notified in the app.")}
         </p>
       </div>
     </Modal>

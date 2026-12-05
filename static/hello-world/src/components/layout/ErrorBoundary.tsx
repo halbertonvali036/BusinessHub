@@ -2,6 +2,7 @@ import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { t } from '../../i18n';
 
 type ErrorBoundaryProps = { children: ReactNode };
 type ErrorBoundaryState = { error: Error | null };
@@ -35,13 +36,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-danger-soft text-danger">
               <AlertTriangle size={20} aria-hidden="true" />
             </span>
-            <h1 className="mt-4 text-base font-semibold text-ink">Something went wrong</h1>
+            <h1 className="mt-4 text-base font-semibold text-ink">{t("Something went wrong")}</h1>
             <p className="mt-1 text-sm leading-6 text-muted">
-              BusinessHub hit an unexpected rendering error. Saved records are held in the shared
-              Forge SQL workspace and have not been lost.
+              {t("BusinessHub hit an unexpected rendering error. Saved records are held in the shared Forge SQL workspace and have not been lost.")}
             </p>
             <Button variant="primary" className="mt-5" onClick={this.handleReload}>
-              Reload workspace
+              {t("Reload workspace")}
             </Button>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { StatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 type JiraAssignee = { accountId: string; name: string };
 const priorityNames = { urgent: 'highest', high: 'high', medium: 'medium', low: 'low' };
@@ -101,53 +102,52 @@ export function JiraTaskModal({ task, onClose }: { task: Task; onClose: () => vo
     }, true);
   }
 
-  return <Modal open title="Jira issue" onClose={onClose}
+  return <Modal open title={t("Jira issue")} onClose={onClose}
     description={`${task.key} · ${task.title}`}
-    footer={<Button onClick={onClose}>Close</Button>}>
+    footer={<Button onClick={onClose}>{t("Close")}</Button>}>
     <div className="space-y-4">
-      {loading && <p role="status" className="text-xs text-muted">Reading Jira…</p>}
+      {loading && <p role="status" className="text-xs text-muted">{t("Reading Jira…")}</p>}
       {error && <p role="alert" className="rounded-md border border-danger/30 p-3 text-xs text-danger">{error}</p>}
       {mode === 'pending' && <>
-        <p className="text-sm text-muted">An earlier request wasn’t fully confirmed. Search for the created issue instead of creating a duplicate.</p>
-        <Button icon={RefreshCw} loading={pending} onClick={() => void recover()}>Find created issue</Button>
+        <p className="text-sm text-muted">{t("An earlier request wasn’t fully confirmed. Search for the created issue instead of creating a duplicate.")}</p>
+        <Button icon={RefreshCw} loading={pending} onClick={() => void recover()}>{t("Find created issue")}</Button>
       </>}
       {mode === 'linked' && !loading && <>
         {inspection && <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button icon={ExternalLink} onClick={() => void run(() => jira.open(inspection.link.key))}>
-              Open {inspection.link.key} in Jira
+              {t("Open")} {inspection.link.key} {t("in Jira")}
             </Button>
-            <span className="text-xs font-semibold text-ink">Jira: {inspection.link.statusName}</span>
+            <span className="text-xs font-semibold text-ink">{t("Jira:")} {inspection.link.statusName}</span>
             <StatusBadge status={task.status} />
           </div>
           <p className="text-xs text-muted">{inspection.inSync
             ? 'BusinessHub status is in sync with Jira.'
             : 'Jira has changed. Sync to update the task, project and workflow.'}</p>
           {inspection.transitions.length > 0
-            ? <Select label="Apply a Jira transition" value={transition}
-              placeholder="Choose an available transition"
+            ? <Select label={t("Apply a Jira transition")} value={transition}
+              placeholder={t("Choose an available transition")}
               options={inspection.transitions.map(({ id, name, statusName }) => ({ value: id, label: `${name} → ${statusName}` }))}
               onChange={(event) => setTransition(event.currentTarget.value)} disabled={pending} />
-            : <p className="text-xs text-muted">No transitions you can apply here. Some transitions require additional fields in Jira.</p>}
+            : <p className="text-xs text-muted">{t("No transitions you can apply here. Some transitions require additional fields in Jira.")}</p>}
         </div>}
         <div className="flex flex-wrap gap-2">
-          <Button icon={RefreshCw} disabled={pending} onClick={() => void synchronize(false)}>Sync status from Jira</Button>
+          <Button icon={RefreshCw} disabled={pending} onClick={() => void synchronize(false)}>{t("Sync status from Jira")}</Button>
           {inspection && <Button variant="primary" disabled={pending || !transition}
-            onClick={() => void synchronize(true)}>Apply transition</Button>}
+            onClick={() => void synchronize(true)}>{t("Apply transition")}</Button>}
         </div>
       </>}
       {mode === 'unlinked' && options && <>
         <p className="text-sm text-muted">
-          This creates a real issue in <strong>{options.project.key} — {options.project.name}</strong>.
-          Jira will determine its initial status. Only the task’s issue fields are sent.
+          {t("This creates a real issue in")} <strong>{options.project.key} — {options.project.name}</strong>{t(". Jira will determine its initial status. Only the task’s issue fields are sent.")}
         </p>
         <div className="space-y-1 rounded-md border border-line p-3 text-xs text-muted">
-          <p>Summary: {task.title}</p>
-          <p>Deadline: {options.dueDate ? task.dueDate : 'Not sent — field or permission unavailable'}</p>
-          {!options.description && task.description && <p>Description is not enabled on this Jira create screen.</p>}
+          <p>{t("Summary:")} {task.title}</p>
+          <p>{t("Deadline:")} {options.dueDate ? task.dueDate : 'Not sent — field or permission unavailable'}</p>
+          {!options.description && task.description && <p>{t("Description is not enabled on this Jira create screen.")}</p>}
         </div>
-        {options.priorities.length > 0 && <Select label="Jira priority" value={priority}
-          placeholder="Use Jira default" required={options.priorityRequired} disabled={pending}
+        {options.priorities.length > 0 && <Select label={t("Jira priority")} value={priority}
+          placeholder={t("Use Jira default")} required={options.priorityRequired} disabled={pending}
           options={options.priorities.map(({ id, name }) => ({ value: id, label: name }))}
           onChange={(event) => setPriority(event.currentTarget.value)} />}
         {options.assignee && <div className="space-y-2">
@@ -158,18 +158,18 @@ export function JiraTaskModal({ task, onClose }: { task: Task; onClose: () => vo
               setAssignees(await jira.assignees(task.id, query.trim()));
             });
           }}>
-            <Input label="Find an eligible Jira assignee" value={query} maxLength={100}
+            <Input label={t("Find an eligible Jira assignee")} value={query} maxLength={100}
               onChange={(event) => setQuery(event.currentTarget.value)} />
-            <Button type="submit" disabled={pending || query.trim().length < 2}>Search users</Button>
+            <Button type="submit" disabled={pending || query.trim().length < 2}>{t("Search users")}</Button>
           </form>
-          <Select label="Jira assignee" value={assignee} placeholder="Use Jira default"
+          <Select label={t("Jira assignee")} value={assignee} placeholder={t("Use Jira default")}
             required={options.assigneeRequired} disabled={pending}
             options={assignees.map((item) => ({ value: item.accountId, label: item.name }))}
             onChange={(event) => setAssignee(event.currentTarget.value)} />
         </div>}
         <Button variant="primary" loading={pending}
           disabled={(options.assigneeRequired && !assignee) || (options.priorityRequired && !priority)}
-          onClick={() => void create()}>Create Jira issue</Button>
+          onClick={() => void create()}>{t("Create Jira issue")}</Button>
       </>}
     </div>
   </Modal>;

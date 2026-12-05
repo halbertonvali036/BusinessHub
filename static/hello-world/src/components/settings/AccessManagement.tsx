@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { Card, CardBody, CardHeader } from '../ui/Card';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Input, Select } from '../ui/Input';
+import { t } from '../../i18n';
 
 const roles: Array<{ value: WorkspaceRole; label: string }> = [
   { value: 'admin', label: 'Administrator' }, { value: 'hr', label: 'HR Manager' },
@@ -34,19 +35,19 @@ export function AccessManagement() {
 
   return (
     <Card>
-      <CardHeader title="Roles and permissions" icon={ShieldCheck}
-        description="Grant a role to a known Atlassian account ID. The account must sign in to Jira to use it." />
+      <CardHeader title={t("Roles and permissions")} icon={ShieldCheck}
+        description={t("Grant a role to a known Atlassian account ID. The account must sign in to Jira to use it.")} />
       <CardBody className="space-y-4">
         {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         <form className="space-y-3" onSubmit={(event) => {
           event.preventDefault();
           if (account.trim() && account.trim() !== accountId) setPending({ account: account.trim(), role });
         }}>
-          <Input label="Atlassian account ID" value={account} required maxLength={128}
+          <Input label={t("Atlassian account ID")} value={account} required maxLength={128}
             onChange={(event) => setAccount(event.currentTarget.value)} />
-          <Select label="Workspace role" value={role} options={roles}
+          <Select label={t("Workspace role")} value={role} options={roles}
             onChange={(event) => setRole(event.currentTarget.value as WorkspaceRole)} />
-          <Button type="submit" disabled={busy || !account.trim() || account.trim() === accountId}>Review access change</Button>
+          <Button type="submit" disabled={busy || !account.trim() || account.trim() === accountId}>{t("Review access change")}</Button>
         </form>
         <ul className="max-h-64 divide-y divide-line overflow-auto text-xs">
           {accounts.map((member) => (
@@ -55,7 +56,7 @@ export function AccessManagement() {
                 {member.account} · {roles.find((item) => item.value === member.role)?.label}
               </span>
               {member.account !== accountId && <Button size="xs" disabled={busy}
-                onClick={() => setPending({ account: member.account, role: null })}>Revoke</Button>}
+                onClick={() => setPending({ account: member.account, role: null })}>{t("Revoke")}</Button>}
             </li>
           ))}
         </ul>

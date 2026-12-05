@@ -8,6 +8,7 @@ import { Badge, StatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { ProgressBar } from '../ui/ProgressBar';
+import { t } from '../../i18n';
 
 type EmployeeProfileModalProps = {
   open: boolean;
@@ -40,18 +41,18 @@ export function EmployeeProfileModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Employee profile"
+      title={t("Employee profile")}
       size="lg"
       footer={
         <>
           <Button variant="ghost" icon={Trash2} className="mr-auto text-danger" onClick={onDelete}>
-            Remove
+            {t("Remove")}
           </Button>
           <Button variant="secondary" onClick={onClose}>
-            Close
+            {t("Close")}
           </Button>
           <Button variant="primary" icon={Pencil} onClick={onEdit}>
-            Edit profile
+            {t("Edit profile")}
           </Button>
         </>
       }
@@ -80,7 +81,7 @@ export function EmployeeProfileModal({
                 <MapPin size={11} aria-hidden="true" /> {employee.location}
               </span>
               <span className="inline-flex items-center gap-1">
-                <UserRound size={11} aria-hidden="true" /> Manager: {manager?.name ?? '—'}
+                <UserRound size={11} aria-hidden="true" /> {t("Manager:")} {manager?.name ?? '—'}
               </span>
             </div>
           </div>
@@ -96,31 +97,31 @@ export function EmployeeProfileModal({
           </a>
           <div className="flex items-center gap-2 rounded-md border border-line bg-raised/50 px-3 py-2 text-xs text-ink">
             <Phone size={13} className="text-muted" aria-hidden="true" />
-            <span className="truncate">{employee.phone ?? 'No phone on file'}</span>
+            <span className="truncate">{employee.phone ?? t("No phone on file")}</span>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Metric label="Utilisation" value={formatPercent(employee.utilization)} />
-          <Metric label="Joined" value={formatDate(employee.startDate, 'short')} />
-          <Metric label="Campaigns" value={String(campaigns.length)} />
-          <Metric label="Open tasks" value={String(tasks.length)} />
+          <Metric label={t("Utilisation")} value={formatPercent(employee.utilization)} />
+          <Metric label={t("Joined")} value={formatDate(employee.startDate, 'short')} />
+          <Metric label={t("Campaigns")} value={String(campaigns.length)} />
+          <Metric label={t("Open tasks")} value={String(tasks.length)} />
         </div>
 
         <div>
           <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">
-            Capacity
+            {t("Capacity")}
           </p>
           <ProgressBar
             value={employee.utilization}
             showLabel
-            label="Allocated across active work"
+            label={t("Allocated across active work")}
             tone={employee.utilization > 90 ? 'warning' : 'brand'}
           />
         </div>
 
         <div>
-          <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-muted">Skills</p>
+          <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-muted">{t("Skills")}</p>
           <div className="flex flex-wrap gap-1.5">
             {employee.skills.length > 0 ? (
               employee.skills.map((skill) => (
@@ -132,17 +133,17 @@ export function EmployeeProfileModal({
                 </span>
               ))
             ) : (
-              <span className="text-xs text-muted">No skills recorded.</span>
+              <span className="text-xs text-muted">{t("No skills recorded.")}</span>
             )}
           </div>
         </div>
 
         <div>
           <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-muted">
-            Current assignments
+            {t("Current assignments")}
           </p>
           {campaigns.length === 0 && tasks.length === 0 ? (
-            <p className="text-xs text-muted">Not assigned to any campaign or task.</p>
+            <p className="text-xs text-muted">{t("Not assigned to any campaign or task.")}</p>
           ) : (
             <div className="space-y-2">
               {campaigns.map((campaign) => (
@@ -177,10 +178,10 @@ export function EmployeeProfileModal({
 
         <div>
           <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-muted">
-            Leave history
+            {t("Leave history")}
           </p>
           {leave.length === 0 ? (
-            <p className="text-xs text-muted">No leave requests on record.</p>
+            <p className="text-xs text-muted">{t("No leave requests on record.")}</p>
           ) : (
             <div className="space-y-2">
               {leave.map((request) => (
@@ -190,7 +191,7 @@ export function EmployeeProfileModal({
                 >
                   <div>
                     <p className="text-xs font-medium text-ink">
-                      {request.days} day(s) · {request.type}
+                      {request.days} {t("day(s) ·")} {request.type}
                     </p>
                     <p className="text-2xs text-muted">
                       {formatDate(request.startDate, 'short')} – {formatDate(request.endDate, 'short')}
@@ -206,8 +207,7 @@ export function EmployeeProfileModal({
         </div>
 
         <p className={cn('rounded-md border border-line bg-raised/50 px-3 py-2 text-2xs text-muted')}>
-          Contact details and leave records are visible only to HR and administrators. Other roles
-          see the name, department and status needed for workflow staffing.
+          {t("Contact details and leave records are visible only to HR and administrators. Other roles see the name, department and status needed for workflow staffing.")}
         </p>
       </div>
     </Modal>

@@ -15,6 +15,7 @@ import type { Navigate } from '../../hooks/useHashRoute';
 import type { RouteKey } from '../../types';
 import { cn } from '../../utils/cn';
 import { Modal } from '../ui/Modal';
+import { t, tCount } from '../../i18n';
 
 type PaletteResult = {
   id: string;
@@ -167,8 +168,8 @@ export function CommandPalette({ open, onClose, navigate }: CommandPaletteProps)
     <Modal
       open={open}
       onClose={onClose}
-      title="Search BusinessHub"
-      description="Jump to a page, campaign, person, project or task."
+      title={t("Search BusinessHub")}
+      description={t("Jump to a page, campaign, person, project or task.")}
       size="lg"
       bodyClassName="p-0"
       initialFocusRef={inputRef}
@@ -198,8 +199,8 @@ export function CommandPalette({ open, onClose, navigate }: CommandPaletteProps)
                 if (result) select(result);
               }
             }}
-            placeholder="Search pages, campaigns, people, projects…"
-            aria-label="Search workspace"
+            placeholder={t("Search pages, campaigns, people, projects…")}
+            aria-label={t("Search workspace")}
             className="bh-input h-10 pl-9"
           />
         </div>
@@ -208,8 +209,8 @@ export function CommandPalette({ open, onClose, navigate }: CommandPaletteProps)
       <div className="max-h-[50vh] overflow-y-auto p-2">
         {results.length === 0 ? (
           <div className="px-4 py-10 text-center">
-            <p className="text-sm font-medium text-ink">No matches</p>
-            <p className="mt-1 text-xs text-muted">Try a campaign name, employee or Jira task key.</p>
+            <p className="text-sm font-medium text-ink">{t("No matches")}</p>
+            <p className="mt-1 text-xs text-muted">{t("Try a campaign name, employee or Jira task key.")}</p>
           </div>
         ) : (
           results.map((result, index) => {
@@ -236,7 +237,7 @@ export function CommandPalette({ open, onClose, navigate }: CommandPaletteProps)
                   <Icon size={14} aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-medium text-ink">{result.label}</span>
+                  <span className="block truncate text-xs font-medium text-ink">{t(result.label)}</span>
                   <span className="block truncate text-2xs text-muted">{result.meta}</span>
                 </span>
                 <span className="shrink-0 text-2xs uppercase tracking-wide text-muted">
@@ -249,8 +250,8 @@ export function CommandPalette({ open, onClose, navigate }: CommandPaletteProps)
       </div>
 
       <div className="flex items-center justify-between border-t border-line bg-raised/50 px-4 py-2 text-2xs text-muted">
-        <span>↑↓ navigate · ↵ open · esc close</span>
-        <span>{results.length} result{results.length === 1 ? '' : 's'}</span>
+        <span>{t("↑↓ navigate · ↵ open · esc close")}</span>
+        <span>{tCount(results.length, '{count} result', '{count} results')}</span>
       </div>
     </Modal>
   );

@@ -16,6 +16,7 @@ import { formatCurrency, formatDate, relativeTime } from '../../utils/format';
 import { Badge } from '../ui/Badge';
 import type { BadgeTone } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
+import { t } from '../../i18n';
 
 type StageState = 'complete' | 'current' | 'waiting' | 'failed';
 
@@ -219,11 +220,11 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="text-2xs font-medium text-ink">
-            {current.state === 'failed' ? 'Blocked at Finance' : `Now with ${current.title}`}
+            {current.state === 'failed' ? t("Blocked at Finance") : `Now with ${current.title}`}
           </span>
           <span className="text-2xs text-muted">·</span>
           <span className="text-2xs text-muted">{current.detail}</span>
-          <span className="ml-auto text-2xs text-muted">{completed}/5 stages complete</span>
+          <span className="ml-auto text-2xs text-muted">{completed}{t("/5 stages complete")}</span>
         </div>
       </div>
     );
@@ -234,14 +235,14 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-muted">
-            Cross-department timeline
+            {t("Cross-department timeline")}
           </p>
           <p className="mt-0.5 text-xs text-muted">
-            Marketing → Finance → HR → Operations → Jira delivery
+            {t("Marketing → Finance → HR → Operations → Jira delivery")}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-2xs font-medium text-ink">{completed}/5 complete</span>
+          <span className="text-2xs font-medium text-ink">{completed}{t("/5 complete")}</span>
           <div className="w-24">
             <ProgressBar
               value={(completed / 5) * 100}

@@ -17,6 +17,7 @@ import type { ForgeViewer } from '../services/forge';
 import { uid } from '../utils/cn';
 import { BrandMark } from '../components/brand/BrandMark';
 import { Button } from '../components/ui/Button';
+import { t } from '../i18n';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -63,11 +64,11 @@ function AppSplash() {
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/5 shadow-card ring-1 ring-line">
           <BrandMark size={40} />
         </span>
-        <p className="mt-4 text-base font-semibold tracking-tight text-ink">BusinessHub</p>
-        <p className="mt-1 text-xs text-muted">One Workspace. Every Department.</p>
+        <p className="mt-4 text-base font-semibold tracking-tight text-ink">{t("BusinessHub")}</p>
+        <p className="mt-1 text-xs text-muted">{t("One Workspace. Every Department.")}</p>
         <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-muted">
           <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-          Loading shared workspace…
+          {t("Loading shared workspace…")}
         </span>
       </div>
     </div>
@@ -81,12 +82,12 @@ function AppLoadError({ message, onRetry, onSetup }: { message: string; onRetry:
         <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-danger-soft text-danger">
           <AlertTriangle size={20} aria-hidden="true" />
         </span>
-        <h1 className="mt-4 text-base font-semibold text-ink">Could not load the workspace</h1>
+        <h1 className="mt-4 text-base font-semibold text-ink">{t("Could not load the workspace")}</h1>
         <p className="mt-1 text-sm leading-6 text-muted">{message}</p>
         <Button variant="primary" className="mt-5" onClick={onRetry}>
-          Try again
+          {t("Try again")}
         </Button>
-        {onSetup && <Button className="ml-2 mt-5" onClick={onSetup}>Initialize as Jira administrator</Button>}
+        {onSetup && <Button className="ml-2 mt-5" onClick={onSetup}>{t("Initialize as Jira administrator")}</Button>}
       </div>
     </div>
   );

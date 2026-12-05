@@ -143,7 +143,7 @@ export function Modal({
               </p>
             ) : null}
           </div>
-          <IconButton label="Close dialog" icon={X} onClick={onClose} />
+          <IconButton label={t("Close dialog")} icon={X} onClick={onClose} />
         </div>
         <div className={cn('flex-1 overflow-y-auto px-5 py-4', bodyClassName)}>{children}</div>
         {footer ? (

@@ -4,6 +4,7 @@ import type { Campaign } from '../../types';
 import { Button } from '../ui/Button';
 import { Input, Textarea } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 export function EditCampaignModal({ campaign, onClose }: { campaign: Campaign; onClose: () => void }) {
   const { dispatch, actor, toast, busy } = useBusinessHub();
@@ -27,23 +28,23 @@ export function EditCampaignModal({ campaign, onClose }: { campaign: Campaign; o
   }
   const datesEditable = !campaign.workflowId || campaign.status === 'pending-approval';
   return (
-    <Modal open onClose={onClose} title="Edit campaign" description="Update the brief and the latest reported results.">
+    <Modal open onClose={onClose} title={t("Edit campaign")} description={t("Update the brief and the latest reported results.")}>
       <form onSubmit={save} className="space-y-4">
-        <Input name="name" label="Campaign name" defaultValue={campaign.name} maxLength={120} required />
-        <Textarea name="goal" label="Goal" defaultValue={campaign.goal} maxLength={2000} required />
+        <Input name="name" label={t("Campaign name")} defaultValue={campaign.name} maxLength={120} required />
+        <Textarea name="goal" label={t("Goal")} defaultValue={campaign.goal} maxLength={2000} required />
         {datesEditable && <div className="grid gap-3 sm:grid-cols-2">
-          <Input name="start" label="Start date" type="date" defaultValue={campaign.startDate} required />
-          <Input name="end" label="End date" type="date" defaultValue={campaign.endDate} required />
+          <Input name="start" label={t("Start date")} type="date" defaultValue={campaign.startDate} required />
+          <Input name="end" label={t("End date")} type="date" defaultValue={campaign.endDate} required />
         </div>}
         {trackPerformance && <div className="grid gap-3 sm:grid-cols-2">
-          <Input name="spend" label="Spend (USD)" type="number" min={0} step="0.01" max={campaign.budget} defaultValue={campaign.spend} required />
-          <Input name="revenue" label="Attributed revenue (USD)" type="number" min={0} step="0.01" defaultValue={campaign.revenue} required />
-          <Input name="leads" label="Leads" type="number" min={0} step={1} defaultValue={campaign.leads} required />
-          <Input name="conversions" label="Conversions" type="number" min={0} step={1} defaultValue={campaign.conversions} required />
+          <Input name="spend" label={t("Spend (USD)")} type="number" min={0} step="0.01" max={campaign.budget} defaultValue={campaign.spend} required />
+          <Input name="revenue" label={t("Attributed revenue (USD)")} type="number" min={0} step="0.01" defaultValue={campaign.revenue} required />
+          <Input name="leads" label={t("Leads")} type="number" min={0} step={1} defaultValue={campaign.leads} required />
+          <Input name="conversions" label={t("Conversions")} type="number" min={0} step={1} defaultValue={campaign.conversions} required />
         </div>}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" loading={busy}>Save campaign</Button>
+          <Button onClick={onClose}>{t("Cancel")}</Button>
+          <Button type="submit" variant="primary" loading={busy}>{t("Save campaign")}</Button>
         </div>
       </form>
     </Modal>

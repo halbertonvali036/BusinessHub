@@ -22,6 +22,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
+import { t } from '../i18n';
 
 type WorkflowsPageProps = {
   navigate: Navigate;
@@ -116,16 +117,16 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Core workflow"
-        title="Cross-department workflows"
-        description="Marketing creates a campaign, Finance approves the budget, HR assigns the team, and Operations delivers. One state, four departments."
+        eyebrow={t("Core workflow")}
+        title={t("Cross-department workflows")}
+        description={t("Marketing creates a campaign, Finance approves the budget, HR assigns the team, and Operations delivers. One state, four departments.")}
         actions={
           <>
             <Button icon={Workflow} onClick={() => setSelectedId(state.workflows[0]?.id ?? null)}>
-              Jump to latest
+              {t("Jump to latest")}
             </Button>
             <Button variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>
-              New campaign workflow
+              {t("New campaign workflow")}
             </Button>
           </>
         }
@@ -188,14 +189,14 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Active workflows"
+          label={t("Active workflows")}
           value={String(counts.active)}
           icon={Workflow}
           tone="brand"
           hint={`${counts.completed} completed`}
         />
         <StatCard
-          label="Awaiting Finance"
+          label={t("Awaiting Finance")}
           value={String(counts.finance)}
           icon={Wallet}
           tone="warning"
@@ -207,14 +208,14 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
           )}
         />
         <StatCard
-          label="Awaiting HR"
+          label={t("Awaiting HR")}
           value={String(counts.hr)}
           icon={Users}
           tone="purple"
-          hint="Approved, no team yet"
+          hint={t("Approved, no team yet")}
         />
         <StatCard
-          label="In delivery"
+          label={t("In delivery")}
           value={String(counts.inFlight)}
           icon={ClipboardList}
           tone="success"
@@ -229,7 +230,7 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
             <SearchInput
               value={query}
               onChange={setQuery}
-              placeholder="Search workflows…"
+              placeholder={t("Search workflows…")}
               ariaLabel="Search workflows"
               className="sm:max-w-none"
             />
@@ -255,11 +256,11 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
               <div className="bh-card">
                 <EmptyState
                   icon={Workflow}
-                  title="No workflows match"
-                  description="Try a different filter or create a new campaign workflow."
+                  title={t("No workflows match")}
+                  description={t("Try a different filter or create a new campaign workflow.")}
                   action={
                     <Button size="sm" variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>
-                      New workflow
+                      {t("New workflow")}
                     </Button>
                   }
                 />
@@ -289,8 +290,8 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
             <div className="bh-card flex min-h-[400px] items-center justify-center">
               <EmptyState
                 icon={Workflow}
-                title="Select a workflow"
-                description="Choose a workflow from the list to see its hand-offs, approvals and delivery plan."
+                title={t("Select a workflow")}
+                description={t("Choose a workflow from the list to see its hand-offs, approvals and delivery plan.")}
               />
             </div>
           )}
@@ -299,7 +300,7 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
 
       {selectedCampaign ? (
         <div className="flex flex-wrap items-center gap-2 text-2xs text-muted">
-          <Badge tone="neutral">Selected</Badge>
+          <Badge tone="neutral">{t("Selected")}</Badge>
           <span>
             {selectedCampaign.name} · {formatCurrency(selectedCampaign.budget)} ·{' '}
             {selectedCampaign.channel}

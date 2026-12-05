@@ -54,6 +54,7 @@ import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
+import { t } from '../i18n';
 
 /**
  * BusinessHub AI.
@@ -387,13 +388,13 @@ export function AiPage({ navigate }: AiPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Intelligence"
-        title="BusinessHub AI"
-        description="A Rovo agent grounded in the BusinessHub database. Recorded figures are quoted exactly; suggestions are labelled."
+        eyebrow={t("Intelligence")}
+        title={t("BusinessHub AI")}
+        description={t("A Rovo agent grounded in the BusinessHub database. Recorded figures are quoted exactly; suggestions are labelled.")}
         actions={
           <>
             <Button icon={RefreshCw} onClick={() => void reload(focus)} loading={loading}>
-              Refresh
+              {t("Refresh")}
             </Button>
             <Button
               variant="primary"
@@ -402,7 +403,7 @@ export function AiPage({ navigate }: AiPageProps) {
               disabled={rovo !== 'enabled'}
               loading={opening}
             >
-              Open in Rovo
+              {t("Open in Rovo")}
             </Button>
           </>
         }
@@ -414,7 +415,7 @@ export function AiPage({ navigate }: AiPageProps) {
         {/* ------------------------------------------------ Recorded analysis */}
         <Card className="overflow-hidden">
           <CardHeader
-            title="Recorded analysis"
+            title={t("Recorded analysis")}
             description={
               analysis
                 ? `Read at revision ${analysis.revision} for the ${analysis.role} role, as of ${formatDate(analysis.asOfDate)}.`
@@ -424,7 +425,7 @@ export function AiPage({ navigate }: AiPageProps) {
             action={
               <>
                 <Badge tone="purple">{focusLabel}</Badge>
-                {loading ? <Loader2 size={14} className="animate-spin text-muted" aria-label="Loading" /> : null}
+                {loading ? <Loader2 size={14} className="animate-spin text-muted" aria-label={t("Loading")} /> : null}
               </>
             }
           />
@@ -442,10 +443,10 @@ export function AiPage({ navigate }: AiPageProps) {
                 <div className="flex gap-3">
                   <AlertTriangle size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink">Analysis unavailable</p>
+                    <p className="text-xs font-semibold text-ink">{t("Analysis unavailable")}</p>
                     <p className="mt-0.5 text-xs leading-5 text-muted">{loadError}</p>
                     <Button size="sm" className="mt-2" icon={RefreshCw} onClick={() => void reload(focus)}>
-                      Try again
+                      {t("Try again")}
                     </Button>
                   </div>
                 </div>
@@ -489,13 +490,13 @@ export function AiPage({ navigate }: AiPageProps) {
                   <div className="flex items-center justify-between gap-2">
                     <h3 id="risk-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                       <AlertTriangle size={13} aria-hidden="true" />
-                      Detected risks
+                      {t("Detected risks")}
                     </h3>
-                    <span className="text-2xs text-muted">{analysis.risks.length} recorded</span>
+                    <span className="text-2xs text-muted">{analysis.risks.length} {t("recorded")}</span>
                   </div>
                   {analysis.risks.length === 0 ? (
                     <p className="rounded-md border border-line bg-raised/40 px-3 py-2.5 text-xs text-muted">
-                      No risk rule fired for the records this role can read.
+                      {t("No risk rule fired for the records this role can read.")}
                     </p>
                   ) : (
                     <ul className="space-y-2">
@@ -508,7 +509,7 @@ export function AiPage({ navigate }: AiPageProps) {
                             </Badge>
                           </div>
                           <p className="mt-1 break-words text-xs leading-5 text-muted">{risk.detail}</p>
-                          <p className="mt-1 text-2xs text-muted">Source: {risk.source}</p>
+                          <p className="mt-1 text-2xs text-muted">{t("Source:")} {risk.source}</p>
                         </li>
                       ))}
                     </ul>
@@ -519,13 +520,13 @@ export function AiPage({ navigate }: AiPageProps) {
                   <div className="flex items-center justify-between gap-2">
                     <h3 id="recommendation-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                       <Sparkles size={13} aria-hidden="true" />
-                      Recommendations
+                      {t("Recommendations")}
                     </h3>
-                    <span className="text-2xs text-muted">Rule-based, not model output</span>
+                    <span className="text-2xs text-muted">{t("Rule-based, not model output")}</span>
                   </div>
                   {analysis.recommendations.length === 0 ? (
                     <p className="rounded-md border border-line bg-raised/40 px-3 py-2.5 text-xs text-muted">
-                      No recommendation rule fired. The assistant will say so instead of inventing work.
+                      {t("No recommendation rule fired. The assistant will say so instead of inventing work.")}
                     </p>
                   ) : (
                     <ul className="space-y-2">
@@ -534,18 +535,18 @@ export function AiPage({ navigate }: AiPageProps) {
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <p className="min-w-0 text-xs font-medium text-ink">{recommendation.action}</p>
                             <Badge tone={PRIORITY_TONE[recommendation.priority]}>
-                              {recommendation.priority} priority
+                              {recommendation.priority} {t("priority")}
                             </Badge>
                           </div>
                           <p className="mt-1 break-words text-xs leading-5 text-muted">
                             {recommendation.rationale}
                           </p>
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-2xs text-muted">Suggested owner: {recommendation.owner}</span>
+                            <span className="text-2xs text-muted">{t("Suggested owner:")} {recommendation.owner}</span>
                             {canCreateTask ? (
                               <Button size="xs" variant="outline" icon={ClipboardList}
                                 onClick={() => openProposal(recommendation)}>
-                                Create task
+                                {t("Create task")}
                               </Button>
                             ) : null}
                           </div>
@@ -559,7 +560,7 @@ export function AiPage({ navigate }: AiPageProps) {
                   <div className="rounded-md border border-line bg-raised/40 p-3">
                     <p className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">
                       <Lock size={12} aria-hidden="true" />
-                      Not available to the {analysis.role} role
+                      {t("Not available to the")} {analysis.role} {t("role")}
                     </p>
                     <ul className="mt-1.5 space-y-1">
                       {analysis.restricted.map((item) => (
@@ -570,8 +571,7 @@ export function AiPage({ navigate }: AiPageProps) {
                 ) : null}
 
                 <p className="border-t border-line pt-3 text-2xs leading-4 text-muted">
-                  Generated {formatDate(analysis.generatedAt)} from BusinessHub storage. Money is
-                  shown in {analysis.currency}. {analysis.notes[0]}
+                  {t("Generated")} {formatDate(analysis.generatedAt)} {t("from BusinessHub storage. Money is shown in")} {analysis.currency}. {analysis.notes[0]}
                 </p>
               </>
             ) : null}
@@ -582,23 +582,23 @@ export function AiPage({ navigate }: AiPageProps) {
         <div className="space-y-4">
           <Card>
             <CardHeader
-              title="Ask BusinessHub AI"
-              description="Rovo answers with the same server-side facts shown here."
+              title={t("Ask BusinessHub AI")}
+              description={t("Rovo answers with the same server-side facts shown here.")}
               icon={Bot}
               action={
                 <Badge tone={rovo === 'enabled' ? 'success' : rovo === 'checking' ? 'neutral' : 'warning'} dot>
-                  {rovo === 'enabled' ? 'Rovo enabled' : rovo === 'checking' ? 'Checking' : 'Rovo unavailable'}
+                  {rovo === 'enabled' ? t("Rovo enabled") : rovo === 'checking' ? 'Checking' : 'Rovo unavailable'}
                 </Badge>
               }
             />
             <CardBody className="space-y-3">
               <Textarea
-                label="Your question"
+                label={t("Your question")}
                 rows={3}
                 value={prompt}
                 maxLength={500}
                 onChange={(event) => setPrompt(event.currentTarget.value)}
-                placeholder="Which budgets are at risk, and what should Finance do next?"
+                placeholder={t("Which budgets are at risk, and what should Finance do next?")}
                 disabled={rovo !== 'enabled'}
                 hint={
                   rovo === 'enabled'
@@ -614,12 +614,12 @@ export function AiPage({ navigate }: AiPageProps) {
                 disabled={rovo !== 'enabled' || !prompt.trim()}
                 loading={opening}
               >
-                Ask in Rovo
+                {t("Ask in Rovo")}
               </Button>
 
               <div className="border-t border-line pt-3">
                 <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">
-                  Suggested questions
+                  {t("Suggested questions")}
                 </p>
                 <div className="space-y-1.5">
                   {SUGGESTED_PROMPTS.map((item) => (
@@ -646,43 +646,38 @@ export function AiPage({ navigate }: AiPageProps) {
           </Card>
 
           <Card>
-            <CardHeader title="How this stays grounded" icon={ShieldCheck} />
+            <CardHeader title={t("How this stays grounded")} icon={ShieldCheck} />
             <CardBody className="space-y-2 text-2xs leading-4 text-muted">
               <p className="flex gap-1.5">
                 <Database size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-                Every figure is read from the BusinessHub database through your own role projection.
-                The agent is instructed to quote those values exactly and to say when data is not available.
+                {t("Every figure is read from the BusinessHub database through your own role projection. The agent is instructed to quote those values exactly and to say when data is not available.")}
               </p>
               <p className="flex gap-1.5">
                 <Sparkles size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-                Recommendations come from deterministic rules. Anything the model adds is labelled
-                “AI recommendation”, so recorded facts and advice never blur.
+                {t("Recommendations come from deterministic rules. Anything the model adds is labelled “AI recommendation”, so recorded facts and advice never blur.")}
               </p>
               <p className="flex gap-1.5">
                 <Lock size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-                The assistant cannot approve budgets, change financial records, delete records or change
-                roles. Creating a task needs the confirmation code and is audited as AI_CREATE_TASK.
+                {t("The assistant cannot approve budgets, change financial records, delete records or change roles. Creating a task needs the confirmation code and is audited as AI_CREATE_TASK.")}
               </p>
             </CardBody>
           </Card>
 
           <Card>
             <CardHeader
-              title="External AI tools"
-              description="Read-only MCP tools for Rovo Studio and other MCP clients."
+              title={t("External AI tools")}
+              description={t("Read-only MCP tools for Rovo Studio and other MCP clients.")}
               icon={Bot}
             />
             <CardBody className="space-y-2 text-2xs leading-4 text-muted">
               <p>
-                {ROVO_MCP.serverName} exposes {ROVO_MCP.tools.length} read-only analysis and simulation tools.
-                No write or confirmation tool is exposed, so an external client can never create a task.
+                {ROVO_MCP.serverName} {t("exposes")} {ROVO_MCP.tools.length} {t("read-only analysis and simulation tools. No write or confirmation tool is exposed, so an external client can never create a task.")}
               </p>
               <p className="break-all rounded-md border border-line bg-raised/40 px-2 py-1.5 font-mono text-2xs text-ink">
                 {ROVO_MCP.endpoint}
               </p>
               <p>
-                A site administrator must enable external access under Apps → Sites → Connected apps
-                before a third-party client can connect.
+                {t("A site administrator must enable external access under Apps → Sites → Connected apps before a third-party client can connect.")}
               </p>
             </CardBody>
           </Card>
@@ -704,14 +699,14 @@ export function AiPage({ navigate }: AiPageProps) {
         footer={
           stage === 'form' ? (
             <>
-              <Button onClick={closeProposal} disabled={submitting}>Cancel</Button>
+              <Button onClick={closeProposal} disabled={submitting}>{t("Cancel")}</Button>
               <Button variant="primary" icon={ClipboardList} onClick={() => void submitProposal()} loading={submitting}>
-                Prepare preview
+                {t("Prepare preview")}
               </Button>
             </>
           ) : stage === 'preview' ? (
             <>
-              <Button onClick={() => setStage('form')} disabled={submitting}>Back</Button>
+              <Button onClick={() => setStage('form')} disabled={submitting}>{t("Back")}</Button>
               <Button
                 variant="primary"
                 icon={CheckCircle2}
@@ -719,14 +714,14 @@ export function AiPage({ navigate }: AiPageProps) {
                 loading={submitting}
                 disabled={!codeMatches}
               >
-                Create task
+                {t("Create task")}
               </Button>
             </>
           ) : (
             <>
-              <Button onClick={closeProposal}>Close</Button>
+              <Button onClick={closeProposal}>{t("Close")}</Button>
               <Button variant="primary" icon={ExternalLink} onClick={() => { closeProposal(); navigate('operations'); }}>
-                Open Operations
+                {t("Open Operations")}
               </Button>
             </>
           )
@@ -735,19 +730,19 @@ export function AiPage({ navigate }: AiPageProps) {
         {stage === 'form' ? (
           <div className="space-y-4">
             <Input
-              label="Task title"
+              label={t("Task title")}
               required
               value={form.title}
               maxLength={250}
               onChange={(event) => setForm({ ...form, title: event.currentTarget.value })}
-              placeholder="Escalate the late compliance review"
+              placeholder={t("Escalate the late compliance review")}
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Select
-                label="Project"
+                label={t("Project")}
                 required
                 value={form.projectId}
-                placeholder="Choose a project"
+                placeholder={t("Choose a project")}
                 options={projects.map((project) => ({
                   value: project.id,
                   label: `${project.key} · ${project.name}`,
@@ -755,7 +750,7 @@ export function AiPage({ navigate }: AiPageProps) {
                 onChange={(event) => setForm({ ...form, projectId: event.currentTarget.value, createJiraIssue: false })}
               />
               <Select
-                label="Priority"
+                label={t("Priority")}
                 value={form.priority}
                 options={[
                   { value: 'low', label: 'Low' },
@@ -766,17 +761,17 @@ export function AiPage({ navigate }: AiPageProps) {
                 onChange={(event) => setForm({ ...form, priority: event.currentTarget.value as TaskPriority })}
               />
               <Input
-                label="Due date"
+                label={t("Due date")}
                 type="date"
                 min={today}
                 value={form.dueDate}
                 onChange={(event) => setForm({ ...form, dueDate: event.currentTarget.value })}
-                hint="Leave blank to use 14 days from today."
+                hint={t("Leave blank to use 14 days from today.")}
               />
               <Select
-                label="Assignee"
+                label={t("Assignee")}
                 value={form.assigneeId}
-                placeholder="Unassigned"
+                placeholder={t("Unassigned")}
                 options={activeEmployees.map((employee) => ({
                   value: employee.id,
                   label: `${employee.name} · ${employee.departmentId}`,
@@ -785,12 +780,12 @@ export function AiPage({ navigate }: AiPageProps) {
               />
             </div>
             <Textarea
-              label="Details"
+              label={t("Details")}
               rows={3}
               value={form.details}
               maxLength={2000}
               onChange={(event) => setForm({ ...form, details: event.currentTarget.value })}
-              placeholder="Why this task exists and what done looks like."
+              placeholder={t("Why this task exists and what done looks like.")}
             />
             {selectedProject?.jiraConnected ? (
               <label className="flex items-start gap-2 rounded-md border border-line bg-raised/40 px-3 py-2.5 text-xs text-ink">
@@ -801,9 +796,9 @@ export function AiPage({ navigate }: AiPageProps) {
                   onChange={(event) => setForm({ ...form, createJiraIssue: event.currentTarget.checked })}
                 />
                 <span>
-                  Also create the matching Jira issue
+                  {t("Also create the matching Jira issue")}
                   <span className="mt-0.5 block text-2xs text-muted">
-                    Uses your own Jira permissions and the connection configured for {selectedProject.key}.
+                    {t("Uses your own Jira permissions and the connection configured for")} {selectedProject.key}.
                   </span>
                 </span>
               </label>
@@ -823,20 +818,20 @@ export function AiPage({ navigate }: AiPageProps) {
         {stage === 'preview' && prepared ? (
           <div className="space-y-4">
             <dl className="space-y-2 rounded-md border border-line bg-raised/40 p-3 text-xs">
-              <PreviewRow label="Title" value={prepared.preview.title} />
+              <PreviewRow label={t("Title")} value={prepared.preview.title} />
               <PreviewRow
-                label="Project"
+                label={t("Project")}
                 value={`${prepared.preview.project.key} · ${prepared.preview.project.name}`}
               />
-              <PreviewRow label="Priority" value={prepared.preview.priority} />
+              <PreviewRow label={t("Priority")} value={prepared.preview.priority} />
               <PreviewRow
-                label="Due date"
+                label={t("Due date")}
                 value={`${formatDate(prepared.preview.dueDate)}${prepared.preview.dueDateDefaulted ? ' (default)' : ''}`}
               />
-              <PreviewRow label="Assignee" value={prepared.preview.assignee?.name ?? 'Unassigned'} />
-              {prepared.preview.details ? <PreviewRow label="Details" value={prepared.preview.details} /> : null}
+              <PreviewRow label={t("Assignee")} value={prepared.preview.assignee?.name ?? 'Unassigned'} />
+              {prepared.preview.details ? <PreviewRow label={t("Details")} value={prepared.preview.details} /> : null}
               <PreviewRow
-                label="Jira issue"
+                label={t("Jira issue")}
                 value={
                   prepared.preview.createJiraIssue
                     ? 'Will be created with the task'
@@ -848,25 +843,23 @@ export function AiPage({ navigate }: AiPageProps) {
             </dl>
 
             <div className="rounded-md border border-brand/25 bg-brand-soft/50 p-3">
-              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">Confirmation code</p>
+              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">{t("Confirmation code")}</p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-[0.2em] text-ink">
                 {prepared.confirmationCode}
               </p>
               <p className="mt-1 text-2xs leading-4 text-muted">
-                Type the code to confirm. It expires at {new Date(prepared.expiresAt).toLocaleTimeString()} and
-                only works for your account. The task fields are stored on the server, so they cannot change
-                between this preview and creation.
+                {t("Type the code to confirm. It expires at")} {new Date(prepared.expiresAt).toLocaleTimeString()} {t("and only works for your account. The task fields are stored on the server, so they cannot change between this preview and creation.")}
               </p>
             </div>
 
             <Input
-              label="Type the confirmation code"
+              label={t("Type the confirmation code")}
               value={code}
               maxLength={6}
               autoComplete="off"
               spellCheck={false}
               onChange={(event) => setCode(event.currentTarget.value.toUpperCase())}
-              placeholder="6 characters"
+              placeholder={t("6 characters")}
             />
 
             {formError ? <p role="alert" className="text-xs text-danger">{formError}</p> : null}
@@ -880,18 +873,16 @@ export function AiPage({ navigate }: AiPageProps) {
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-ink">{created.message}</p>
                 <p className="mt-0.5 text-2xs text-muted">
-                  {created.task.key} · due {formatDate(created.task.dueDate)} · priority {created.task.priority}
+                  {created.task.key} {t("· due")} {formatDate(created.task.dueDate)} {t("· priority")} {created.task.priority}
                 </p>
               </div>
             </div>
             <p className="text-2xs leading-4 text-muted">
-              Recorded in the audit trail as {created.auditOperation}. The assistant cannot approve budgets,
-              change financial records or delete anything.
+              {t("Recorded in the audit trail as")} {created.auditOperation}{t(". The assistant cannot approve budgets, change financial records or delete anything.")}
             </p>
             {created.jira.attempted && created.jira.ok === false ? (
               <p className="text-2xs leading-4 text-warning">
-                Jira did not confirm the issue. Use “Find created issue” on the Operations task board to
-                reconcile it; the BusinessHub task is already saved.
+                {t("Jira did not confirm the issue. Use “Find created issue” on the Operations task board to reconcile it; the BusinessHub task is already saved.")}
               </p>
             ) : null}
           </div>
@@ -918,7 +909,7 @@ function RovoBanner({
     return (
       <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-xs text-muted">
         <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-        Checking whether Rovo is available on this site…
+        {t("Checking whether Rovo is available on this site…")}
       </div>
     );
   }
@@ -931,14 +922,13 @@ function RovoBanner({
             <CheckCircle2 size={16} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-ink">Rovo is enabled — open BusinessHub AI to verify access</p>
+            <p className="text-xs font-semibold text-ink">{t("Rovo is enabled — open BusinessHub AI to verify access")}</p>
             <p className="mt-0.5 text-xs leading-5 text-muted">
-              Ask questions in Rovo chat. The agent calls the same permission-checked actions that produced
-              the analysis on this page, so it quotes the database rather than guessing.
+              {t("Ask questions in Rovo chat. The agent calls the same permission-checked actions that produced the analysis on this page, so it quotes the database rather than guessing.")}
             </p>
           </div>
           <Button size="sm" variant="outline" icon={ExternalLink} onClick={onOpen}>
-            Open Rovo
+            {t("Open Rovo")}
           </Button>
         </div>
         {error ? <p className="mt-2 text-xs text-danger">{error}</p> : null}
@@ -955,12 +945,12 @@ function RovoBanner({
         </span>
         <div className="min-w-0">
           <p className="text-xs font-semibold text-ink">
-            {unavailable ? 'Rovo chat cannot open from this view' : 'Rovo is not activated on this site'}
+            {unavailable ? t("Rovo chat cannot open from this view") : t("Rovo is not activated on this site")}
           </p>
           <p className="mt-0.5 text-xs leading-5 text-muted">
             {unavailable
-              ? 'Rovo chat is only available inside supported Jira and Confluence views. Open BusinessHub from Jira to chat with the agent; the recorded analysis below is fully available here.'
-              : 'A site administrator can enable Rovo in Atlassian Administration. The agent and its actions are already deployed, and the analysis below shows exactly the facts it will read.'}
+              ? t("Rovo chat is only available inside supported Jira and Confluence views. Open BusinessHub from Jira to chat with the agent; the recorded analysis below is fully available here.")
+              : t("A site administrator can enable Rovo in Atlassian Administration. The agent and its actions are already deployed, and the analysis below shows exactly the facts it will read.")}
           </p>
         </div>
       </div>
@@ -981,9 +971,9 @@ function WorkflowBottlenecks({
       <div className="flex items-center justify-between gap-2">
         <h3 id="bottleneck-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
           <Workflow size={13} aria-hidden="true" />
-          Stage bottlenecks
+          {t("Stage bottlenecks")}
         </h3>
-        <span className="text-2xs text-muted">Average days in current stage</span>
+        <span className="text-2xs text-muted">{t("Average days in current stage")}</span>
       </div>
       <ul className="space-y-2">
         {items.map((item) => (
@@ -991,7 +981,7 @@ function WorkflowBottlenecks({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-xs font-medium text-ink">{item.stageLabel}</p>
               <span className="text-2xs text-muted">
-                {item.active} active · avg {item.averageDaysInStage}d · longest {item.longestDaysInStage}d
+                {item.active} {t("active · avg")} {item.averageDaysInStage}{t("d · longest")} {item.longestDaysInStage}{t("d")}
               </span>
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line/60" aria-hidden="true">
@@ -1022,9 +1012,9 @@ function NextActions({
       <div className="flex items-center justify-between gap-2">
         <h3 id="next-actions-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
           <Sparkles size={13} aria-hidden="true" />
-          Next actions
+          {t("Next actions")}
         </h3>
-        <span className="text-2xs text-muted">Server-ranked top three</span>
+        <span className="text-2xs text-muted">{t("Server-ranked top three")}</span>
       </div>
       <ol className="space-y-2">
         {actions.map((item) => (
@@ -1039,10 +1029,10 @@ function NextActions({
               </div>
               <p className="mt-1 break-words text-2xs leading-4 text-muted">{item.rationale}</p>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-2xs text-muted">Suggested owner: {item.owner}</span>
+                <span className="text-2xs text-muted">{t("Suggested owner:")} {item.owner}</span>
                 {canCreateTask ? (
                   <Button size="xs" variant="outline" icon={ClipboardList} onClick={() => onPrepare(item)}>
-                    Create task
+                    {t("Create task")}
                   </Button>
                 ) : null}
               </div>
@@ -1066,11 +1056,11 @@ function ReportSections({
       <div className="flex items-center justify-between gap-2">
         <h3 id="report-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
           <FileText size={13} aria-hidden="true" />
-          Executive report
+          {t("Executive report")}
         </h3>
         {summary ? (
           <span className="text-2xs text-muted">
-            {summary.criticalRisks} critical · {summary.risks} risks · {summary.recommendations} recommendations
+            {summary.criticalRisks} {t("critical ·")} {summary.risks} {t("risks ·")} {summary.recommendations} {t("recommendations")}
           </span>
         ) : null}
       </div>

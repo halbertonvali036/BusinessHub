@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Info, Lightbulb } from 'lucide
 import type { Insight } from '../../types';
 import type { Navigate } from '../../hooks/useHashRoute';
 import { cn } from '../../utils/cn';
+import { t } from '../../i18n';
 
 const SEVERITY_STYLES: Record<
   Insight['severity'],
@@ -66,7 +67,7 @@ export function InsightCard({ insight, navigate, compact = false, className }: I
           <div className="flex flex-wrap items-start justify-between gap-1.5">
             <p className="text-xs font-semibold leading-5 text-ink">{insight.title}</p>
             <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted">
-              Rule-based
+              {t("Rule-based")}
             </span>
           </div>
           <p className={cn('mt-0.5 text-2xs leading-4 text-muted', compact && 'line-clamp-2')}>
@@ -76,7 +77,7 @@ export function InsightCard({ insight, navigate, compact = false, className }: I
             <div className="mt-2 flex items-start gap-1.5 rounded-md bg-raised/70 px-2.5 py-1.5">
               <Lightbulb size={11} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
               <p className="text-2xs leading-4 text-muted">
-                <span className="font-medium text-ink">Recommended: </span>
+                <span className="font-medium text-ink">{t("Recommended:")} </span>
                 {insight.recommendation}
               </p>
             </div>
@@ -90,7 +91,7 @@ export function InsightCard({ insight, navigate, compact = false, className }: I
               }}
               className="mt-1.5 inline-flex items-center gap-1 rounded text-2xs font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
             >
-              Review in workspace <ArrowRight size={11} aria-hidden="true" />
+              {t("Review in workspace")} <ArrowRight size={11} aria-hidden="true" />
             </button>
           ) : null}
         </div>

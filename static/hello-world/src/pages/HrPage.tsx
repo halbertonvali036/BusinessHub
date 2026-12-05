@@ -32,6 +32,7 @@ import { VacancyFormModal } from '../components/hr/VacancyFormModal';
 import { CandidateFormModal } from '../components/hr/CandidateFormModal';
 import { downloadCsv, formatDate, formatPercent, relativeTime } from '../utils/format';
 import { cn } from '../utils/cn';
+import { t, tCount } from '../i18n';
 
 type HrTab = 'directory' | 'recruitment' | 'leave';
 
@@ -235,16 +236,16 @@ export function HrPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="People & Culture"
-        title="People & Culture"
-        description="The people data behind every cross-department workflow — directory, hiring funnel, onboarding and leave."
+        eyebrow={t("People & Culture")}
+        title={t("People & Culture")}
+        description={t("The people data behind every cross-department workflow — directory, hiring funnel, onboarding and leave.")}
         actions={
           <>
             <Button icon={Download} onClick={exportDirectory}>
-              Export
+              {t("Export")}
             </Button>
             <Button icon={CalendarDays} onClick={() => setLeaveOpen(true)}>
-              Leave request
+              {t("Leave request")}
             </Button>
             <Button
               variant="primary"
@@ -254,7 +255,7 @@ export function HrPage() {
                 setFormOpen(true);
               }}
             >
-              Add employee
+              {t("Add employee")}
             </Button>
           </>
         }
@@ -262,28 +263,28 @@ export function HrPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Headcount"
+          label={t("Headcount")}
           value={String(state.employees.length)}
           icon={Users}
           tone="info"
           hint={`${onboarding.length} onboarding`}
         />
         <StatCard
-          label="Open vacancies"
+          label={t("Open vacancies")}
           value={String(openVacancies.length)}
           icon={UserPlus}
           tone="purple"
           hint={`${state.candidates.length} candidates in funnel`}
         />
         <StatCard
-          label="Pending leave"
+          label={t("Pending leave")}
           value={String(pendingLeave.length)}
           icon={CalendarDays}
           tone="warning"
-          hint="Awaiting a People team decision"
+          hint={t("Awaiting a People team decision")}
         />
         <StatCard
-          label="Avg. utilisation"
+          label={t("Avg. utilisation")}
           value={formatPercent(
             Math.round(
               state.employees.reduce((total, employee) => total + employee.utilization, 0) /
@@ -292,7 +293,7 @@ export function HrPage() {
           )}
           icon={Check}
           tone="success"
-          hint="Across all departments"
+          hint={t("Across all departments")}
         />
       </div>
 
@@ -310,22 +311,22 @@ export function HrPage() {
       {tab === 'directory' ? (
         <Card>
           <CardHeader
-            title="Employee directory"
-            description="Select a person to see their assignments, capacity and leave history."
+            title={t("Employee directory")}
+            description={t("Select a person to see their assignments, capacity and leave history.")}
             icon={Users}
             action={
               <div className="flex flex-wrap items-center gap-2">
                 <SearchInput
                   value={query}
                   onChange={setQuery}
-                  placeholder="Search people…"
+                  placeholder={t("Search people…")}
                   ariaLabel="Search employees"
                   className="w-full sm:w-56"
                 />
                 <select
                   value={department}
                   onChange={(event) => setDepartment(event.target.value as DepartmentId | 'all')}
-                  aria-label="Filter by department"
+                  aria-label={t("Filter by department")}
                   className="bh-input h-9 w-full cursor-pointer text-xs sm:w-44"
                 >
                   {DEPARTMENT_FILTERS.map((option) => (
@@ -339,13 +340,13 @@ export function HrPage() {
                   onChange={(event) =>
                     setStatusFilter(event.target.value as 'all' | Employee['status'])
                   }
-                  aria-label="Filter by status"
+                  aria-label={t("Filter by status")}
                   className="bh-input h-9 w-full cursor-pointer text-xs sm:w-32"
                 >
-                  <option value="all">Any status</option>
-                  <option value="active">Active</option>
-                  <option value="onboarding">Onboarding</option>
-                  <option value="on-leave">On leave</option>
+                  <option value="all">{t("Any status")}</option>
+                  <option value="active">{t("Active")}</option>
+                  <option value="onboarding">{t("Onboarding")}</option>
+                  <option value="on-leave">{t("On leave")}</option>
                 </select>
               </div>
             }
@@ -366,7 +367,7 @@ export function HrPage() {
                   setFormOpen(true);
                 }}
               >
-                Add employee
+                {t("Add employee")}
               </Button>
             }
           />
@@ -377,15 +378,15 @@ export function HrPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader
-              title="Open vacancies"
-              description="Hiring demand raised by department heads."
+              title={t("Open vacancies")}
+              description={t("Hiring demand raised by department heads.")}
               icon={UserPlus}
               action={
                 <Button size="sm" variant="primary" icon={Plus} onClick={() => {
                   setVacancy(undefined);
                   setVacancyOpen(true);
                 }}>
-                  Open vacancy
+                  {t("Open vacancy")}
                 </Button>
               }
             />
@@ -474,11 +475,11 @@ export function HrPage() {
 
           <Card>
             <CardHeader
-              title="Candidate pipeline"
-              description="Review applications and move candidates through the hiring funnel."
+              title={t("Candidate pipeline")}
+              description={t("Review applications and move candidates through the hiring funnel.")}
               icon={Users}
               action={<Button size="sm" icon={Plus}
-                disabled={!openVacancies.length} onClick={() => setCandidate('new')}>Add candidate</Button>}
+                disabled={!openVacancies.length} onClick={() => setCandidate('new')}>{t("Add candidate")}</Button>}
             />
             <CardBody className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {CANDIDATE_STAGES.map((stage) => {
@@ -492,7 +493,7 @@ export function HrPage() {
                     <div className="space-y-2">
                       {candidates.length === 0 ? (
                         <p className="rounded-md border border-dashed border-line px-2 py-3 text-center text-2xs text-muted">
-                          No candidates
+                          {t("No candidates")}
                         </p>
                       ) : (
                         candidates.map((candidate) => (
@@ -556,20 +557,20 @@ export function HrPage() {
       {tab === 'leave' ? (
         <Card>
           <CardHeader
-            title="Leave requests"
-            description="Decisions update the employee status when leave starts."
+            title={t("Leave requests")}
+            description={t("Decisions update the employee status when leave starts.")}
             icon={CalendarDays}
             action={
               <Button size="sm" variant="primary" icon={Plus} onClick={() => setLeaveOpen(true)}>
-                New request
+                {t("New request")}
               </Button>
             }
           />
           {state.leaveRequests.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
-              title="No leave requests"
-              description="Requests submitted by employees will appear here."
+              title={t("No leave requests")}
+              description={t("Requests submitted by employees will appear here.")}
             />
           ) : (
             <DataTable
@@ -614,7 +615,7 @@ export function HrPage() {
                         {formatDate(request.endDate, 'short')}
                       </p>
                       <p className="text-2xs text-muted">
-                        {request.days} day{request.days === 1 ? '' : 's'}
+                        {tCount(request.days, '{count} day', '{count} days')}
                       </p>
                     </div>
                   ),
@@ -645,7 +646,7 @@ export function HrPage() {
                           icon={Check}
                           onClick={() => decideLeave(request.id, 'approved')}
                         >
-                          Approve
+                          {t("Approve")}
                         </Button>
                         <Button
                           size="xs"
@@ -653,7 +654,7 @@ export function HrPage() {
                           icon={X}
                           onClick={() => decideLeave(request.id, 'rejected')}
                         >
-                          Reject
+                          {t("Reject")}
                         </Button>
                       </div>
                     ) : (
@@ -704,9 +705,9 @@ export function HrPage() {
       <VacancyFormModal open={vacancyOpen} vacancy={vacancy} onClose={() => setVacancyOpen(false)} />
       {candidate && <CandidateFormModal candidate={candidate === 'new' ? undefined : candidate}
         onClose={() => setCandidate(null)} />}
-      <ConfirmDialog open={Boolean(recruitmentRemoval)} title="Delete this recruitment record?"
-        description="Vacancies with linked applications cannot be deleted."
-        confirmLabel="Delete record" onCancel={() => setRecruitmentRemoval(null)}
+      <ConfirmDialog open={Boolean(recruitmentRemoval)} title={t("Delete this recruitment record?")}
+        description={t("Vacancies with linked applications cannot be deleted.")}
+        confirmLabel={t("Delete record")} onCancel={() => setRecruitmentRemoval(null)}
         onConfirm={async () => {
           if (!recruitmentRemoval || !await dispatch(recruitmentRemoval)) return;
           setRecruitmentRemoval(null);
@@ -715,9 +716,9 @@ export function HrPage() {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Remove this employee?"
+        title={t("Remove this employee?")}
         description={`${deleteTarget?.name ?? 'This employee'} will be removed from the directory and unassigned from campaigns, workflows and tasks. This cannot be undone.`}
-        confirmLabel="Remove employee"
+        confirmLabel={t("Remove employee")}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />

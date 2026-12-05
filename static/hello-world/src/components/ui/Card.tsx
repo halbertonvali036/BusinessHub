@@ -1,6 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { t, tNode } from '../../i18n';
+import { tNode } from '../../i18n';
 import { cn } from '../../utils/cn';
 
 /** Base surface used by every panel in the application. */

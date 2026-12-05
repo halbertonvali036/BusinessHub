@@ -6,6 +6,7 @@ import { isoOffsetDays } from '../../utils/cn';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 export function FinanceRecordModal({ department, onClose }: { department?: Department; onClose: () => void }) {
   const { state, dispatch, actor, toast, busy } = useBusinessHub();
@@ -37,22 +38,22 @@ export function FinanceRecordModal({ department, onClose }: { department?: Depar
       <form onSubmit={submit} className="space-y-3">
         {!department && <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Select label="Type" value={entryType} onChange={(event) => setEntryType(event.currentTarget.value as typeof entryType)}
+            <Select label={t("Type")} value={entryType} onChange={(event) => setEntryType(event.currentTarget.value as typeof entryType)}
               options={[{ value: 'revenue', label: 'Revenue' }, { value: 'expense', label: 'Expense' }]} />
-            <Select name="department" label="Department" required placeholder="Choose department"
+            <Select name="department" label={t("Department")} required placeholder={t("Choose department")}
               options={state.departments.map(({ id, name }) => ({ value: id, label: name }))} />
           </div>
-          <Input name="description" label="Description" maxLength={400} required />
+          <Input name="description" label={t("Description")} maxLength={400} required />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input name="reference" label="Unique reference" maxLength={120} required />
-            <Input name="category" label="Category" maxLength={120} required />
-            <Input name="date" label="Transaction date" type="date" defaultValue={isoOffsetDays(0)} required />
+            <Input name="reference" label={t("Unique reference")} maxLength={120} required />
+            <Input name="category" label={t("Category")} maxLength={120} required />
+            <Input name="date" label={t("Transaction date")} type="date" defaultValue={isoOffsetDays(0)} required />
           </div>
         </>}
         <Input name="amount" label={department ? 'Annual budget (USD)' : 'Amount (USD)'} type="number"
           step="0.01" min={department ? '0' : '0.01'} max="100000000" defaultValue={department?.budget} required />
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" loading={busy}>Save</Button>
+          <Button onClick={onClose}>{t("Cancel")}</Button><Button type="submit" variant="primary" loading={busy}>{t("Save")}</Button>
         </div>
       </form>
     </Modal>

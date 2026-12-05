@@ -20,6 +20,7 @@ import { cn } from '../../utils/cn';
 import { BrandMark, BrandName } from '../brand/BrandMark';
 import { Avatar } from '../ui/Avatar';
 import { Tooltip } from '../ui/Tooltip';
+import { t, tCount } from '../../i18n';
 
 export const SIDEBAR_WIDTH = { expanded: 264, collapsed: 78 } as const;
 
@@ -63,7 +64,7 @@ export function Sidebar({
   };
 
   const displayName = viewer.displayName ?? state.settings.profile.name;
-  const roleLabel = ROLE_LABELS[role];
+  const roleLabel = t(ROLE_LABELS[role]);
 
   return (
     <>
@@ -76,7 +77,7 @@ export function Sidebar({
       ) : null}
 
       <aside
-        aria-label="Main navigation"
+        aria-label={t("Main navigation")}
         className={cn(
           'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-white/5 bg-sidebar text-slate-300',
           'transition-[transform,width] duration-200 ease-out lg:translate-x-0',
@@ -97,7 +98,7 @@ export function Sidebar({
             type="button"
             onClick={onClose}
             className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
-            aria-label="Close navigation"
+            aria-label={t("Close navigation")}
           >
             <X size={16} />
           </button>
@@ -132,7 +133,7 @@ export function Sidebar({
                   {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared Jira workspace'}
                 </p>
               </div>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" title="Connected" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" title={t("Connected")} aria-hidden="true" />
             </div>
           </div>
         ) : (
@@ -154,7 +155,7 @@ export function Sidebar({
               <div key={group.id} className="mb-4 last:mb-0">
                 {!collapsed ? (
                   <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                    {group.label}
+                    {t(group.label)}
                   </p>
                 ) : (
                   <p className="mx-auto mb-1.5 hidden h-px w-7 bg-white/10 lg:block" aria-hidden="true" />
@@ -173,8 +174,8 @@ export function Sidebar({
                           onClose();
                         }}
                         aria-current={active ? 'page' : undefined}
-                        aria-label={collapsed ? item.label : undefined}
-                        title={collapsed ? item.label : undefined}
+                        aria-label={collapsed ? t(item.label) : undefined}
+                        title={collapsed ? t(item.label) : undefined}
                         className={cn(
                           'group relative flex w-full items-center rounded-lg text-left text-[13px] font-medium transition-colors duration-150',
                           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/50',
@@ -200,7 +201,7 @@ export function Sidebar({
                         />
                         {!collapsed ? (
                           <>
-                            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                            <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
                             {count && count > 0 ? (
                               <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
                                 {count}
@@ -218,7 +219,7 @@ export function Sidebar({
 
                     return (
                       <li key={item.route}>
-                        {collapsed ? <Tooltip label={item.label}>{button}</Tooltip> : button}
+                        {collapsed ? <Tooltip label={t(item.label)}>{button}</Tooltip> : button}
                       </li>
                     );
                   })}
@@ -242,14 +243,14 @@ export function Sidebar({
               <div className="flex items-center gap-2">
                 <Workflow size={13} className="text-indigo-300" aria-hidden="true" />
                 <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-indigo-200">
-                  Workflow queue
+                  {t("Workflow queue")}
                 </span>
               </div>
               <p className="mt-1.5 text-xs font-medium text-white">
-                {pendingApprovals} approval{pendingApprovals === 1 ? '' : 's'} waiting
+                {tCount(pendingApprovals, '{count} approval waiting', '{count} approvals waiting')}
               </p>
               <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-indigo-300">
-                Review Finance queue <ArrowRight size={11} aria-hidden="true" />
+                {t("Review Finance queue")} <ArrowRight size={11} aria-hidden="true" />
               </span>
             </button>
           </div>
@@ -292,7 +293,7 @@ export function Sidebar({
           )}
           {!collapsed ? (
             <p className="px-1.5 pt-2 text-[10px] leading-4 text-slate-500">
-              Signed in through Jira · Access is server-verified
+              {t("Signed in through Jira · Access is server-verified")}
             </p>
           ) : null}
         </div>

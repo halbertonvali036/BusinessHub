@@ -37,7 +37,7 @@ export function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={t(label)}
+        aria-label={label ? t(label) : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(

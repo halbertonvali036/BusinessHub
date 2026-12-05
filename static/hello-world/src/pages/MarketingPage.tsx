@@ -47,6 +47,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatCard } from '../components/ui/StatCard';
+import { t } from '../i18n';
 
 type MarketingPageProps = {
   navigate: Navigate;
@@ -218,19 +219,19 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Marketing"
-        title="Campaigns & performance"
-        description="Plan campaigns, request budget and track return. Creating a campaign starts the cross-department workflow."
+        eyebrow={t("Marketing")}
+        title={t("Campaigns & performance")}
+        description={t("Plan campaigns, request budget and track return. Creating a campaign starts the cross-department workflow.")}
         actions={
           <>
             <Button aria-expanded={calendarOpen} onClick={() => setCalendarOpen(!calendarOpen)}>
-              {calendarOpen ? 'Hide calendar' : 'Campaign calendar'}
+              {calendarOpen ? t("Hide calendar") : t("Campaign calendar")}
             </Button>
             <Button icon={Target} onClick={() => navigate('workflows')}>
-              Workflow queue
+              {t("Workflow queue")}
             </Button>
             <Button variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>
-              New campaign
+              {t("New campaign")}
             </Button>
           </>
         }
@@ -238,21 +239,21 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Active campaigns"
+          label={t("Active campaigns")}
           value={String(totals.active)}
           icon={Megaphone}
           tone="brand"
           hint={`${state.campaigns.filter((campaign) => campaign.status === 'pending-approval').length} awaiting approval`}
         />
         <StatCard
-          label="Budget in market"
+          label={t("Budget in market")}
           value={formatCurrency(totals.budget, { compact: true })}
           icon={Wallet}
           tone="info"
           hint={`${formatCurrency(totals.spend, { compact: true })} spent`}
         />
         <StatCard
-          label="Attributed revenue"
+          label={t("Attributed revenue")}
           value={formatCurrency(totals.revenue, { compact: true })}
           icon={TrendingUp}
           tone="success"
@@ -260,7 +261,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
           deltaLabel="return on spend"
         />
         <StatCard
-          label="Leads generated"
+          label={t("Leads generated")}
           value={formatNumber(totals.leads, true)}
           icon={Users}
           tone="purple"
@@ -270,7 +271,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
 
       {calendarOpen && (
         <Card>
-          <CardHeader title="Campaign calendar" description="Campaign windows, ordered by start date." />
+          <CardHeader title={t("Campaign calendar")} description={t("Campaign windows, ordered by start date.")} />
           <DataTable
             rows={[...filtered].sort((a, b) => a.startDate.localeCompare(b.startDate))}
             columns={columns.filter(({ key }) => key === 'name' || key === 'status').concat({
@@ -285,8 +286,8 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
 
       <Card>
         <CardHeader
-          title="Budget, spend and revenue"
-          description="Budget, spend and attributed revenue from saved campaign records."
+          title={t("Budget, spend and revenue")}
+          description={t("Budget, spend and attributed revenue from saved campaign records.")}
           icon={BarChart3}
         />
         <div className="h-[300px] w-full px-2 pb-3 pt-4">
@@ -342,7 +343,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
 
       <Card>
         <CardHeader
-          title="All campaigns"
+          title={t("All campaigns")}
           description={`${filtered.length} of ${state.campaigns.length} campaigns`}
           icon={Megaphone}
           action={
@@ -350,17 +351,17 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
               <SearchInput
                 value={query}
                 onChange={setQuery}
-                placeholder="Search campaigns…"
+                placeholder={t("Search campaigns…")}
                 ariaLabel="Search campaigns"
                 className="w-full sm:w-56"
               />
               <select
                 value={channel}
                 onChange={(event) => setChannel(event.target.value)}
-                aria-label="Filter by channel"
+                aria-label={t("Filter by channel")}
                 className="bh-input h-9 w-full cursor-pointer text-xs sm:w-36"
               >
-                <option value="all">Any channel</option>
+                <option value="all">{t("Any channel")}</option>
                 {channels.map((option) => (
                   <option key={option} value={option}>
                     {option}
@@ -370,7 +371,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
               <select
                 value={status}
                 onChange={(event) => setStatus(event.target.value as CampaignStatus | 'all')}
-                aria-label="Filter by status"
+                aria-label={t("Filter by status")}
                 className="bh-input h-9 w-full cursor-pointer text-xs sm:w-40"
               >
                 {STATUS_OPTIONS.map((option) => (
@@ -391,7 +392,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
           emptyDescription="Adjust the search, channel or status filter."
           emptyAction={
             <Button size="sm" variant="primary" icon={Plus} onClick={() => setCreateOpen(true)}>
-              New campaign
+              {t("New campaign")}
             </Button>
           }
         />
@@ -528,9 +529,9 @@ function CampaignDetailModal({
               className="mr-auto text-danger"
               onClick={() => setDeleteOpen(true)}
             >
-              Delete
+              {t("Delete")}
             </Button>}
-            <Button onClick={() => setEditOpen(true)}>Edit campaign</Button>
+            <Button onClick={() => setEditOpen(true)}>{t("Edit campaign")}</Button>
             {campaign.status === 'active' || campaign.status === 'paused' ? (
               <Button
                 variant="secondary"
@@ -541,7 +542,7 @@ function CampaignDetailModal({
               </Button>
             ) : null}
             <Button variant="secondary" onClick={onClose}>
-              Close
+              {t("Close")}
             </Button>
             {workflow ? (
               <Button
@@ -552,7 +553,7 @@ function CampaignDetailModal({
                   onClose();
                 }}
               >
-                Open workflow
+                {t("Open workflow")}
               </Button>
             ) : null}
           </>
@@ -563,7 +564,7 @@ function CampaignDetailModal({
             <StatusBadge status={campaign.status} />
             <Badge tone={roi >= 0 ? 'success' : 'danger'}>
               {roi > 0 ? '+' : ''}
-              {roi}% ROI
+              {roi}{t("% ROI")}
             </Badge>
             <Badge tone="neutral">{campaign.channel}</Badge>
             <span className="text-2xs text-muted">
@@ -576,10 +577,10 @@ function CampaignDetailModal({
           </p>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <DetailMetric label="Budget" value={formatCurrency(campaign.budget)} />
-            <DetailMetric label="Spend" value={formatCurrency(campaign.spend)} />
-            <DetailMetric label="Revenue" value={formatCurrency(campaign.revenue)} />
-            <DetailMetric label="Leads" value={formatNumber(campaign.leads)} />
+            <DetailMetric label={t("Budget")} value={formatCurrency(campaign.budget)} />
+            <DetailMetric label={t("Spend")} value={formatCurrency(campaign.spend)} />
+            <DetailMetric label={t("Revenue")} value={formatCurrency(campaign.revenue)} />
+            <DetailMetric label={t("Leads")} value={formatNumber(campaign.leads)} />
           </div>
 
           <div>
@@ -594,30 +595,30 @@ function CampaignDetailModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-line p-4">
-              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">Owner</p>
-              <p className="mt-1.5 text-sm font-medium text-ink">{owner?.name ?? 'Unassigned'}</p>
-              <p className="text-2xs text-muted">{owner?.role ?? 'No owner on record'}</p>
+              <p className="text-2xs font-semibold uppercase tracking-wide text-muted">{t("Owner")}</p>
+              <p className="mt-1.5 text-sm font-medium text-ink">{owner?.name ?? t("Unassigned")}</p>
+              <p className="text-2xs text-muted">{owner?.role ?? t("No owner on record")}</p>
 
-              <p className="mt-4 text-2xs font-semibold uppercase tracking-wide text-muted">Team</p>
+              <p className="mt-4 text-2xs font-semibold uppercase tracking-wide text-muted">{t("Team")}</p>
               <div className="mt-1.5">
-                <AvatarStack names={teamNames} max={5} emptyLabel="No team assigned yet" />
+                <AvatarStack names={teamNames} max={5} emptyLabel={t("No team assigned yet")} />
               </div>
 
               <p className="mt-4 text-2xs font-semibold uppercase tracking-wide text-muted">
-                Conversions
+                {t("Conversions")}
               </p>
               <p className="mt-1 text-sm font-medium text-ink">
                 {formatNumber(campaign.conversions)} (
                 {campaign.leads > 0
                   ? `${Math.round((campaign.conversions / campaign.leads) * 100)}% of leads`
-                  : 'no leads yet'}
+                  : t("no leads yet")}
                 )
               </p>
             </div>
 
             <div className="rounded-lg border border-line p-4">
               <p className="text-2xs font-semibold uppercase tracking-wide text-muted">
-                Finance request
+                {t("Finance request")}
               </p>
               {request ? (
                 <div className="mt-1.5 space-y-1">
@@ -626,18 +627,18 @@ function CampaignDetailModal({
                     <StatusBadge status={request.status} />
                   </div>
                   <p className="text-2xs text-muted">
-                    {formatCurrency(request.amount)} · submitted {formatDate(request.submittedAt)}
+                    {formatCurrency(request.amount)} {t("· submitted")} {formatDate(request.submittedAt)}
                   </p>
                   {request.decisionNote ? (
                     <p className="text-2xs leading-4 text-muted">“{request.decisionNote}”</p>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-1.5 text-xs text-muted">No budget request linked.</p>
+                <p className="mt-1.5 text-xs text-muted">{t("No budget request linked.")}</p>
               )}
 
               {campaign.status === 'pending-approval' && <><p className="mt-4 text-2xs font-semibold uppercase tracking-wide text-muted">
-                Adjust budget
+                {t("Adjust budget")}
               </p>
               <div className="mt-1.5 flex items-start gap-2">
                 <Input
@@ -650,11 +651,11 @@ function CampaignDetailModal({
                     setBudgetError('');
                   }}
                   error={budgetError}
-                  aria-label="Campaign budget"
+                  aria-label={t("Campaign budget")}
                   containerClassName="flex-1"
                 />
                 <Button icon={Save} onClick={saveBudget}>
-                  Save
+                  {t("Save")}
                 </Button>
               </div></>}
             </div>
@@ -674,11 +675,11 @@ function CampaignDetailModal({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold text-ink">
-                  Cross-department workflow
+                  {t("Cross-department workflow")}
                 </span>
                 <span className="block text-2xs text-muted">
                   {workflow.code} · {workflow.status.replace('-', ' ')} ·{' '}
-                  {workflow.assigneeIds.length} assignee(s)
+                  {workflow.assigneeIds.length} {t("assignee(s)")}
                 </span>
               </span>
               <ExternalLink size={14} className="shrink-0 text-muted" aria-hidden="true" />
@@ -686,8 +687,8 @@ function CampaignDetailModal({
           ) : (
             <EmptyState
               icon={Target}
-              title="No workflow linked"
-              description="This campaign was created before the workflow engine was enabled."
+              title={t("No workflow linked")}
+              description={t("This campaign was created before the workflow engine was enabled.")}
               compact
             />
           )}
@@ -697,9 +698,9 @@ function CampaignDetailModal({
       {editOpen && <EditCampaignModal campaign={campaign} onClose={() => setEditOpen(false)} />}
       <ConfirmDialog
         open={deleteOpen}
-        title="Delete this campaign?"
+        title={t("Delete this campaign?")}
         description={`${campaign.name} will be deleted along with its budget request and workflow. Operational tasks already created will remain in Operations.`}
-        confirmLabel="Delete campaign"
+        confirmLabel={t("Delete campaign")}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteOpen(false)}
       />

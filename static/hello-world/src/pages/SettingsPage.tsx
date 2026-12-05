@@ -26,6 +26,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Input, Select } from '../components/ui/Input';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Toggle } from '../components/ui/Toggle';
+import { t } from '../i18n';
 
 const DEPARTMENTS: Array<{ value: DepartmentId; label: string }> = [
   { value: 'hr', label: 'People & Culture' },
@@ -156,12 +157,12 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Workspace"
-        title="Settings"
-        description="Profile, organisation preferences, appearance, notifications and demo data controls."
+        eyebrow={t("Workspace")}
+        title={t("Settings")}
+        description={t("Profile, organisation preferences, appearance, notifications and demo data controls.")}
         actions={
           <Badge tone="neutral">
-            <Layers size={11} aria-hidden="true" /> {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared workspace'}
+            <Layers size={11} aria-hidden="true" /> {state.meta.dataSource === 'demo' ? t("Fictional demo data") : t("Shared workspace")}
           </Badge>
         }
       />
@@ -170,14 +171,14 @@ export function SettingsPage() {
         {/* Profile */}
         <Card>
           <CardHeader
-            title="Your profile"
-            description="Used as the actor name on every activity and workflow event."
+            title={t("Your profile")}
+            description={t("Used as the actor name on every activity and workflow event.")}
             icon={UserRound}
           />
           <CardBody className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                label="Full name"
+                label={t("Full name")}
                 required
                 value={profile.name}
                 onChange={(event) => {
@@ -187,7 +188,7 @@ export function SettingsPage() {
                 error={profileError}
               />
               <Input
-                label="Email"
+                label={t("Email")}
                 type="email"
                 required
                 value={profile.email}
@@ -196,12 +197,12 @@ export function SettingsPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                label="Role"
+                label={t("Role")}
                 value={profile.role}
                 onChange={(event) => setProfile({ ...profile, role: event.target.value })}
               />
               <Select
-                label="Department"
+                label={t("Department")}
                 value={profile.departmentId}
                 onChange={(event) =>
                   setProfile({ ...profile, departmentId: event.target.value as DepartmentId })
@@ -211,10 +212,10 @@ export function SettingsPage() {
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
               <p className="text-2xs text-muted">
-                Signed in through Jira. Your profile does not control access.
+                {t("Signed in through Jira. Your profile does not control access.")}
               </p>
               <Button variant="primary" icon={Save} onClick={saveProfile}>
-                Save profile
+                {t("Save profile")}
               </Button>
             </div>
           </CardBody>
@@ -223,27 +224,27 @@ export function SettingsPage() {
         {/* Organisation */}
         <Card>
           <CardHeader
-            title="Organisation"
-            description="Display name and regional formats."
+            title={t("Organisation")}
+            description={t("Display name and regional formats.")}
             icon={Building2}
           />
           <CardBody className="space-y-4">
             <Input
-              label="Organisation name"
+              label={t("Organisation name")}
               value={orgName}
               disabled={role !== 'admin'}
               onChange={(event) => setOrgName(event.target.value)}
-              hint="Shown in the sidebar and reports."
+              hint={t("Shown in the sidebar and reports.")}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
-                label="Currency"
+                label={t("Currency")}
                 value="USD"
                 disabled
                 options={[{ value: 'USD', label: 'USD — US Dollar' }]}
               />
               <Select
-                label="Timezone"
+                label={t("Timezone")}
                 value={timezone}
                 onChange={(event) => setTimezone(event.target.value)}
                 options={TIMEZONES.map((zone) => ({ value: zone, label: zone }))}
@@ -251,10 +252,10 @@ export function SettingsPage() {
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
               <p className="text-2xs text-muted">
-                Business amounts are stored in USD cents. Timezone is a personal preference.
+                {t("Business amounts are stored in USD cents. Timezone is a personal preference.")}
               </p>
               <Button variant="primary" icon={Save} onClick={saveOrganisation}>
-                Save
+                {t("Save")}
               </Button>
             </div>
           </CardBody>
@@ -263,8 +264,8 @@ export function SettingsPage() {
         {/* Appearance */}
         <Card>
           <CardHeader
-            title="Appearance"
-            description="Theme is stored with the workspace."
+            title={t("Appearance")}
+            description={t("Theme is stored with the workspace.")}
             icon={Palette}
           />
           <CardBody className="space-y-2">
@@ -304,7 +305,7 @@ export function SettingsPage() {
               );
             })}
             <p className="pt-1 text-2xs leading-4 text-muted">
-              “System” follows the operating system preference and updates automatically.
+              {t("“System” follows the operating system preference and updates automatically.")}
             </p>
           </CardBody>
         </Card>
@@ -312,8 +313,8 @@ export function SettingsPage() {
         {/* Notifications */}
         <Card>
           <CardHeader
-            title="Notifications"
-            description="Which events create an in-app notification."
+            title={t("Notifications")}
+            description={t("Which events create an in-app notification.")}
             icon={ShieldCheck}
           />
           <CardBody className="space-y-3">
@@ -328,7 +329,7 @@ export function SettingsPage() {
               </div>
             ))}
             <p className="text-2xs leading-4 text-muted">
-              Preferences are saved to your account. Email delivery is not enabled.
+              {t("Preferences are saved to your account. Email delivery is not enabled.")}
             </p>
           </CardBody>
         </Card>
@@ -336,8 +337,8 @@ export function SettingsPage() {
 
       {role === 'admin' && <div className="grid gap-4 xl:grid-cols-2">
         <Card>
-          <CardHeader title="Departments" icon={Building2}
-            description="Rename a department without changing its links to people, budgets or projects." />
+          <CardHeader title={t("Departments")} icon={Building2}
+            description={t("Rename a department without changing its links to people, budgets or projects.")} />
           <CardBody>
             <form className="space-y-3" onSubmit={async (event) => {
               event.preventDefault();
@@ -348,7 +349,7 @@ export function SettingsPage() {
               if (!await dispatch({ type: 'RENAME_DEPARTMENT', departmentId, name: departmentName })) return;
               toast('Department updated');
             }}>
-              <Select label="Department" value={departmentId}
+              <Select label={t("Department")} value={departmentId}
                 options={state.departments.map(({ id, name }) => ({ value: id, label: name }))}
                 onChange={(event) => {
                   const next = state.departments.find(({ id }) => id === event.target.value);
@@ -357,9 +358,9 @@ export function SettingsPage() {
                     setDepartmentName(next.name);
                   }
                 }} />
-              <Input label="Display name" value={departmentName}
+              <Input label={t("Display name")} value={departmentName}
                 onChange={(event) => setDepartmentName(event.target.value)} required />
-              <Button type="submit" icon={Save}>Save department</Button>
+              <Button type="submit" icon={Save}>{t("Save department")}</Button>
             </form>
           </CardBody>
         </Card>
@@ -370,8 +371,8 @@ export function SettingsPage() {
       {/* Integrations */}
       <Card>
         <CardHeader
-          title="Integrations"
-          description="Connect Jira projects from Operations. Other integrations are not connected."
+          title={t("Integrations")}
+          description={t("Connect Jira projects from Operations. Other integrations are not connected.")}
           icon={Link2}
         />
         <div className="divide-y divide-line">
@@ -417,31 +418,31 @@ export function SettingsPage() {
       {/* Demo data */}
       <Card>
         <CardHeader
-          title="Workspace data"
-          description="Business records are saved and shared within this Jira installation."
+          title={t("Workspace data")}
+          description={t("Business records are saved and shared within this Jira installation.")}
           icon={Database}
         />
         <CardBody className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 text-xs text-muted">
-            <InfoRow label="Data source" value={state.meta.dataSource === 'demo' ? 'Fictional demo workspace' : 'Shared BusinessHub workspace'} />
-            <InfoRow label="Storage" value="Forge SQL" />
-            <InfoRow label="Schema version" value={`v${state.meta.version}`} />
-            <InfoRow label="Seeded" value={formatDateTime(state.meta.seededAt)} />
-            <InfoRow label="Last synchronized" value={savedAt ? formatDateTime(savedAt) : 'Not synchronized'} />
+            <InfoRow label={t("Data source")} value={state.meta.dataSource === 'demo' ? 'Fictional demo workspace' : 'Shared BusinessHub workspace'} />
+            <InfoRow label={t("Storage")} value="Forge SQL" />
+            <InfoRow label={t("Schema version")} value={`v${state.meta.version}`} />
+            <InfoRow label={t("Seeded")} value={formatDateTime(state.meta.seededAt)} />
+            <InfoRow label={t("Last synchronized")} value={savedAt ? formatDateTime(savedAt) : 'Not synchronized'} />
             <InfoRow
-              label="Runtime"
+              label={t("Runtime")}
               value="Forge Custom UI inside Jira"
             />
           </div>
           {role === 'admin' && <div className="space-y-2">
             <Button fullWidth icon={Download} onClick={exportWorkspace}>
-              Export workspace JSON
+              {t("Export workspace JSON")}
             </Button>
             <Button fullWidth variant="secondary" icon={RotateCcw} disabled={busy || state.meta.dataSource === 'demo'} onClick={() => setResetOpen(true)}>
-              Load fictional demo data
+              {t("Load fictional demo data")}
             </Button>
             <p className="text-2xs leading-4 text-muted">
-              Demo initialization succeeds only when the workspace contains no business records.
+              {t("Demo initialization succeeds only when the workspace contains no business records.")}
             </p>
           </div>}
         </CardBody>
@@ -449,18 +450,18 @@ export function SettingsPage() {
 
       <div className="flex flex-col items-center gap-1 pt-2 text-center">
         <p className="text-2xs font-medium text-muted">
-          BusinessHub · One Workspace. Every Department. Smarter Decisions.
+          {t("BusinessHub · One Workspace. Every Department. Smarter Decisions.")}
         </p>
         <p className="text-2xs text-muted">
-          Built by Inception for Codegeist 2026 · Forge app running in Jira
+          {t("Built by Inception for Codegeist 2026 · Forge app running in Jira")}
         </p>
       </div>
 
       <ConfirmDialog
         open={resetOpen}
-        title="Load fictional demo data?"
-        description="Adds sample records to the shared workspace only if it is empty. Existing records are never replaced."
-        confirmLabel="Load demo data"
+        title={t("Load fictional demo data?")}
+        description={t("Adds sample records to the shared workspace only if it is empty. Existing records are never replaced.")}
+        confirmLabel={t("Load demo data")}
         onConfirm={async () => {
           if (!await dispatch({ type: 'SEED_DEMO' })) return;
           toast('Fictional records loaded');

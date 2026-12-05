@@ -4,6 +4,7 @@ import type { Candidate } from '../../types';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 export function CandidateFormModal({ candidate, onClose }: { candidate?: Candidate; onClose: () => void }) {
   const { state, dispatch, busy, toast } = useBusinessHub();
@@ -24,18 +25,18 @@ export function CandidateFormModal({ candidate, onClose }: { candidate?: Candida
   return (
     <Modal open onClose={onClose} title={candidate ? 'Edit candidate' : 'Add candidate'}>
       <form onSubmit={submit} className="space-y-3">
-        <Input label="Name" name="name" defaultValue={candidate?.name} maxLength={120} required />
-        <Input label="Email" name="email" type="email" defaultValue={candidate?.email} maxLength={254} required />
-        <Input label="Role" name="role" defaultValue={candidate?.role} maxLength={120} required />
-        <Select label="Vacancy" name="vacancy" required placeholder="Choose a vacancy"
+        <Input label={t("Name")} name="name" defaultValue={candidate?.name} maxLength={120} required />
+        <Input label={t("Email")} name="email" type="email" defaultValue={candidate?.email} maxLength={254} required />
+        <Input label={t("Role")} name="role" defaultValue={candidate?.role} maxLength={120} required />
+        <Select label={t("Vacancy")} name="vacancy" required placeholder={t("Choose a vacancy")}
           defaultValue={candidate?.vacancyId}
           options={state.vacancies.filter((vacancy) => vacancy.status === 'open' || vacancy.id === candidate?.vacancyId)
             .map((vacancy) => ({ value: vacancy.id, label: vacancy.title }))} />
-        <Input label="Score" name="score" type="number" min={0} max={100} step={1}
+        <Input label={t("Score")} name="score" type="number" min={0} max={100} step={1}
           defaultValue={candidate?.score ?? 0} required />
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" loading={busy}>Save candidate</Button>
+          <Button onClick={onClose}>{t("Cancel")}</Button>
+          <Button type="submit" variant="primary" loading={busy}>{t("Save candidate")}</Button>
         </div>
       </form>
     </Modal>

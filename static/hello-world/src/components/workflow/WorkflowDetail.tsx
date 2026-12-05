@@ -41,6 +41,7 @@ import { Input, Textarea } from '../ui/Input';
 import { ProgressBar } from '../ui/ProgressBar';
 import { SearchInput } from '../ui/SearchInput';
 import { WorkflowTimeline } from './WorkflowTimeline';
+import { t } from '../../i18n';
 
 type Decision = 'approved' | 'rejected';
 
@@ -259,11 +260,11 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
             <h2 className="text-base font-semibold text-ink">{workflow.name}</h2>
             <StatusBadge status={workflow.status} />
             <Badge tone={workflow.riskLevel === 'high' ? 'danger' : workflow.riskLevel === 'medium' ? 'warning' : 'success'}>
-              <Flag size={9} aria-hidden="true" /> {workflow.riskLevel} risk
+              <Flag size={9} aria-hidden="true" /> {workflow.riskLevel} {t("risk")}
             </Badge>
           </div>
           <p className="mt-1 text-xs text-muted">
-            {workflow.code} · Created {formatDate(workflow.createdAt)} · Owner {owner?.name ?? 'Unassigned'}
+            {workflow.code} {t("· Created")} {formatDate(workflow.createdAt)} {t("· Owner")} {owner?.name ?? t("Unassigned")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -272,7 +273,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
             icon={ExternalLink}
             onClick={() => navigate('marketing', { focus: workflow.campaignId })}
           >
-            Campaign
+            {t("Campaign")}
           </Button>
           {project ? (
             <Button
@@ -280,7 +281,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               icon={ClipboardList}
               onClick={() => navigate('operations', { focus: project.id })}
             >
-              Project
+              {t("Project")}
             </Button>
           ) : null}
         </div>
@@ -295,51 +296,51 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
       {workflow.status === 'budget-review' && request && ['admin', 'finance'].includes(role) ? (
         <Card>
           <CardHeader
-            title="Finance decision"
-            description="Approve or reject the campaign budget. This is the only step Finance owns."
+            title={t("Finance decision")}
+            description={t("Approve or reject the campaign budget. This is the only step Finance owns.")}
             icon={Wallet}
             action={<StatusBadge status={request.status} />}
           />
           <CardBody className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border border-line bg-raised/60 p-3">
-                <p className="text-2xs uppercase tracking-wide text-muted">Requested</p>
+                <p className="text-2xs uppercase tracking-wide text-muted">{t("Requested")}</p>
                 <p className="mt-1 text-sm font-semibold text-ink">{formatCurrency(request.amount)}</p>
               </div>
               <div className="rounded-md border border-line bg-raised/60 p-3">
-                <p className="text-2xs uppercase tracking-wide text-muted">Requested by</p>
+                <p className="text-2xs uppercase tracking-wide text-muted">{t("Requested by")}</p>
                 <p className="mt-1 truncate text-sm font-medium text-ink">
                   {resolvePersonName(state, request.requestedById)}
                 </p>
               </div>
               <div className="rounded-md border border-line bg-raised/60 p-3">
-                <p className="text-2xs uppercase tracking-wide text-muted">Submitted</p>
+                <p className="text-2xs uppercase tracking-wide text-muted">{t("Submitted")}</p>
                 <p className="mt-1 text-sm font-medium text-ink">{formatDate(request.submittedAt)}</p>
               </div>
             </div>
 
             <Textarea
-              label="Decision note"
+              label={t("Decision note")}
               rows={2}
               value={decisionNote}
               onChange={(event) => {
                 setDecisionNote(event.target.value);
                 setDecisionError('');
               }}
-              placeholder="Optional for approval — required when rejecting."
-              hint="The note is added to the workflow timeline and the Marketing notification."
+              placeholder={t("Optional for approval — required when rejecting.")}
+              hint={t("The note is added to the workflow timeline and the Marketing notification.")}
               error={decisionError}
             />
 
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" icon={Check} onClick={() => openDecision('approved')}>
-                Approve budget
+                {t("Approve budget")}
               </Button>
               <Button variant="danger" icon={X} onClick={() => openDecision('rejected')}>
-                Reject
+                {t("Reject")}
               </Button>
               <span className="text-2xs text-muted">
-                Approving moves the workflow to HR team assignment.
+                {t("Approving moves the workflow to HR team assignment.")}
               </span>
             </div>
           </CardBody>
@@ -349,22 +350,22 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
       {['hr-assignment', 'ops-planning'].includes(workflow.status) && ['admin', 'hr'].includes(role) ? (
         <Card>
           <CardHeader
-            title="HR team assignment"
-            description="Attach the people who will deliver the campaign. Their names flow into Marketing and Operations."
+            title={t("HR team assignment")}
+            description={t("Attach the people who will deliver the campaign. Their names flow into Marketing and Operations.")}
             icon={UserPlus}
-            action={<Badge tone="purple">{selectedTeam.length} selected</Badge>}
+            action={<Badge tone="purple">{selectedTeam.length} {t("selected")}</Badge>}
           />
           <CardBody className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <SearchInput
                 value={teamSearch}
                 onChange={setTeamSearch}
-                placeholder="Search people or roles…"
+                placeholder={t("Search people or roles…")}
                 ariaLabel="Search employees for assignment"
                 className="sm:max-w-xs"
               />
               <Button size="sm" icon={Users} onClick={selectMarketingTeam}>
-                Select Marketing team
+                {t("Select Marketing team")}
               </Button>
             </div>
 
@@ -399,13 +400,13 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                 );
               })}
               {eligibleEmployees.length === 0 ? (
-                <p className="px-3 py-6 text-center text-xs text-muted">No employees match that search.</p>
+                <p className="px-3 py-6 text-center text-xs text-muted">{t("No employees match that search.")}</p>
               ) : null}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-2xs text-muted">
-                Assignment updates the campaign team and opens the Operations planning step.
+                {t("Assignment updates the campaign team and opens the Operations planning step.")}
               </p>
               <Button
                 variant="primary"
@@ -413,7 +414,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                 disabled={busy || selectedTeam.length === 0}
                 onClick={handleAssignTeam}
               >
-                Assign {selectedTeam.length || ''} & continue
+                {t("Assign")} {selectedTeam.length || ''} {t("& continue")}
               </Button>
             </div>
           </CardBody>
@@ -423,21 +424,21 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
       {workflow.status === 'ops-planning' && ['admin', 'operations'].includes(role) ? (
         <Card>
           <CardHeader
-            title="Operations delivery plan"
-            description="Create the project and tasks that will deliver the campaign."
+            title={t("Operations delivery plan")}
+            description={t("Create the project and tasks that will deliver the campaign.")}
             icon={ClipboardList}
-            action={<Badge tone="info">Next: active campaign</Badge>}
+            action={<Badge tone="info">{t("Next: active campaign")}</Badge>}
           />
           <CardBody className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                label="Project name"
+                label={t("Project name")}
                 value={opsProjectName}
                 onChange={(event) => setOpsProjectName(event.target.value)}
                 error={opsError && opsProjectName.trim().length < 3 ? opsError : undefined}
               />
               <Input
-                label="Due date"
+                label={t("Due date")}
                 type="date"
                 value={opsDueDate}
                 onChange={(event) => setOpsDueDate(event.target.value)}
@@ -445,7 +446,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
             </div>
 
             <div>
-              <p className="bh-label">Operational tasks</p>
+              <p className="bh-label">{t("Operational tasks")}</p>
               <div className="space-y-2">
                 {opsTasks.map((title, index) => (
                   <div key={index} className="flex items-center gap-2">
@@ -461,7 +462,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                           ),
                         )
                       }
-                      placeholder="Describe a deliverable…"
+                      placeholder={t("Describe a deliverable…")}
                       containerClassName="flex-1"
                       aria-label={`Task ${index + 1}`}
                     />
@@ -482,7 +483,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                 className="mt-2"
                 onClick={() => setOpsTasks((previous) => [...previous, ''])}
               >
-                Add task
+                {t("Add task")}
               </Button>
             </div>
 
@@ -494,11 +495,10 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
               <p className="text-2xs text-muted">
-                {teamNames.length} assignee(s) will be distributed across {opsTasks.length} task(s).
-                 Connect the delivery project from Operations to create Jira issues.
+                {teamNames.length} {t("assignee(s) will be distributed across")} {opsTasks.length} {t("task(s). Connect the delivery project from Operations to create Jira issues.")}
               </p>
               <Button variant="primary" icon={Send} onClick={handleCreatePlan} loading={busy}>
-                Create project & tasks
+                {t("Create project & tasks")}
               </Button>
             </div>
           </CardBody>
@@ -508,8 +508,8 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
       {workflow.status === 'in-flight' && project ? (
         <Card>
           <CardHeader
-            title="Delivery in flight"
-            description="Operational progress is the source of truth for this workflow."
+            title={t("Delivery in flight")}
+            description={t("Operational progress is the source of truth for this workflow.")}
             icon={ListTodo}
             action={<StatusBadge status={project.status} />}
           />
@@ -518,7 +518,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               <div>
                 <p className="text-sm font-semibold text-ink">{project.name}</p>
                 <p className="text-2xs text-muted">
-                  {project.id} · {project.key} · Due {formatDate(project.dueDate)}
+                  {project.id} · {project.key} {t("· Due")} {formatDate(project.dueDate)}
                 </p>
               </div>
               <Button
@@ -526,11 +526,11 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                 icon={ArrowRight}
                 onClick={() => navigate('operations', { focus: project.id })}
               >
-                Open board
+                {t("Open board")}
               </Button>
             </div>
 
-            <ProgressBar value={project.progress} showLabel label="Task completion" tone="brand" size="md" />
+            <ProgressBar value={project.progress} showLabel label={t("Task completion")} tone="brand" size="md" />
 
             <ul className="divide-y divide-line rounded-md border border-line">
               {projectTasks.slice(0, 5).map((task) => (
@@ -544,7 +544,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               ))}
               {projectTasks.length === 0 ? (
                 <li className="px-3 py-4 text-center text-xs text-muted">
-                  No tasks are linked to this workflow yet.
+                  {t("No tasks are linked to this workflow yet.")}
                 </li>
               ) : null}
             </ul>
@@ -559,10 +559,9 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               <CheckCircle2 size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-ink">Workflow complete</p>
+              <p className="text-sm font-semibold text-ink">{t("Workflow complete")}</p>
               <p className="mt-0.5 text-xs leading-5 text-muted">
-                All {workflow.taskIds.length} operational tasks are done. The campaign is marked
-                complete and Finance has a full audit trail.
+                {t("All")} {workflow.taskIds.length} {t("operational tasks are done. The campaign is marked complete and Finance has a full audit trail.")}
               </p>
             </div>
             <Button
@@ -570,7 +569,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               icon={ExternalLink}
               onClick={() => navigate('marketing', { focus: workflow.campaignId })}
             >
-              View campaign
+              {t("View campaign")}
             </Button>
           </CardBody>
         </Card>
@@ -583,14 +582,14 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               <AlertTriangle size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-ink">Workflow stopped at Finance review</p>
+              <p className="text-sm font-semibold text-ink">{t("Workflow stopped at Finance review")}</p>
               <p className="mt-0.5 text-xs leading-5 text-muted">
                 {workflow.events[workflow.events.length - 1]?.note ??
                   'The budget request was rejected.'}
               </p>
             </div>
             <Button size="sm" icon={Plus} onClick={() => navigate('marketing')}>
-              Start replacement
+              {t("Start replacement")}
             </Button>
           </CardBody>
         </Card>
@@ -599,7 +598,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
       {/* Timeline + linked records */}
       <div className="grid gap-4 xl:grid-cols-5">
         <Card className="xl:col-span-3">
-          <CardHeader title="Workflow timeline" icon={History} description="Every hand-off is recorded." />
+          <CardHeader title={t("Workflow timeline")} icon={History} description={t("Every hand-off is recorded.")} />
           <div className="max-h-[420px] overflow-y-auto p-5">
             <ol className="relative space-y-4 border-l border-line pl-4">
               {[...workflow.events].reverse().map((event) => (
@@ -629,32 +628,32 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
 
         <div className="space-y-4 xl:col-span-2">
           <Card>
-            <CardHeader title="Linked records" icon={Link2} />
+            <CardHeader title={t("Linked records")} icon={Link2} />
             <CardBody className="space-y-3">
               <LinkedRow
-                label="Campaign"
+                label={t("Campaign")}
                 value={campaign?.name ?? 'Not linked'}
                 meta={campaign ? `${formatCurrency(campaign.budget, { compact: true })} budget` : undefined}
                 onClick={campaign ? () => navigate('marketing', { focus: campaign.id }) : undefined}
               />
               <LinkedRow
-                label="Budget request"
+                label={t("Budget request")}
                 value={request?.id ?? 'Not created'}
                 meta={request ? `${formatCurrency(request.amount)} · ${request.status}` : undefined}
                 onClick={request ? () => navigate('finance') : undefined}
               />
               <LinkedRow
-                label="Project"
+                label={t("Project")}
                 value={project?.name ?? 'Not created yet'}
                 meta={project ? `${project.id} · ${project.progress}% complete` : undefined}
                 onClick={project ? () => navigate('operations', { focus: project.id }) : undefined}
               />
               <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
-                <p className="text-2xs font-medium uppercase tracking-wide text-muted">Team</p>
-                <AvatarStack names={teamNames} max={4} emptyLabel="Unassigned" />
+                <p className="text-2xs font-medium uppercase tracking-wide text-muted">{t("Team")}</p>
+                <AvatarStack names={teamNames} max={4} emptyLabel={t("Unassigned")} />
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
-                <p className="text-2xs font-medium uppercase tracking-wide text-muted">Progress</p>
+                <p className="text-2xs font-medium uppercase tracking-wide text-muted">{t("Progress")}</p>
                 <p className="text-xs font-medium text-ink">{workflowProgress(workflow)}%</p>
               </div>
             </CardBody>
@@ -671,9 +670,9 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">
-                <Sparkles size={12} aria-hidden="true" /> Contextual insight
+                <Sparkles size={12} aria-hidden="true" /> {t("Contextual insight")}
               </span>
-              <span className="rounded bg-surface/70 px-1.5 py-0.5 text-2xs text-muted">Rule-based</span>
+              <span className="rounded bg-surface/70 px-1.5 py-0.5 text-2xs text-muted">{t("Rule-based")}</span>
             </div>
             <p className="mt-1.5 text-xs font-semibold text-ink">{workflowInsight.title}</p>
             <p className="mt-1 text-xs leading-5 text-muted">{workflowInsight.body}</p>
