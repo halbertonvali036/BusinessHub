@@ -1,8 +1,20 @@
-import { I18nProvider } from './i18n/I18nProvider';
+import { I18nProvider, useI18n } from './i18n/I18nProvider';
 import { BusinessHubProvider } from './context/BusinessHubContext';
 import { ErrorBoundary } from './components/layout/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { ToastViewport } from './components/ui/Toast';
+
+function LocalizedWorkspace() {
+  // Subscribe here so descendants using the lightweight translation function
+  // receive fresh renders without discarding route, form or workspace state.
+  useI18n();
+  return (
+    <BusinessHubProvider>
+      <AppShell />
+      <ToastViewport />
+    </BusinessHubProvider>
+  );
+}
 
 /**
  * BusinessHub application root.
@@ -17,10 +29,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <I18nProvider>
-        <BusinessHubProvider>
-          <AppShell />
-          <ToastViewport />
-        </BusinessHubProvider>
+        <LocalizedWorkspace />
       </I18nProvider>
     </ErrorBoundary>
   );

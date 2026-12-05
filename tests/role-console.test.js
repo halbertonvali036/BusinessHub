@@ -7,6 +7,7 @@ import { transformSync } from 'esbuild';
 import Renderer, { act } from 'react-test-renderer';
 import { storage } from './support/sqlite.js';
 import { createRoleConsole } from '../src/backend/roles.js';
+import * as consoleI18n from '../src/console/i18n.js';
 import { roles } from '../src/backend/access.js';
 
 const require = createRequire(join(process.cwd(), 'package.json'));
@@ -33,7 +34,12 @@ async function mount() {
   const bridge = {
     invoke: async (key, payload) => {
       calls.push({ key, payload });
-      try { return { ok: true, data: await service[key.slice(6)]('console-admin', payload) }; }
+      try {
+        const data = key === 'workspace.mutate'
+          ? await store.service.mutate('console-admin', payload)
+          : await service[key.slice(6)]('console-admin', payload);
+        return { ok: true, data };
+      }
       catch (error) { return { ok: false, message: error.message }; }
     },
     rovo: { isEnabled: async () => true, open: async () => calls.push({ key: 'rovo.open' }) },
@@ -45,7 +51,8 @@ async function mount() {
   // Only our local source is evaluated, with fixed mocked imports.
   new Function('require', compiled)((name) =>
     name === '@forge/react' ? kit : name === '@forge/bridge' ? bridge
-      : name === '../intelligence/index.jsx' ? { default: () => null, __esModule: true } : require(name));
+      : name === './i18n.js' ? consoleI18n
+        : name === '../intelligence/index.jsx' ? { default: () => null, __esModule: true } : require(name));
   await act(async () => { tree = Renderer.create(node); });
   const button = (text) => tree.root.findAllByType('Button')
     .find((item) => item.props.children === text);
@@ -83,6 +90,26 @@ test('UI Kit preview for all eight roles disables writes and launches, then rest
     }
     assert.equal(fixture.calls.some(({ key }) => key === 'roles.save' || key === 'rovo.open'), false);
     assert.equal((await fixture.service.load('console-admin')).revision, revision);
+  } finally {
+    await act(async () => fixture.tree.unmount());
+    fixture.db.close();
+  }
+});
+
+test('UI Kit switches account language without losing the active tab or granting access', async () => {
+  const fixture = await mount();
+  try {
+    await fixture.click('Permissions');
+    await fixture.select('console-language', 'tr');
+    assert.ok(fixture.button('Üyeler'));
+    assert.equal(fixture.button('İzinler').props.appearance, 'primary');
+    const session = await fixture.service.load('console-admin');
+    assert.equal(session.workspace.settings.language, 'tr');
+    assert.equal(session.role, 'admin');
+    assert.deepEqual(fixture.calls.find(({ key }) => key === 'workspace.mutate').payload.command,
+      { type: 'UPDATE_SETTINGS', patch: { language: 'tr' } });
+    await fixture.select('console-language', 'en');
+    assert.equal(fixture.button('Permissions').props.appearance, 'primary');
   } finally {
     await act(async () => fixture.tree.unmount());
     fixture.db.close();

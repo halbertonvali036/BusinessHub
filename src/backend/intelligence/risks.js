@@ -1,4 +1,5 @@
 import { age, date, DAY } from './context.js';
+import { translateMessage } from '../../../static/hello-world/src/i18n/messages.tr.js';
 
 const impacts = {
   budget: 'Could limit funds available for other commitments.',
@@ -18,6 +19,9 @@ const impacts = {
  */
 export function detect(context, evidence) {
   const { workspace: w, role, now } = context;
+  const t = (source, params) => translateMessage(context.locale, source, params);
+  const amount = (value) => context.locale === 'tr'
+    ? value.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : value;
   const today = date(now);
   const risks = [];
   function add(kind, item, department, score, factors, mitigation, success, refs) {
@@ -35,7 +39,7 @@ export function detect(context, evidence) {
     for (const d of w.departments) {
       if (d.spent <= 0 || (d.budget > 0 && d.spent / d.budget < 0.9)) continue;
       add('budget', d, 'finance', d.spent > d.budget ? 90 : 60,
-        [`Recorded spend ${d.spent} USD; envelope ${d.budget} USD.`],
+        [t('Recorded spend {spent} USD; envelope {budget} USD.', { spent: amount(d.spent), budget: amount(d.budget) })],
         'Review commitments before approving further discretionary spending.',
         'Recorded spend and commitments fit an explicitly approved envelope.',
         [evidence.add('department', d, ['name', 'budget', 'spent'])]);
@@ -46,7 +50,10 @@ export function detect(context, evidence) {
     const days = Math.floor((Date.parse(task.dueDate) - Date.parse(today)) / DAY);
     if (!Number.isFinite(days) || days > 7) continue;
     add('deadline', task, 'operations', days < 0 ? 80 : 40,
-      [`${days < 0 ? `${-days} day(s) overdue` : `Due in ${days} day(s)`}; current status ${task.status}.`],
+      [t('{deadline}; current status {status}.', {
+        deadline: t(days < 0 ? '{days} day(s) overdue' : 'Due in {days} day(s)', { days: Math.abs(days) }),
+        status: t(task.status),
+      })],
       'Review the task with its owner and agree a feasible delivery plan.',
       'Task completed, or a reviewed deadline and owner recorded.',
       [evidence.add('task', task, ['key', 'title', 'status', 'dueDate', 'projectId', 'assigneeId'])]);
@@ -61,7 +68,7 @@ export function detect(context, evidence) {
     const assigned = assignments.get(employee.id) ?? [];
     if (assigned.length < 5) continue;
     add('workload', employee, 'hr', Math.min(85, 50 + 5 * (assigned.length - 5)),
-      [`${assigned.length} visible open tasks. Five tasks is a review threshold, not measured capacity.`,
+      [t('{count} visible open tasks. Five tasks is a review threshold, not measured capacity.', { count: assigned.length }),
         ...(assigned.length > 10 ? ['Supporting task evidence is limited to the first 10 visible records.'] : [])],
       'Review work estimates and availability with Operations before reassigning work.',
       'An owner and feasible work estimate are agreed for each task.',
@@ -72,14 +79,14 @@ export function detect(context, evidence) {
     const days = age(request.submittedAt, now);
     if (request.status !== 'pending' || days === null || days < 7) continue;
     add('approval', request, 'finance', days >= 14 ? 75 : 55,
-      [`Pending for ${days} day(s) since submission; not a measured SLA breach.`],
+      [t('Pending for {days} day(s) since submission; not a measured SLA breach.', { days })],
       'Ask an authorized Finance reviewer to assess the pending request.',
       'A human decision and rationale are recorded; requester cannot self-approve.',
       [evidence.add('budgetRequest', request, ['title', 'status', 'submittedAt', 'campaignId'])]);
   }
   for (const deal of w.deals) {
     if (['won', 'lost'].includes(deal.stage) || deal.closeDate >= today) continue;
-    add('sales', deal, 'sales', 60, [`Open deal passed its recorded close date ${deal.closeDate}.`],
+    add('sales', deal, 'sales', 60, [t('Open deal passed its recorded close date {date}.', { date: deal.closeDate })],
       'Confirm the next customer milestone and review the close date.',
       'A reviewed close date and next customer action are agreed.',
       [evidence.add('deal', deal, ['name', 'stage', 'value', 'closeDate'])]);
@@ -87,7 +94,7 @@ export function detect(context, evidence) {
   for (const project of w.projects) {
     if (project.status === 'completed' || (project.status !== 'blocked' && project.dueDate >= today)) continue;
     add('project', project, 'operations', project.status === 'blocked' ? 85 : 70,
-      [`Project status ${project.status}; recorded deadline ${project.dueDate}.`],
+      [t('Project status {status}; recorded deadline {date}.', { status: t(project.status), date: project.dueDate })],
       'Review blockers with the project owner before committing dependent work.',
       'Blocking dependency resolved and remaining delivery plan reviewed.',
       [evidence.add('project', project, ['key', 'status', 'dueDate', 'workflowId'])]);
@@ -98,7 +105,7 @@ export function detect(context, evidence) {
     if (days === null || days < 7) continue;
     const owner = { 'budget-review': 'finance', 'hr-assignment': 'hr', 'campaign-created': 'marketing' }[workflow.currentStage] ?? 'operations';
     add('workflow', workflow, owner, days >= 14 ? 75 : 50,
-      [`No recorded update for ${days} day(s); current stage ${workflow.currentStage}.`,
+      [t('No recorded update for {days} day(s); current stage {stage}.', { days, stage: t(workflow.currentStage) }),
         'Elapsed time since update is not necessarily time since stage entry.'],
       'Review the current hand-off with the owning department.',
       'The next hand-off and accountable owner are agreed.',
@@ -107,7 +114,7 @@ export function detect(context, evidence) {
   for (const campaign of w.campaigns) {
     if (campaign.startDate < today && ['pending-approval', 'approved'].includes(campaign.status)) {
       add('campaign-start', campaign, 'marketing', 70,
-        [`Planned start ${campaign.startDate} has passed; recorded status is ${campaign.status}.`],
+        [t('Planned start {date} has passed; recorded status is {status}.', { date: campaign.startDate, status: t(campaign.status) })],
         'Check the recorded workflow gate before rescheduling the launch.',
         'Launch plan reflects reviewed approval, staffing and delivery dependencies.',
         [evidence.add('campaign', campaign, ['code', 'name', 'startDate', 'status', 'workflowId'])]);
@@ -115,7 +122,7 @@ export function detect(context, evidence) {
     if (['admin', 'marketing', 'finance'].includes(role) &&
         ['active', 'paused'].includes(campaign.status) && campaign.spend > campaign.budget) {
       add('campaign', campaign, 'marketing', 80,
-        [`Spend ${campaign.spend} USD exceeds campaign budget ${campaign.budget} USD.`],
+        [t('Spend {spend} USD exceeds campaign budget {budget} USD.', { spend: amount(campaign.spend), budget: amount(campaign.budget) })],
         'Review campaign attribution and remaining commitments before further investment.',
         'Campaign commitments fit the approved budget or are explicitly reapproved.',
         [evidence.add('campaign', campaign, ['name', 'budget', 'spend', 'revenue', 'status'])]);

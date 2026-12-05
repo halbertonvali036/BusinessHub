@@ -9,6 +9,7 @@ import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
 import { storage } from './support/sqlite.js';
 import { createIntelligenceService } from '../src/backend/intelligence/service.js';
+import * as consoleI18n from '../src/console/i18n.js';
 import { createAgentService } from '../src/backend/agent/service.js';
 
 const require = createRequire(join(process.cwd(), 'package.json'));
@@ -42,7 +43,8 @@ async function mount(role = 'admin') {
   const compiled = transformSync(readFileSync('src/intelligence/index.jsx', 'utf8'), { loader: 'jsx', format: 'cjs' }).code;
   const module = { exports: {} };
   new Function('require', 'module', 'exports', compiled)((name) =>
-    name === '@forge/react' ? kit : name === '@forge/bridge' ? bridge : require(name), module, module.exports);
+    name === '@forge/react' ? kit : name === '@forge/bridge' ? bridge
+      : name === '../console/i18n.js' ? consoleI18n : require(name), module, module.exports);
   let tree;
   await act(async () => { tree = Renderer.create(React.createElement(module.exports.default)); });
   async function click(text) {

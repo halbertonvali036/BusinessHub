@@ -28,7 +28,7 @@ import { openPipeline, pipelineStages, salesMetrics, salesSeries } from '../stor
 import { cn, isoOffsetDays } from '../utils/cn';
 import { formatCurrency, formatDate } from '../utils/format';
 import { Avatar } from '../components/ui/Avatar';
-import { Badge, StatusBadge } from '../components/ui/Badge';
+import { Badge, StatusBadge, statusDefinition } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -40,7 +40,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
-import { t } from '../i18n';
+import { intlLocale, t, tCount } from '../i18n';
 
 type SalesPageProps = {
   navigate: Navigate;
@@ -66,7 +66,8 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
 
   const metrics = useMemo(() => salesMetrics(state), [state]);
   const stages = useMemo(() => pipelineStages(state), [state]);
-  const trend = useMemo(() => salesSeries(state), [state]);
+  const locale = intlLocale();
+  const trend = useMemo(() => salesSeries(state, locale), [state, locale]);
   const selectedLead = state.leads.find((lead) => lead.id === selectedLeadId) ?? null;
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -78,8 +79,8 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
       stage === 'won' ? 'Lead won' : 'Lead updated',
       stage === 'won' ? 'success' : 'info',
       stage === 'won'
-        ? `${lead.company} was converted into a customer record.`
-        : `${lead.company} moved to ${stage}.`,
+        ? t('{company} was converted into a customer record.', { company: lead.company })
+        : t('{company} moved to {stage}.', { company: lead.company, stage: statusDefinition(stage).label }),
     );
   };
 
@@ -144,7 +145,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
       render: (deal) => (
         <select
           value={deal.stage}
-          aria-label={`Move deal ${deal.name}`}
+          aria-label={t('Move deal {name}', { name: deal.name })}
           onChange={(event) =>
             dispatch({
               type: 'MOVE_DEAL',
@@ -157,7 +158,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
         >
           {LEAD_STAGES.map((stage) => (
             <option key={stage} value={stage}>
-              {stage.charAt(0).toUpperCase() + stage.slice(1)}
+              {t(stage.charAt(0).toUpperCase() + stage.slice(1))}
             </option>
           ))}
         </select>
@@ -233,7 +234,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
       render: (customer) => (
         <select
           value={customer.health}
-          aria-label={`Update health for ${customer.name}`}
+          aria-label={t('Update health for {name}', { name: customer.name })}
           onChange={async (event) => {
             const health = event.currentTarget.value as CustomerHealth;
             if (!await dispatch({
@@ -242,7 +243,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
               patch: { health },
               actor,
             })) return;
-            toast('Customer health updated', 'info', `${customer.name} is now ${health}.`);
+            toast('Customer health updated', 'info', t('{name} is now {health}.', { name: customer.name, health: statusDefinition(health).label }));
           }}
           className="bh-input h-8 w-28 cursor-pointer px-2 text-xs"
         >
@@ -289,28 +290,28 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
           value={formatCurrency(openPipeline(state), { compact: true })}
           icon={Wallet}
           tone="brand"
-          hint={`${state.leads.filter((lead) => lead.stage !== 'won' && lead.stage !== 'lost').length} open leads`}
+          hint={tCount(state.leads.filter((lead) => lead.stage !== 'won' && lead.stage !== 'lost').length, '{count} open lead', '{count} open leads')}
         />
         <StatCard
           label={t("Weighted forecast")}
           value={formatCurrency(metrics.weightedPipeline, { compact: true })}
           icon={TrendingUp}
           tone="success"
-          hint={`${metrics.openDeals} open deals`}
+          hint={tCount(metrics.openDeals, '{count} open deal', '{count} open deals')}
         />
         <StatCard
           label={t("Won this period")}
           value={formatCurrency(metrics.wonValue, { compact: true })}
           icon={Target}
           tone="purple"
-          hint={`${state.deals.filter((deal) => deal.stage === 'won').length} closed deals`}
+          hint={tCount(state.deals.filter((deal) => deal.stage === 'won').length, '{count} closed deal', '{count} closed deals')}
         />
         <StatCard
           label={t("Customer ARR")}
           value={formatCurrency(metrics.arr, { compact: true })}
           icon={Handshake}
           tone={metrics.atRisk > 0 ? 'warning' : 'info'}
-          hint={`${metrics.atRisk} account(s) at risk`}
+          hint={tCount(metrics.atRisk, '{count} account at risk', '{count} accounts at risk')}
         />
       </div>
 
@@ -347,7 +348,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
               <Tooltip
                 formatter={(value, name) => [
                   formatCurrency(Number(value)),
-                  name === 'pipeline' ? 'Pipeline' : 'Won',
+                  name === 'pipeline' ? t('Pipeline') : t('Won'),
                 ]}
                 contentStyle={{
                   background: chart.tooltipBg,
@@ -362,7 +363,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                 stroke={chart.palette.indigo}
                 strokeWidth={2}
                 fill="url(#pipelineFill)"
-                name="Pipeline"
+                name={t("Pipeline")}
                 dot={false}
               />
               <Area
@@ -371,7 +372,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                 stroke={chart.palette.brand}
                 strokeWidth={2}
                 fill="none"
-                name="Won"
+                name={t("Won")}
                 dot={false}
               />
             </AreaChart>
@@ -394,8 +395,9 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
       />
 
       {tab !== 'pipeline' && (
-        <SearchInput value={query} onChange={setQuery} placeholder={`Search ${tab}…`}
-          ariaLabel={`Search ${tab}`} className="sm:max-w-sm" />
+        <SearchInput value={query} onChange={setQuery}
+          placeholder={tab === 'deals' ? t('Search deals…') : t('Search customers…')}
+          ariaLabel={tab === 'deals' ? t('Search deals') : t('Search customers')} className="sm:max-w-sm" />
       )}
 
       {tab === 'pipeline' ? (

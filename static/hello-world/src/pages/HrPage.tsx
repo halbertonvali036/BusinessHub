@@ -172,7 +172,7 @@ export function HrPage() {
       render: (employee) => (
         <div className="flex items-center justify-end gap-0.5">
           <IconButton
-            label={`Edit ${employee.name}`}
+            label={t('Edit {name}', { name: employee.name })}
             icon={Pencil}
             size="xs"
             onClick={(event) => {
@@ -182,7 +182,7 @@ export function HrPage() {
             }}
           />
           <IconButton
-            label={`Remove ${employee.name}`}
+            label={t('Remove {name}', { name: employee.name })}
             icon={Trash2}
             size="xs"
             onClick={(event) => {
@@ -201,7 +201,7 @@ export function HrPage() {
     toast(
       'Employee removed',
       'warning',
-      `${deleteTarget.name} was removed and unassigned from campaigns, workflows and tasks.`,
+      t('{name} was removed and unassigned from campaigns, workflows and tasks.', { name: deleteTarget.name }),
     );
     setDeleteTarget(null);
     setProfileId(null);
@@ -230,7 +230,7 @@ export function HrPage() {
         startDate: employee.startDate,
       })),
     );
-    toast('Directory exported', 'success', `${filteredEmployees.length} records downloaded as CSV.`);
+    toast('Directory exported', 'success', tCount(filteredEmployees.length, '{count} record downloaded as CSV.', '{count} records downloaded as CSV.'));
   };
 
   return (
@@ -267,14 +267,14 @@ export function HrPage() {
           value={String(state.employees.length)}
           icon={Users}
           tone="info"
-          hint={`${onboarding.length} onboarding`}
+          hint={tCount(onboarding.length, '{count} onboarding', '{count} onboarding')}
         />
         <StatCard
           label={t("Open vacancies")}
           value={String(openVacancies.length)}
           icon={UserPlus}
           tone="purple"
-          hint={`${state.candidates.length} candidates in funnel`}
+          hint={tCount(state.candidates.length, '{count} candidate in funnel', '{count} candidates in funnel')}
         />
         <StatCard
           label={t("Pending leave")}
@@ -331,7 +331,7 @@ export function HrPage() {
                 >
                   {DEPARTMENT_FILTERS.map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.label}
+                      {t(option.label)}
                     </option>
                   ))}
                 </select>
@@ -458,11 +458,11 @@ export function HrPage() {
                 {
                   key: 'actions', header: '', align: 'right',
                   render: (row) => <div className="flex justify-end gap-1">
-                    <IconButton size="xs" label={`Edit ${row.title}`} icon={Pencil} onClick={() => {
+                    <IconButton size="xs" label={t('Edit {title}', { title: row.title })} icon={Pencil} onClick={() => {
                       setVacancy(row);
                       setVacancyOpen(true);
                     }} />
-                    <IconButton size="xs" label={`Delete ${row.title}`} icon={Trash2}
+                    <IconButton size="xs" label={t('Delete {title}', { title: row.title })} icon={Trash2}
                       onClick={() => setRecruitmentRemoval({ type: 'DELETE_VACANCY', vacancyId: row.id })} />
                   </div>,
                 },
@@ -512,14 +512,14 @@ export function HrPage() {
                               <span className="shrink-0 text-2xs font-semibold text-brand">
                                 {candidate.score}
                               </span>
-                              <IconButton size="xs" label={`Edit ${candidate.name}`} icon={Pencil}
+                              <IconButton size="xs" label={t('Edit {name}', { name: candidate.name })} icon={Pencil}
                                 onClick={() => setCandidate(candidate)} />
-                              <IconButton size="xs" label={`Delete ${candidate.name}`} icon={Trash2}
+                              <IconButton size="xs" label={t('Delete {name}', { name: candidate.name })} icon={Trash2}
                                 onClick={() => setRecruitmentRemoval({ type: 'DELETE_CANDIDATE', candidateId: candidate.id })} />
                             </div>
                             <select
                               value={candidate.stage}
-                              aria-label={`Move ${candidate.name} to another stage`}
+                              aria-label={t('Move {name} to another stage', { name: candidate.name })}
                               onChange={async (event) => {
                                 const stage = event.currentTarget.value as CandidateStage;
                                 if (!await dispatch({
@@ -531,14 +531,17 @@ export function HrPage() {
                                 toast(
                                   'Candidate moved',
                                   'info',
-                                  `${candidate.name} moved to ${stage}.`,
+                                  t('{name} moved to {stage}.', {
+                                    name: candidate.name,
+                                    stage: t(stage.charAt(0).toUpperCase() + stage.slice(1)),
+                                  }),
                                 );
                               }}
                               className="bh-input mt-2 h-7 cursor-pointer px-1.5 text-2xs"
                             >
                               {CANDIDATE_STAGES.map((option) => (
                                 <option key={option} value={option}>
-                                  {option.charAt(0).toUpperCase() + option.slice(1)}
+                                  {t(option.charAt(0).toUpperCase() + option.slice(1))}
                                 </option>
                               ))}
                             </select>
@@ -587,10 +590,10 @@ export function HrPage() {
                     );
                     return (
                       <div className="flex items-center gap-2.5">
-                        <Avatar name={employee?.name ?? 'Unknown'} size="sm" />
+                        <Avatar name={employee?.name ?? t('Unknown')} size="sm" />
                         <div className="min-w-0">
                           <p className="truncate text-xs font-medium text-ink">
-                            {employee?.name ?? 'Unknown employee'}
+                            {employee?.name ?? t('Unknown employee')}
                           </p>
                           <p className="truncate text-2xs text-muted">{employee?.role}</p>
                         </div>
@@ -659,7 +662,7 @@ export function HrPage() {
                       </div>
                     ) : (
                       <span className="text-2xs text-muted">
-                        {request.decidedById ? 'Decided' : '—'}
+                        {request.decidedById ? t('Decided') : '—'}
                       </span>
                     ),
                 },
@@ -717,7 +720,7 @@ export function HrPage() {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title={t("Remove this employee?")}
-        description={`${deleteTarget?.name ?? 'This employee'} will be removed from the directory and unassigned from campaigns, workflows and tasks. This cannot be undone.`}
+        description={t('{name} will be removed from the directory and unassigned from campaigns, workflows and tasks. This cannot be undone.', { name: deleteTarget?.name ?? t('This employee') })}
         confirmLabel={t("Remove employee")}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

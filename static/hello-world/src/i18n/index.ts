@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { TR_MESSAGES, TR_SERVER_MESSAGES } from './messages.tr';
+import { translateMessage } from './messages.tr.js';
 
 /**
  * BusinessHub internationalisation.
@@ -46,6 +46,8 @@ function readStoredLocale(): Locale {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     return isLocale(stored) ? stored : DEFAULT_LOCALE;
   } catch {
+    // Partitioned iframes can deny storage access entirely. English remains a
+    // safe default and the in-memory choice still works for this session.
     return DEFAULT_LOCALE;
   }
 }
@@ -61,21 +63,12 @@ export function intlLocale(): string {
   return currentLocale === 'tr' ? 'tr-TR' : 'en-US';
 }
 
-function interpolate(message: string, params?: Record<string, string | number>): string {
-  if (!params) return message;
-  return message.replace(/\{(\w+)\}/g, (match, key: string) =>
-    Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match,
-  );
-}
-
 /**
  * Translate an English source string. Unknown strings are returned unchanged
  * so code identifiers and business data can safely pass through.
  */
 export function t(source: string, params?: Record<string, string | number>): string {
-  if (!source) return source;
-  const message = currentLocale === 'tr' ? TR_MESSAGES[source] ?? source : source;
-  return interpolate(message, params);
+  return source ? translateMessage(currentLocale, source, params) : source;
 }
 
 /** Translate a resolver validation message. Falls back to the generic message. */
@@ -98,9 +91,7 @@ export function tCount(
 }
 
 export function translateServerMessage(source: string): string {
-  if (!source) return source;
-  if (currentLocale !== 'tr') return source;
-  return TR_SERVER_MESSAGES[source] ?? TR_MESSAGES[source] ?? source;
+  return t(source);
 }
 
 /**
@@ -108,7 +99,7 @@ export function translateServerMessage(source: string): string {
  * Returns the locale that is now active.
  */
 export function setLocale(next: Locale): Locale {
-  if (!isLocale(next)) return currentLocale;
+  if (!isLocale(next) || next === currentLocale) return currentLocale;
   currentLocale = next;
   try {
     window.localStorage.setItem(STORAGE_KEY, next);

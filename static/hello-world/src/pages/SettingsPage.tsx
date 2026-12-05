@@ -27,6 +27,7 @@ import { Input, Select } from '../components/ui/Input';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Toggle } from '../components/ui/Toggle';
 import { t } from '../i18n';
+import { LanguageSwitcher } from '../components/i18n/LanguageSwitcher';
 
 const DEPARTMENTS: Array<{ value: DepartmentId; label: string }> = [
   { value: 'hr', label: 'People & Culture' },
@@ -76,14 +77,9 @@ const NOTIFICATION_LABELS: Array<{
     description: 'Tasks assigned to you or moved to review.',
   },
   {
-    key: 'weeklyDigest',
-    label: 'Weekly digest',
-    description: 'A Monday summary of company performance.',
-  },
-  {
-    key: 'mentions',
-    label: 'Mentions',
-    description: 'When someone references you in a workflow note.',
+    key: 'riskAlerts',
+    label: 'Proactive risk alerts',
+    description: 'In-app alerts for risks in departments you can access.',
   },
 ];
 
@@ -277,7 +273,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={async () => {
                     if (!await dispatch({ type: 'UPDATE_SETTINGS', patch: { theme: option.id } })) return;
-                    toast('Theme updated', 'info', `${option.label} mode is now active.`);
+                     toast('Theme updated', 'info', t('{mode} mode is now active.', { mode: t(option.label) }));
                   }}
                   aria-pressed={active}
                   className={cn(
@@ -298,8 +294,8 @@ export function SettingsPage() {
                     {active ? <Check size={13} aria-hidden="true" /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold text-ink">{option.label}</span>
-                    <span className="block text-2xs text-muted">{option.description}</span>
+                     <span className="block text-xs font-semibold text-ink">{t(option.label)}</span>
+                     <span className="block text-2xs text-muted">{t(option.description)}</span>
                   </span>
                 </button>
               );
@@ -308,6 +304,11 @@ export function SettingsPage() {
               {t("“System” follows the operating system preference and updates automatically.")}
             </p>
           </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title={t('Language')} description={t('Saved to your BusinessHub account.')} />
+          <CardBody><LanguageSwitcher variant="full" /></CardBody>
         </Card>
 
         {/* Notifications */}
@@ -321,7 +322,7 @@ export function SettingsPage() {
             {NOTIFICATION_LABELS.map((item) => (
               <div key={item.key} className="border-b border-line pb-3 last:border-0 last:pb-0">
                 <Toggle
-                  checked={state.settings.notifications[item.key]}
+                   checked={state.settings.notifications[item.key] ?? item.key === 'riskAlerts'}
                   onChange={(value) => updateNotification(item.key, value)}
                   label={item.label}
                   description={item.description}
@@ -398,11 +399,11 @@ export function SettingsPage() {
                   <Badge tone="neutral">{integration.category}</Badge>
                 </div>
                 <p className="mt-0.5 text-2xs leading-4 text-muted">
-                  {integration.id === 'jira'
+                   {t(integration.id === 'jira'
                     ? 'Create real issues and manually synchronize status from each connected project’s task board.'
                     : integration.id === 'rovo'
                       ? 'BusinessHub AI reads the recorded workspace through your own role. Open the AI page, or use Rovo chat when it is activated on your site.'
-                      : integration.description}
+                       : integration.description)}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -424,14 +425,14 @@ export function SettingsPage() {
         />
         <CardBody className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 text-xs text-muted">
-            <InfoRow label={t("Data source")} value={state.meta.dataSource === 'demo' ? 'Fictional demo workspace' : 'Shared BusinessHub workspace'} />
+             <InfoRow label={t("Data source")} value={t(state.meta.dataSource === 'demo' ? 'Fictional demo workspace' : 'Shared BusinessHub workspace')} />
             <InfoRow label={t("Storage")} value="Forge SQL" />
             <InfoRow label={t("Schema version")} value={`v${state.meta.version}`} />
             <InfoRow label={t("Seeded")} value={formatDateTime(state.meta.seededAt)} />
-            <InfoRow label={t("Last synchronized")} value={savedAt ? formatDateTime(savedAt) : 'Not synchronized'} />
+             <InfoRow label={t("Last synchronized")} value={savedAt ? formatDateTime(savedAt) : t('Not synchronized')} />
             <InfoRow
               label={t("Runtime")}
-              value="Forge Custom UI inside Jira"
+               value={t('Forge Custom UI inside Jira')}
             />
           </div>
           {role === 'admin' && <div className="space-y-2">

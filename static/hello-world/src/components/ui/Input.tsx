@@ -142,7 +142,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   );
 });
 
-type SelectOption = { value: string; label: string; disabled?: boolean };
+type SelectOption = { value: string; label: string; disabled?: boolean; record?: boolean };
 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label?: string;
@@ -187,7 +187,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         {placeholder ? <option value="">{t(placeholder)}</option> : null}
         {options.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>
-            {t(option.label)}
+             {option.record ? option.label : t(option.label)}
           </option>
         ))}
       </select>

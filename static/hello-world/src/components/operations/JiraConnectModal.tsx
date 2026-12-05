@@ -80,7 +80,7 @@ export function JiraConnectModal({ project, onClose }: { project: Project; onClo
   }
 
   return <Modal open title={t("Connect a Jira project")} onClose={onClose}
-    description={`Choose an existing Jira project and issue type for tasks from ${project.name}. No Jira project is created.`}
+    description={t('Choose an existing Jira project and issue type for tasks from {project}. No Jira project is created.', { project: project.name })}
     footer={<>
       <Button onClick={onClose}>{t("Close")}</Button>
       <Button variant="primary" loading={pending} disabled={!typeId || !jiraProjectId}
@@ -101,11 +101,11 @@ export function JiraConnectModal({ project, onClose }: { project: Project; onClo
       {projectNext !== null && <Button size="sm" disabled={pending}
         onClick={() => void search(activeQuery, projectNext)}>{t("Load more projects")}</Button>}
       <Select label={t("Jira issue type")} value={typeId} disabled={pending || !jiraProjectId}
-        placeholder={t("Select a standard issue type")} options={types.map(({ id, name }) => ({ value: id, label: name }))}
+        placeholder={t("Select a standard issue type")} options={types.map(({ id, name }) => ({ value: id, label: name, record: true }))}
         onChange={(event) => setType(event.currentTarget.value)} />
       {typeNext !== null && <Button size="sm" disabled={pending}
         onClick={() => void loadTypes(jiraProjectId, typeNext)}>{t("Load more issue types")}</Button>}
-      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger">{t(error)}</p>}
       {!pending && !error && !projects.length && <p className="text-xs text-muted">{t("No matching Jira projects.")}</p>}
     </div>
   </Modal>;

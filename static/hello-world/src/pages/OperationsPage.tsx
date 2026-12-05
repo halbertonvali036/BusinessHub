@@ -319,7 +319,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
         <div className="space-y-4">
           <Card>
             <CardHeader
-              title={selectedProject ? selectedProject.name : 'Select a project'}
+              title={selectedProject ? <>{selectedProject.name}</> : t('Select a project')}
               description={
                 selectedProject
                   ? `${selectedProject.id} · ${selectedProject.key} · due ${formatDate(selectedProject.dueDate)} · ${formatCurrency(selectedProject.spent, { compact: true })} of ${formatCurrency(selectedProject.budget, { compact: true })} spent`
@@ -402,7 +402,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                         patch: { status },
                         actor,
                       })) return;
-                      toast('Project updated', 'info', `Status set to ${status}.`);
+                      toast('Project updated', 'info', t('Status set to {status}.', { status: t(status) }));
                     }}
                     className="bh-input h-8 w-36 cursor-pointer px-2 text-xs"
                   >
@@ -489,7 +489,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
                                         {jiraLocked(task) ? (
                                           <span
                                             className="rounded bg-info-soft px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-info"
-                                            title={task.jiraState === 'linked' ? 'Linked to Jira' : 'Jira creation pending'}
+                                            title={t(task.jiraState === 'linked' ? 'Linked to Jira' : 'Jira creation pending')}
                                           >
                                             {task.jiraState === 'linked' ? 'Jira' : 'Jira pending'}
                                           </span>
@@ -663,7 +663,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
         onConfirm={async () => {
           if (!deleteProject) return;
           if (!await dispatch({ type: 'DELETE_PROJECT', projectId: deleteProject.id, actor })) return;
-          toast('Project deleted', 'warning', `${deleteProject.name} and its tasks were removed.`);
+          toast('Project deleted', 'warning', t('{name} and its tasks were removed.', { name: deleteProject.name }));
           if (selectedProjectId === deleteProject.id) setSelectedProjectId(null);
           setDeleteProject(null);
         }}
@@ -678,7 +678,7 @@ export function OperationsPage({ navigate, focusId }: OperationsPageProps) {
         onConfirm={async () => {
           if (!deleteTask) return;
           if (!await dispatch({ type: 'DELETE_TASK', taskId: deleteTask.id, actor })) return;
-          toast('Task deleted', 'warning', `${deleteTask.key} was removed.`);
+          toast('Task deleted', 'warning', t('{name} was removed.', { name: deleteTask.key }));
           setDeleteTask(null);
         }}
         onCancel={() => setDeleteTask(null)}
@@ -736,7 +736,7 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
 
   const ownerOptions = state.employees
     .filter((employee) => employee.departmentId === departmentId)
-    .map((employee) => ({ value: employee.id, label: employee.name }));
+    .map((employee) => ({ value: employee.id, label: employee.name, record: true }));
 
   const handleSubmit = async () => {
     const next: Record<string, string> = {};
@@ -767,7 +767,7 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
         },
         actor,
       })) return;
-      toast('Project updated', 'success', `${name.trim()} has been saved.`);
+      toast('Project updated', 'success', t('{name} has been saved.', { name: name.trim() }));
     } else {
       if (!await dispatch({
         type: 'CREATE_PROJECT',
@@ -790,7 +790,7 @@ function ProjectFormModal({ open, project, onClose }: ProjectFormModalProps) {
         },
         actor,
       })) return;
-      toast('Project created', 'success', `${name.trim()} is ready for tasks.`);
+      toast('Project created', 'success', t('{name} is ready for tasks.', { name: name.trim() }));
     }
     onClose();
   };
@@ -967,7 +967,7 @@ function TaskFormModal({ open, task, projectId, onClose }: TaskFormModalProps) {
         },
         actor,
       })) return;
-      toast('Task updated', 'success', `${task.key} has been saved.`);
+      toast('Task updated', 'success', t('{name} has been saved.', { name: task.key }));
     } else {
       if (!await dispatch({
         type: 'CREATE_TASK',
@@ -983,7 +983,7 @@ function TaskFormModal({ open, task, projectId, onClose }: TaskFormModalProps) {
         },
         actor,
       })) return;
-      toast('Task created', 'success', `${title.trim()} was added to the board.`);
+      toast('Task created', 'success', t('{name} was added to the board.', { name: title.trim() }));
     }
     onClose();
   };
@@ -997,7 +997,7 @@ function TaskFormModal({ open, task, projectId, onClose }: TaskFormModalProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title={task ? `Edit ${task.key}` : 'New task'}
+      title={task ? t('Edit {name}', { name: task.key }) : t('New task')}
       description={
         task
           ? 'Update the task. Moving every task to Done closes the linked workflow.'

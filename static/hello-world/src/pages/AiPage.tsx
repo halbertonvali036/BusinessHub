@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bot,
@@ -54,7 +54,8 @@ import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
-import { t } from '../i18n';
+import { intlLocale, t, tCount } from '../i18n';
+import { useI18n } from '../i18n/I18nProvider';
 
 /**
  * BusinessHub AI.
@@ -111,16 +112,16 @@ function buildKpis(analysis: AssistantAnalysis): Kpi[] {
     const finance = facts.finance;
     cards.push(
       { id: 'budget', label: 'Approved budget', value: money(finance.totals.budget), hint: 'All departments', icon: Wallet, tone: 'brand' },
-      { id: 'spent', label: 'Recorded spend', value: money(finance.totals.spent), hint: `${finance.totals.budget > 0 ? Math.round((finance.totals.spent / finance.totals.budget) * 100) : 0}% of budget`, icon: TrendingUp, tone: 'info' },
-      { id: 'remaining', label: 'Remaining', value: money(finance.totals.budget - finance.totals.spent), hint: `${finance.envelopes.filter((item) => item.overBudget).length} department(s) over`, icon: Gauge, tone: finance.envelopes.some((item) => item.overBudget) ? 'danger' : 'success' },
-      { id: 'approvals', label: 'Awaiting approval', value: money(finance.totals.pendingApprovalValue), hint: `${finance.approvals.pending} request(s)`, icon: ClipboardList, tone: finance.approvals.pending > 0 ? 'warning' : 'success' },
+      { id: 'spent', label: 'Recorded spend', value: money(finance.totals.spent), hint: t('{percent}% of budget', { percent: finance.totals.budget > 0 ? Math.round((finance.totals.spent / finance.totals.budget) * 100) : 0 }), icon: TrendingUp, tone: 'info' },
+      { id: 'remaining', label: 'Remaining', value: money(finance.totals.budget - finance.totals.spent), hint: t('{count} department(s) over', { count: finance.envelopes.filter((item) => item.overBudget).length }), icon: Gauge, tone: finance.envelopes.some((item) => item.overBudget) ? 'danger' : 'success' },
+      { id: 'approvals', label: 'Awaiting approval', value: money(finance.totals.pendingApprovalValue), hint: t('{count} request(s)', { count: finance.approvals.pending }), icon: ClipboardList, tone: finance.approvals.pending > 0 ? 'warning' : 'success' },
     );
   } else if (focus === 'delivery') {
     cards.push(
-      { id: 'open', label: 'Open tasks', value: String(facts.delivery.tasks.open), hint: `${facts.delivery.tasks.total} total`, icon: ClipboardList, tone: 'brand' },
-      { id: 'overdue', label: 'Overdue', value: String(facts.delivery.tasks.overdue), hint: `${facts.delivery.tasks.dueWithin7Days} due within 7 days`, icon: AlertTriangle, tone: facts.delivery.tasks.overdue > 0 ? 'danger' : 'success' },
-      { id: 'blocked', label: 'Blocked projects', value: String(facts.delivery.projects.blocked.length), hint: `${facts.delivery.projects.total} projects`, icon: Workflow, tone: facts.delivery.projects.blocked.length > 0 ? 'danger' : 'success' },
-      { id: 'jira', label: 'Jira awaiting result', value: String(facts.delivery.tasks.jiraPending), hint: `${facts.delivery.tasks.jiraLinked} linked`, icon: ExternalLink, tone: facts.delivery.tasks.jiraPending > 0 ? 'warning' : 'success' },
+      { id: 'open', label: 'Open tasks', value: String(facts.delivery.tasks.open), hint: t('{count} total', { count: facts.delivery.tasks.total }), icon: ClipboardList, tone: 'brand' },
+      { id: 'overdue', label: 'Overdue', value: String(facts.delivery.tasks.overdue), hint: t('{count} due within 7 days', { count: facts.delivery.tasks.dueWithin7Days }), icon: AlertTriangle, tone: facts.delivery.tasks.overdue > 0 ? 'danger' : 'success' },
+      { id: 'blocked', label: 'Blocked projects', value: String(facts.delivery.projects.blocked.length), hint: tCount(facts.delivery.projects.total, '{count} project', '{count} projects'), icon: Workflow, tone: facts.delivery.projects.blocked.length > 0 ? 'danger' : 'success' },
+      { id: 'jira', label: 'Jira awaiting result', value: String(facts.delivery.tasks.jiraPending), hint: t('{count} linked', { count: facts.delivery.tasks.jiraLinked }), icon: ExternalLink, tone: facts.delivery.tasks.jiraPending > 0 ? 'warning' : 'success' },
     );
   } else if (focus === 'workload' && facts.people) {
     const people = facts.people;
@@ -129,13 +130,13 @@ function buildKpis(analysis: AssistantAnalysis): Kpi[] {
       { id: 'overloaded', label: 'Overloaded', value: String(people.overloaded.length), hint: '5 or more open tasks', icon: Gauge, tone: people.overloaded.length > 0 ? 'warning' : 'success' },
       { id: 'unassigned', label: 'Unassigned tasks', value: String(people.unassignedTasks), hint: 'No named owner', icon: ClipboardList, tone: people.unassignedTasks > 0 ? 'warning' : 'success' },
       people.leave
-        ? { id: 'leave', label: 'Leave awaiting decision', value: String(people.leave.pending), hint: `${people.vacancies?.open ?? 0} open vacancies`, icon: FileText, tone: people.leave.pending > 0 ? 'info' : 'success' }
+        ? { id: 'leave', label: 'Leave awaiting decision', value: String(people.leave.pending), hint: t('{count} open vacancies', { count: people.vacancies?.open ?? 0 }), icon: FileText, tone: people.leave.pending > 0 ? 'info' : 'success' }
         : null,
     );
   } else if (focus === 'marketing' && facts.marketing) {
     const marketing = facts.marketing;
     cards.push(
-      { id: 'live', label: 'Live campaigns', value: String(marketing.liveCampaigns), hint: `${marketing.campaigns.length} measured`, icon: Sparkles, tone: 'brand' },
+      { id: 'live', label: 'Live campaigns', value: String(marketing.liveCampaigns), hint: t('{count} measured', { count: marketing.campaigns.length }), icon: Sparkles, tone: 'brand' },
       { id: 'spend', label: 'Recorded spend', value: money(marketing.spend), hint: 'Measured campaigns', icon: Wallet, tone: 'info' },
       { id: 'revenue', label: 'Attributed revenue', value: money(marketing.revenue), hint: 'Recorded attribution', icon: TrendingUp, tone: 'success' },
       { id: 'exhausted', label: 'At 90%+ budget', value: String(marketing.campaigns.filter((item) => item.budgetUsedPct >= 90).length), hint: 'Check before more spend', icon: Gauge, tone: marketing.campaigns.some((item) => item.budgetUsedPct >= 90) ? 'warning' : 'success' },
@@ -143,15 +144,15 @@ function buildKpis(analysis: AssistantAnalysis): Kpi[] {
   } else if (focus === 'sales' && facts.sales) {
     const sales = facts.sales;
     cards.push(
-      { id: 'pipeline', label: 'Open pipeline', value: money(sales.pipeline), hint: `${sales.openDeals} open deals`, icon: TrendingUp, tone: 'brand' },
+      { id: 'pipeline', label: 'Open pipeline', value: money(sales.pipeline), hint: tCount(sales.openDeals, '{count} open deal', '{count} open deals'), icon: TrendingUp, tone: 'brand' },
       { id: 'weighted', label: 'Weighted forecast', value: money(sales.weightedPipeline), hint: 'Probability applied', icon: Gauge, tone: 'info' },
       { id: 'overdue', label: 'Past close date', value: String(sales.overdueDeals), hint: 'Open deals to review', icon: AlertTriangle, tone: sales.overdueDeals > 0 ? 'warning' : 'success' },
-      { id: 'at-risk', label: 'Customers at risk', value: String(sales.customers.byHealth['at-risk'] ?? 0), hint: `${sales.customers.total} accounts`, icon: Users, tone: (sales.customers.byHealth['at-risk'] ?? 0) > 0 ? 'warning' : 'success' },
+      { id: 'at-risk', label: 'Customers at risk', value: String(sales.customers.byHealth['at-risk'] ?? 0), hint: t('{count} accounts', { count: sales.customers.total }), icon: Users, tone: (sales.customers.byHealth['at-risk'] ?? 0) > 0 ? 'warning' : 'success' },
     );
   } else if (focus === 'workflows' && facts.workflows) {
     const workflows = facts.workflows;
     cards.push(
-      { id: 'active', label: 'Active workflows', value: String(workflows.active), hint: `${workflows.total} recorded`, icon: Workflow, tone: 'brand' },
+      { id: 'active', label: 'Active workflows', value: String(workflows.active), hint: t('{count} recorded', { count: workflows.total }), icon: Workflow, tone: 'brand' },
       { id: 'stalled', label: 'Stalled 14+ days', value: String(workflows.stalled), hint: 'No recorded stage change', icon: AlertTriangle, tone: workflows.stalled > 0 ? 'warning' : 'success' },
       { id: 'hr', label: 'Awaiting staffing', value: String(workflows.byStatus['hr-assignment'] ?? 0), hint: 'HR assignment stage', icon: Users, tone: (workflows.byStatus['hr-assignment'] ?? 0) > 0 ? 'info' : 'success' },
       { id: 'mismatch', label: 'Record mismatches', value: String(workflows.inconsistencies.length), hint: 'Campaign, workflow, project', icon: Database, tone: workflows.inconsistencies.length > 0 ? 'warning' : 'success' },
@@ -162,10 +163,10 @@ function buildKpis(analysis: AssistantAnalysis): Kpi[] {
   // back to organisation-level counts that every member can read.
   if (cards.filter(Boolean).length === 0) {
     cards.push(
-      { id: 'people', label: 'People', value: String(facts.organisation.employees), hint: `${facts.organisation.departments.length} departments`, icon: Users, tone: 'brand' },
-      { id: 'tasks', label: 'Open tasks', value: String(facts.delivery.tasks.open), hint: `${facts.organisation.records.projects} projects`, icon: ClipboardList, tone: 'info' },
-      { id: 'overdue', label: 'Overdue', value: String(facts.delivery.tasks.overdue), hint: `${facts.delivery.tasks.unassigned} unassigned`, icon: AlertTriangle, tone: facts.delivery.tasks.overdue > 0 ? 'warning' : 'success' },
-      { id: 'risks', label: 'Open risks', value: String(risks.length), hint: `${recommendations.length} recommendation(s)`, icon: ShieldCheck, tone: risks.some((risk) => risk.severity === 'critical') ? 'danger' : 'success' },
+      { id: 'people', label: 'People', value: String(facts.organisation.employees), hint: t('{count} departments', { count: facts.organisation.departments.length }), icon: Users, tone: 'brand' },
+      { id: 'tasks', label: 'Open tasks', value: String(facts.delivery.tasks.open), hint: tCount(facts.organisation.records.projects, '{count} project', '{count} projects'), icon: ClipboardList, tone: 'info' },
+      { id: 'overdue', label: 'Overdue', value: String(facts.delivery.tasks.overdue), hint: t('{count} unassigned', { count: facts.delivery.tasks.unassigned }), icon: AlertTriangle, tone: facts.delivery.tasks.overdue > 0 ? 'warning' : 'success' },
+      { id: 'risks', label: 'Open risks', value: String(risks.length), hint: t('{count} recommendation(s)', { count: recommendations.length }), icon: ShieldCheck, tone: risks.some((risk) => risk.severity === 'critical') ? 'danger' : 'success' },
     );
   }
 
@@ -200,12 +201,14 @@ const EMPTY_FORM: ProposalForm = {
 
 export function AiPage({ navigate }: AiPageProps) {
   const { state, role, toast, refreshWorkspace } = useBusinessHub();
+  const { locale } = useI18n();
 
   // Analysis state
   const [focus, setFocus] = useState<AssistantFocus>('overview');
   const [analysis, setAnalysis] = useState<AssistantAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const analysisRequest = useRef(0);
 
   // Rovo integration state
   const [rovo, setRovo] = useState<RovoStatus | 'checking'>('checking');
@@ -228,11 +231,14 @@ export function AiPage({ navigate }: AiPageProps) {
 
   const reload = useCallback(
     async (nextFocus: AssistantFocus) => {
+      const request = ++analysisRequest.current;
       setLoading(true);
       setLoadError('');
       try {
-        setAnalysis(await loadAnalysis(nextFocus));
+        const next = await loadAnalysis(nextFocus);
+        if (request === analysisRequest.current) setAnalysis(next);
       } catch (error) {
+        if (request !== analysisRequest.current) return;
         setAnalysis(null);
         setLoadError(
           error instanceof RepositoryError
@@ -240,7 +246,7 @@ export function AiPage({ navigate }: AiPageProps) {
             : 'The analysis could not be loaded. Check the connection and try again.',
         );
       } finally {
-        setLoading(false);
+        if (request === analysisRequest.current) setLoading(false);
       }
     },
     [],
@@ -248,7 +254,8 @@ export function AiPage({ navigate }: AiPageProps) {
 
   useEffect(() => {
     void reload(focus);
-  }, [focus, reload]);
+    return () => { analysisRequest.current++; };
+  }, [focus, locale, reload]);
 
   // Rovo availability is a runtime property of the site, not a build flag.
   useEffect(() => {
@@ -261,7 +268,7 @@ export function AiPage({ navigate }: AiPageProps) {
     };
   }, []);
 
-  const kpis = useMemo(() => (analysis ? buildKpis(analysis) : []), [analysis]);
+  const kpis = analysis ? buildKpis(analysis) : [];
   const focusLabel = FOCUS_TABS.find((tab) => tab.id === focus)?.label ?? 'Overview';
 
   const projects = state.projects;
@@ -276,6 +283,7 @@ export function AiPage({ navigate }: AiPageProps) {
     setRovoError('');
     try {
       await openRovo(text);
+      return true;
     } catch {
       setRovoError('Rovo chat could not be opened from this view. Open BusinessHub from Jira and try again.');
     } finally {
@@ -286,8 +294,7 @@ export function AiPage({ navigate }: AiPageProps) {
   const sendPrompt = async () => {
     const text = prompt.trim();
     if (!text) return;
-    await askRovo(text);
-    setPrompt('');
+    if (await askRovo(text)) setPrompt((current) => current.trim() === text ? '' : current);
   };
 
   /* ------------------------------------------------------------ Proposals */
@@ -362,7 +369,7 @@ export function AiPage({ navigate }: AiPageProps) {
       const result = await confirmTask(prepared.confirmationToken, code.trim());
       setCreated(result);
       setStage('done');
-      toast('Task created', 'success', result.message);
+      toast('Task created', 'success', t('Task {key} created.', { key: result.task.key }));
     } catch (error) {
       setFormError(
         error instanceof RepositoryError ? error.message : 'The task could not be created.',
@@ -444,7 +451,7 @@ export function AiPage({ navigate }: AiPageProps) {
                   <AlertTriangle size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-ink">{t("Analysis unavailable")}</p>
-                    <p className="mt-0.5 text-xs leading-5 text-muted">{loadError}</p>
+                     <p className="mt-0.5 text-xs leading-5 text-muted">{t(loadError)}</p>
                     <Button size="sm" className="mt-2" icon={RefreshCw} onClick={() => void reload(focus)}>
                       {t("Try again")}
                     </Button>
@@ -535,14 +542,14 @@ export function AiPage({ navigate }: AiPageProps) {
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <p className="min-w-0 text-xs font-medium text-ink">{recommendation.action}</p>
                             <Badge tone={PRIORITY_TONE[recommendation.priority]}>
-                              {recommendation.priority} {t("priority")}
+                              {t('{level} priority', { level: t(recommendation.priority) })}
                             </Badge>
                           </div>
                           <p className="mt-1 break-words text-xs leading-5 text-muted">
                             {recommendation.rationale}
                           </p>
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-2xs text-muted">{t("Suggested owner:")} {recommendation.owner}</span>
+                            <span className="text-2xs text-muted">{t("Suggested owner:")} {t(recommendation.owner)}</span>
                             {canCreateTask ? (
                               <Button size="xs" variant="outline" icon={ClipboardList}
                                 onClick={() => openProposal(recommendation)}>
@@ -560,7 +567,7 @@ export function AiPage({ navigate }: AiPageProps) {
                   <div className="rounded-md border border-line bg-raised/40 p-3">
                     <p className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">
                       <Lock size={12} aria-hidden="true" />
-                      {t("Not available to the")} {analysis.role} {t("role")}
+                      {t('Not available to the {role} role', { role: t(analysis.role) })}
                     </p>
                     <ul className="mt-1.5 space-y-1">
                       {analysis.restricted.map((item) => (
@@ -587,7 +594,7 @@ export function AiPage({ navigate }: AiPageProps) {
               icon={Bot}
               action={
                 <Badge tone={rovo === 'enabled' ? 'success' : rovo === 'checking' ? 'neutral' : 'warning'} dot>
-                  {rovo === 'enabled' ? t("Rovo enabled") : rovo === 'checking' ? 'Checking' : 'Rovo unavailable'}
+                  {t(rovo === 'enabled' ? 'Rovo enabled' : rovo === 'checking' ? 'Checking' : 'Rovo unavailable')}
                 </Badge>
               }
             />
@@ -630,13 +637,13 @@ export function AiPage({ navigate }: AiPageProps) {
                         // Focus the local analysis immediately, then hand the
                         // same question to Rovo when it is available.
                         setFocus(item.focus);
-                        if (rovo === 'enabled') void askRovo(item.prompt);
+                         if (rovo === 'enabled') void askRovo(t(item.prompt));
                       }}
                       className="w-full rounded-md border border-line bg-surface px-3 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-brand/25 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                     >
-                      {item.label}
+                       {t(item.label)}
                       <span className="mt-0.5 block truncate text-2xs font-normal text-muted">
-                        {item.prompt}
+                         {t(item.prompt)}
                       </span>
                     </button>
                   ))}
@@ -810,7 +817,7 @@ export function AiPage({ navigate }: AiPageProps) {
               </p>
             )}
             {formError ? (
-              <p role="alert" className="text-xs text-danger">{formError}</p>
+               <p role="alert" className="text-xs text-danger">{t(formError)}</p>
             ) : null}
           </div>
         ) : null}
@@ -823,12 +830,14 @@ export function AiPage({ navigate }: AiPageProps) {
                 label={t("Project")}
                 value={`${prepared.preview.project.key} · ${prepared.preview.project.name}`}
               />
-              <PreviewRow label={t("Priority")} value={prepared.preview.priority} />
+              <PreviewRow label={t("Priority")} value={t(prepared.preview.priority)} />
               <PreviewRow
                 label={t("Due date")}
-                value={`${formatDate(prepared.preview.dueDate)}${prepared.preview.dueDateDefaulted ? ' (default)' : ''}`}
+                 value={prepared.preview.dueDateDefaulted
+                   ? t('{date} (default)', { date: formatDate(prepared.preview.dueDate) })
+                   : formatDate(prepared.preview.dueDate)}
               />
-              <PreviewRow label={t("Assignee")} value={prepared.preview.assignee?.name ?? 'Unassigned'} />
+              <PreviewRow label={t("Assignee")} value={prepared.preview.assignee?.name ?? t('Unassigned')} />
               {prepared.preview.details ? <PreviewRow label={t("Details")} value={prepared.preview.details} /> : null}
               <PreviewRow
                 label={t("Jira issue")}
@@ -848,7 +857,9 @@ export function AiPage({ navigate }: AiPageProps) {
                 {prepared.confirmationCode}
               </p>
               <p className="mt-1 text-2xs leading-4 text-muted">
-                {t("Type the code to confirm. It expires at")} {new Date(prepared.expiresAt).toLocaleTimeString()} {t("and only works for your account. The task fields are stored on the server, so they cannot change between this preview and creation.")}
+                {t('Type the code to confirm. It expires at {time} and only works for your account. The task fields are stored on the server, so they cannot change between this preview and creation.', {
+                  time: new Date(prepared.expiresAt).toLocaleTimeString(intlLocale(), { hour: 'numeric', minute: '2-digit' }),
+                })}
               </p>
             </div>
 
@@ -862,7 +873,7 @@ export function AiPage({ navigate }: AiPageProps) {
               placeholder={t("6 characters")}
             />
 
-            {formError ? <p role="alert" className="text-xs text-danger">{formError}</p> : null}
+             {formError ? <p role="alert" className="text-xs text-danger">{t(formError)}</p> : null}
           </div>
         ) : null}
 
@@ -871,9 +882,10 @@ export function AiPage({ navigate }: AiPageProps) {
             <div className="flex gap-3 rounded-md border border-success/25 bg-success-soft/50 p-3">
               <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-ink">{created.message}</p>
+                <p className="text-xs font-semibold text-ink">{t('Task {key} created.', { key: created.task.key })}</p>
                 <p className="mt-0.5 text-2xs text-muted">
-                  {created.task.key} {t("· due")} {formatDate(created.task.dueDate)} {t("· priority")} {created.task.priority}
+                   {created.task.key} {t("· due")} {formatDate(created.task.dueDate)} {t("· priority")} {t(created.task.priority)}
+                   {created.jira.key ? ` · Jira: ${created.jira.key}` : ''}
                 </p>
               </div>
             </div>
@@ -931,7 +943,7 @@ function RovoBanner({
             {t("Open Rovo")}
           </Button>
         </div>
-        {error ? <p className="mt-2 text-xs text-danger">{error}</p> : null}
+         {error ? <p className="mt-2 text-xs text-danger">{t(error)}</p> : null}
       </div>
     );
   }
@@ -1029,7 +1041,7 @@ function NextActions({
               </div>
               <p className="mt-1 break-words text-2xs leading-4 text-muted">{item.rationale}</p>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-2xs text-muted">{t("Suggested owner:")} {item.owner}</span>
+                <span className="text-2xs text-muted">{t("Suggested owner:")} {t(item.owner)}</span>
                 {canCreateTask ? (
                   <Button size="xs" variant="outline" icon={ClipboardList} onClick={() => onPrepare(item)}>
                     {t("Create task")}

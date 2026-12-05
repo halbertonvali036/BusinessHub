@@ -6,6 +6,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, router, rovo } from '@forge/bridge';
 import Intelligence from '../intelligence/index.jsx';
+import { consoleDate, consoleTranslator, languages } from './i18n.js';
 
 /** This scoped UI Kit resource is separate from the existing Custom UI app.
  * Every screen is backed by a role-checked resolver. UI state never establishes
@@ -21,7 +22,6 @@ async function call(method, payload = {}) {
   }
   return response.data;
 }
-const option = (value) => ({ label: value, value });
 const title = (value) => value.replaceAll('_', ' ').replaceAll('-', ' ');
 
 function Console() {
@@ -43,6 +43,8 @@ function Console() {
   const [department, setDepartment] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [enabled, setEnabled] = useState(false);
+  const [locale, setLocale] = useState('en');
+  const t = consoleTranslator(locale);
   // An epoch prevents late requests from restoring a more privileged screen
   // after a user enters preview or exits the view.
   const epoch = useRef(0);
@@ -68,7 +70,10 @@ function Console() {
     setConfirmation(null);
     setTab('Dashboard');
     const result = await call('load', role ? { previewRole: role } : {});
-    if (version === epoch.current) setModel(result);
+    if (version === epoch.current) {
+      setModel(result);
+      setLocale(result.language ?? 'en');
+    }
   }
 
   useEffect(() => {
@@ -79,8 +84,29 @@ function Console() {
 
   const preview = model?.preview === true;
   const administrator = model?.role === 'admin' && !preview;
-  const roleOptions = model?.roles ?? [];
-  const departmentOptions = (model?.departments ?? []).map(option);
+  const roleOptions = (model?.roles ?? []).map((item) => ({ ...item, label: t(item.label) }));
+  const departmentOptions = (model?.departments ?? []).map((value) => ({ label: t(value), value }));
+  const departmentLabel = (value) => t(value ?? 'Unassigned');
+  const roleLabel = (value) => roleOptions.find((item) => item.value === value)?.label ?? t(value ?? 'None');
+  const assignmentOptions = [...roleOptions, { label: t('Remove workspace access'), value: 'remove' }];
+
+  async function saveLanguage(language) {
+    if (!model || preview || language === locale) return;
+    const response = await invoke('workspace.mutate', {
+      revision: model.revision, requestId: crypto.randomUUID(),
+      command: { type: 'UPDATE_SETTINGS', patch: { language } },
+    });
+    if (!response?.ok) {
+      // Keep the current tab and refresh the revision for a retry if someone
+      // changed the workspace while the console was open.
+      const latest = await call('load');
+      setModel(latest);
+      setLocale(latest.language);
+      throw new Error(response?.message ?? 'The request was not completed.');
+    }
+    setModel({ ...model, revision: response.data.revision, language });
+    setLocale(language);
+  }
 
   async function openWorkspace(route) {
     if (preview) return;
@@ -134,94 +160,97 @@ function Console() {
 
   return (
     <Stack space="space.300">
-      <Heading as="h1">BusinessHub role console</Heading>
-      <Text>Workspace-wide access and dashboards. This console is not limited to the Jira project hosting it.</Text>
-      {error && <SectionMessage appearance="error" title="Request not completed">
-        <Text>{error}</Text>
-        {!model && <Button onClick={() => run(() => load())} isDisabled={busy}>Retry</Button>}
+      <Heading as="h1">{t('BusinessHub role console')}</Heading>
+      <Text>{t('Workspace-wide access and dashboards. This console is not limited to the Jira project hosting it.')}</Text>
+      {model && <Inline space="space.100">
+        <Label labelFor="console-language">{t('Language')}</Label>
+        <Select inputId="console-language" options={languages} value={languages.find(({ value }) => value === locale)}
+          onChange={(item) => item && run(() => saveLanguage(item.value))} isDisabled={busy || preview} />
+      </Inline>}
+      {error && <SectionMessage appearance="error" title={t('Request not completed')}>
+        <Text>{t(error)}</Text>
+        {!model && <Button onClick={() => run(() => load())} isDisabled={busy}>{t('Retry')}</Button>}
       </SectionMessage>}
-      {notice && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
-      {busy && <Spinner label="Loading role console" />}
+      {notice && <SectionMessage appearance="success"><Text>{t(notice)}</Text></SectionMessage>}
+      {busy && <Spinner label={t('Loading role console')} />}
       {model && <>
         <Inline space="space.200">
-          <Lozenge>{model.permissions.name}</Lozenge>
-          <Text>Revision {model.revision}</Text>
+          <Lozenge>{t(model.permissions.name)}</Lozenge>
+          <Text>{t('Revision {revision}', { revision: model.revision })}</Text>
         </Inline>
-        {preview && <SectionMessage appearance="warning" title="Read-only role preview">
-          <Text>Previewing {model.permissions.name}. Your real administrator role is unchanged.
-            This is a role projection, not another user's personal data. Writes, Jira and Rovo launches are disabled.</Text>
-          <Button onClick={() => run(() => load())} isDisabled={busy}>Exit Preview</Button>
+        {preview && <SectionMessage appearance="warning" title={t('Read-only role preview')}>
+          <Text>{t('Previewing {role}. Your real administrator role is unchanged. This is a role projection, not another user’s personal data. Writes, Jira and Rovo launches are disabled.', { role: t(model.permissions.name) })}</Text>
+          <Button onClick={() => run(() => load())} isDisabled={busy}>{t('Exit Preview')}</Button>
         </SectionMessage>}
         {model.actualRole === 'admin' && <Inline space="space.200">
-          <Label labelFor="preview-role">Preview as Role</Label>
+          <Label labelFor="preview-role">{t('Preview as Role')}</Label>
           <Select inputId="preview-role" options={roleOptions}
             value={roleOptions.find((item) => item.value === previewRole)}
             onChange={(item) => setPreviewRole(item.value)} isDisabled={busy} />
-          <Button onClick={() => run(() => load(previewRole))} isDisabled={busy}>Enter Preview</Button>
+          <Button onClick={() => run(() => load(previewRole))} isDisabled={busy}>{t('Enter Preview')}</Button>
         </Inline>}
         <ButtonGroup>
           {['Dashboard', 'Permissions', ...(!preview ? ['Intelligence'] : []), ...(administrator ? ['Members', 'History'] : [])].map((name) =>
             <Button key={name} appearance={tab === name ? 'primary' : 'default'}
-              onClick={() => run(() => selectTab(name))} isDisabled={busy}>{name}</Button>)}
+              onClick={() => run(() => selectTab(name))} isDisabled={busy}>{t(name)}</Button>)}
         </ButtonGroup>
-        {tab === 'Intelligence' && !preview && <Intelligence />}
+        {tab === 'Intelligence' && !preview && <Intelligence locale={locale} />}
 
         {tab === 'Dashboard' && <Stack space="space.200">
-          <Heading as="h2">{model.dashboard.title}</Heading>
-          <Text>{model.dashboard.message}</Text>
+          <Heading as="h2">{t('{role} dashboard', { role: t(model.permissions.name) })}</Heading>
+          <Text>{t(model.dashboard.message)}</Text>
           {model.dashboard.stats.length > 0 && <DynamicTable
-            caption="Role-specific statistics"
-            head={{ cells: [{ key: 'metric', content: 'Metric' }, { key: 'value', content: 'Value' }] }}
+            caption={t('Role-specific statistics')}
+            head={{ cells: [{ key: 'metric', content: t('Metric') }, { key: 'value', content: t('Value') }] }}
             rows={model.dashboard.stats.map((stat, index) => ({
-              key: String(index), cells: [{ key: 'metric', content: stat.label }, { key: 'value', content: stat.value }],
+              key: String(index), cells: [{ key: 'metric', content: t(stat.label) }, { key: 'value', content: Number(stat.value).toLocaleString(locale === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: stat.value.includes('.') ? 2 : 0 }) }],
             }))} />}
-          <Heading as="h3">Available navigation</Heading>
-          <Text>Department work remains in the existing BusinessHub screens.</Text>
+          <Heading as="h3">{t('Available navigation')}</Heading>
+          <Text>{t('Department work remains in the existing BusinessHub screens.')}</Text>
           <ButtonGroup>
             {model.permissions.navigation.map((route) =>
               <Button key={route} isDisabled={preview || busy}
-                onClick={() => run(() => openWorkspace(route))}>{title(route)}</Button>)}
+                onClick={() => run(() => openWorkspace(route))}>{t(title(route))}</Button>)}
           </ButtonGroup>
           <Button isDisabled={preview || busy || !enabled}
             onClick={() => run(() => rovo.open({
-              type: 'forge', agentKey: 'businesshub-ai', agentName: 'BusinessHub AI',
-            }))}>Open BusinessHub AI in Rovo</Button>
-          {!enabled && <Text>Rovo enablement could not be confirmed for this view.</Text>}
+               type: 'forge', agentKey: 'businesshub-ai', agentName: 'BusinessHub AI',
+               prompt: `${t('Answer in English.')} ${t('Give me an executive summary of business health.')}`,
+            }))}>{t('Open BusinessHub AI in Rovo')}</Button>
+          {!enabled && <Text>{t('Rovo enablement could not be confirmed for this view.')}</Text>}
         </Stack>}
 
         {tab === 'Permissions' && <Stack space="space.200">
-          <Heading as="h2">Permissions for {model.permissions.name}</Heading>
-          <Text>Department assignment describes organization membership; it does not grant access.
-            Jira and Rovo always use your actual account permissions outside preview.</Text>
-          <Heading as="h3">Available operations</Heading>
+          <Heading as="h2">{t('Permissions for {role}', { role: t(model.permissions.name) })}</Heading>
+          <Text>{t('Department assignment describes organization membership; it does not grant access. Jira and Rovo always use your actual account permissions outside preview.')}</Text>
+          <Heading as="h3">{t('Available operations')}</Heading>
           {model.permissions.commands.map((name) => <Text key={name}>{title(name)}</Text>)}
-          <Heading as="h3">Restricted information</Heading>
-          {model.permissions.restrictions.length === 0 ? <Text>No BusinessHub role restrictions. Jira permissions still apply.</Text>
-            : model.permissions.restrictions.map((name) => <Text key={name}>{name}</Text>)}
+          <Heading as="h3">{t('Restricted information')}</Heading>
+          {model.permissions.restrictions.length === 0 ? <Text>{t('No BusinessHub role restrictions. Jira permissions still apply.')}</Text>
+            : model.permissions.restrictions.map((name) => <Text key={name}>{t(name)}</Text>)}
         </Stack>}
 
         {tab === 'Members' && administrator && <Stack space="space.200">
-          <Heading as="h2">Find users and manage assignments</Heading>
-          <Label labelFor="user-query">Directory name or member account ID</Label>
+          <Heading as="h2">{t('Find users and manage assignments')}</Heading>
+          <Label labelFor="user-query">{t('Directory name or member account ID')}</Label>
           <Textfield id="user-query" value={query} onChange={(event) => {
             setQuery(event.target.value); setDirectory([]); setNext(null);
           }} isDisabled={busy} />
           <Inline space="space.200">
-            <Button onClick={() => run(() => search())} isDisabled={busy || query.trim().length < 2}>Search Atlassian users</Button>
+            <Button onClick={() => run(() => search())} isDisabled={busy || query.trim().length < 2}>{t('Search Atlassian users')}</Button>
             <Button onClick={() => run(async () => setMembers(await call('members', {
               query, ...(filter ? { role: filter } : {}), ...(departmentFilter ? { departmentId: departmentFilter } : {}),
-            })))} isDisabled={busy}>Filter members</Button>
+            })))} isDisabled={busy}>{t('Filter members')}</Button>
           </Inline>
-          <Label labelFor="role-filter">Role filter</Label>
+          <Label labelFor="role-filter">{t('Role filter')}</Label>
           <Select inputId="role-filter" options={roleOptions} isClearable
             value={roleOptions.find((item) => item.value === filter) ?? null}
             onChange={(item) => setFilter(item?.value ?? null)} />
-          <Label labelFor="department-filter">Department filter</Label>
+          <Label labelFor="department-filter">{t('Department filter')}</Label>
           <Select inputId="department-filter" options={departmentOptions} isClearable
             value={departmentOptions.find((item) => item.value === departmentFilter) ?? null}
             onChange={(item) => setDepartmentFilter(item?.value ?? null)} />
-          <Text>Directory search requires Jira Browse users permission and returns active Atlassian accounts.
-            Member filtering uses account IDs. Directory results identify people by display name.</Text>
+          <Text>{t('Directory search requires Jira Browse users permission and returns active Atlassian accounts. Member filtering uses account IDs. Directory results identify people by display name.')}</Text>
           {directory.map((user) => <Inline key={user.accountId} space="space.200">
             <Text>{user.displayName}</Text>
             <User accountId={user.accountId} />
@@ -229,68 +258,67 @@ function Console() {
               const existing = (await call('members', { query: user.accountId }))
                 .find((member) => member.account === user.accountId);
               edit(existing ?? { account: user.accountId, role: 'viewer', departmentId: null });
-            })}>Select user</Button>
+            })}>{t('Select user')}</Button>
           </Inline>)}
-          {next !== null && <Button onClick={() => run(() => search(next))} isDisabled={busy}>More users</Button>}
-          <DynamicTable caption="Workspace members" rowsPerPage={10}
-            head={{ cells: ['User', 'Role', 'Department', 'Permissions', 'Edit'].map((name) => ({ key: name, content: name })) }}
+          {next !== null && <Button onClick={() => run(() => search(next))} isDisabled={busy}>{t('More users')}</Button>}
+          <DynamicTable caption={t('Workspace members')} rowsPerPage={10}
+            head={{ cells: ['User', 'Role', 'Department', 'Permissions', 'Edit'].map((name) => ({ key: name, content: t(name) })) }}
             rows={members.map((member) => ({ key: member.account, cells: [
               { key: 'User', content: <User accountId={member.account} /> },
-              { key: 'Role', content: member.permissions.name },
-              { key: 'Department', content: member.departmentId ?? 'Unassigned' },
-              { key: 'Permissions', content: member.permissions.navigation.join(', ') },
-              { key: 'Edit', content: <Button isDisabled={busy} onClick={() => edit(member)}>Edit assignment</Button> },
+              { key: 'Role', content: t(member.permissions.name) },
+              { key: 'Department', content: departmentLabel(member.departmentId) },
+              { key: 'Permissions', content: member.permissions.navigation.map((route) => t(route)).join(', ') },
+              { key: 'Edit', content: <Button isDisabled={busy} onClick={() => edit(member)}>{t('Edit assignment')}</Button> },
             ] }))} />
           {target && <Stack space="space.200">
-            <Heading as="h3">Assignment</Heading>
+            <Heading as="h3">{t('Assignment')}</Heading>
             <User accountId={target} />
-            <Label labelFor="assigned-role">BusinessHub role</Label>
+            <Label labelFor="assigned-role">{t('BusinessHub role')}</Label>
             <Select inputId="assigned-role"
-              options={[...roleOptions, { label: 'Remove workspace access', value: 'remove' }]}
-              value={[...roleOptions, { label: 'Remove workspace access', value: 'remove' }].find((item) => item.value === assignedRole)}
+              options={assignmentOptions}
+              value={assignmentOptions.find((item) => item.value === assignedRole)}
               onChange={(item) => setAssignedRole(item.value)}
               isDisabled={busy || target === model.accountId} />
-            <Label labelFor="assigned-department">Department assignment</Label>
+            <Label labelFor="assigned-department">{t('Department assignment')}</Label>
             <Select inputId="assigned-department" options={departmentOptions} isClearable
               value={departmentOptions.find((item) => item.value === department) ?? null}
               onChange={(item) => setDepartment(item?.value ?? null)} isDisabled={busy} />
-            {target === model.accountId && <Text>You can change your own department, but not your own role.</Text>}
-            <Button onClick={review} isDisabled={busy}>Review assignment</Button>
+            {target === model.accountId && <Text>{t('You can change your own department, but not your own role.')}</Text>}
+            <Button onClick={review} isDisabled={busy}>{t('Review assignment')}</Button>
           </Stack>}
         </Stack>}
 
         {tab === 'History' && administrator && <Stack space="space.200">
-          <Heading as="h2">Role assignment history</Heading>
-          <Text>The latest 250 detailed role and department changes since Phase 5. Earlier operation metadata
-            remains in Settings → Audit trail.</Text>
+          <Heading as="h2">{t('Role assignment history')}</Heading>
+          <Text>{t('The latest 250 detailed role and department changes since Phase 5. Earlier operation metadata remains in Settings → Audit trail.')}</Text>
           <DynamicTable rowsPerPage={10}
-            head={{ cells: ['Revision', 'By', 'User', 'Role change', 'Department change', 'Time'].map((name) => ({ key: name, content: name })) }}
+            head={{ cells: ['Revision', 'By', 'User', 'Role change', 'Department change', 'Time'].map((name) => ({ key: name, content: t(name) })) }}
             rows={history.map((item) => ({ key: String(item.revision), cells: [
               { key: 'Revision', content: item.revision },
               { key: 'By', content: <User accountId={item.actor} /> },
               { key: 'User', content: <User accountId={item.account} /> },
-              { key: 'Role change', content: `${item.previousRole ?? 'None'} → ${item.role ?? 'None'}` },
-              { key: 'Department change', content: `${item.previousDepartment ?? 'None'} → ${item.departmentId ?? 'None'}` },
-              { key: 'Time', content: item.at },
+              { key: 'Role change', content: `${roleLabel(item.previousRole)} → ${roleLabel(item.role)}` },
+              { key: 'Department change', content: `${departmentLabel(item.previousDepartment)} → ${departmentLabel(item.departmentId)}` },
+              { key: 'Time', content: consoleDate(item.at, locale) },
             ] }))} />
         </Stack>}
       </>}
       <ModalTransition>
         {confirmation && administrator && <Modal onClose={() => { if (!busy) setConfirmation(null); }}>
-          <ModalHeader><ModalTitle>Confirm assignment</ModalTitle></ModalHeader>
+          <ModalHeader><ModalTitle>{t('Confirm assignment')}</ModalTitle></ModalHeader>
           <ModalBody>
             <Stack space="space.200">
               <User accountId={confirmation.command.account} />
-              <Text>Role: {confirmation.command.type === 'SET_MEMBER_DEPARTMENT'
-                ? 'Unchanged' : confirmation.command.role ?? 'Remove workspace access'}</Text>
-              <Text>Department: {confirmation.command.departmentId ?? 'Unassigned'}</Text>
-              <Text>This changes real workspace access and is recorded in the audit history.</Text>
-              {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
+              <Text>{t('Role: {role}', { role: confirmation.command.type === 'SET_MEMBER_DEPARTMENT'
+                ? t('Unchanged') : confirmation.command.role ? roleLabel(confirmation.command.role) : t('Remove workspace access') })}</Text>
+              <Text>{t('Department: {department}', { department: departmentLabel(confirmation.command.departmentId) })}</Text>
+              <Text>{t('This changes real workspace access and is recorded in the audit history.')}</Text>
+              {error && <SectionMessage appearance="error"><Text>{t(error)}</Text></SectionMessage>}
             </Stack>
           </ModalBody>
           <ModalFooter>
-            <Button onClick={() => setConfirmation(null)} isDisabled={busy}>Cancel</Button>
-            <Button appearance="primary" onClick={() => run(save)} isDisabled={busy}>Confirm assignment</Button>
+            <Button onClick={() => setConfirmation(null)} isDisabled={busy}>{t('Cancel')}</Button>
+            <Button appearance="primary" onClick={() => run(save)} isDisabled={busy}>{t('Confirm assignment')}</Button>
           </ModalFooter>
         </Modal>}
       </ModalTransition>

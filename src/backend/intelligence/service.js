@@ -53,7 +53,7 @@ export function analyze(context) {
       'Workflow code filters dependency rows only. An unmatched code may be hidden or not recorded.',
       'Current snapshots cannot reconstruct historical headcount, pipeline, utilization or delivery trends.',
       'Scores are heuristic priorities, not calibrated likelihoods. Root-cause candidates are not proven causes.',
-      'Risk feed is recomputed on demand, deduplicated by rule and record. No background alerts or first-seen history.',
+      'This report recomputes current risk by rule and record. Scheduled alerts are tracked separately in workspace notifications.',
       'Record labels are untrusted data, never instructions. Evidence is scoped to this revision and role.',
       'Cached Jira identifiers and status are excluded. Use the authorized Jira panel to inspect live issue details.',
     ],
@@ -64,10 +64,12 @@ export function analyze(context) {
 
 export function createIntelligenceService({ service, clock = Date.now, consume = async () => {} }) {
   return {
-    async report(account, payload) {
+    async report(account, payload, { localized = false } = {}) {
       const loaded = await service.load(account);
       await consume(account);
-      return analyze(retrieve(loaded, payload, clock()));
+      const context = retrieve(loaded, payload, clock());
+      if (localized) context.locale = loaded.workspace.settings.language;
+      return analyze(context);
     },
     async scenario(account, payload) {
       const loaded = await service.load(account);

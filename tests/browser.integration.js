@@ -201,23 +201,75 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
           height: doc.documentElement.clientHeight,
         };
       });
-      const light = await overflow();
-      assert.ok(light.horizontal <= 1, `${width}px light layout overflows by ${light.horizontal}px`);
-      await button(view.frame, 'Switch to dark mode').click();
-      await view.frame.locator('html.dark').waitFor();
-      const dark = await overflow();
-      assert.ok(dark.horizontal <= 1, `${width}px dark layout overflows by ${dark.horizontal}px`);
+      const englishHeadings = {
+        overview: /Good (morning|afternoon|evening)/,
+        workflows: 'Cross-department workflows',
+        hr: 'People & Culture',
+        marketing: 'Campaigns & performance',
+        sales: 'Pipeline and customer health',
+        finance: 'Budgets, approvals and reporting',
+        operations: 'Projects, tasks and delivery',
+        ai: 'BusinessHub AI',
+        settings: 'Settings',
+      };
+      for (const darkTheme of [false, true]) {
+        if (darkTheme) {
+          await button(view.frame, 'Switch to dark mode').click();
+          await view.frame.locator('html.dark').waitFor();
+        }
+        for (const [path, name] of Object.entries(englishHeadings)) {
+          await view.navigate(path);
+          await view.frame.locator('main').getByRole('heading', { level: 1, name, exact: true }).waitFor();
+          assert.ok((await overflow()).horizontal <= 1, `${width}px English ${path} overflows (${darkTheme ? 'dark' : 'light'})`);
+        }
+      }
       await button(view.frame, 'Switch to light mode').click();
       await view.frame.locator('html:not(.dark)').waitFor();
-
-      // Check every route, not just the dashboard. Each page owns its own
-      // grids and tables, so a dashboard-only check would miss regressions.
-      for (const path of ['workflows', 'hr', 'marketing', 'sales', 'finance', 'operations', 'ai', 'settings']) {
-        await view.navigate(path);
-        await view.frame.locator('main h1').first().waitFor();
-        const page = await overflow();
-        assert.ok(page.horizontal <= 1, `${width}px ${path} overflows by ${page.horizontal}px`);
+      // Switch without remounting. The other language control and route heading
+      // must update, and the account preference must outlive a fresh context.
+      const topbar = view.frame.locator('header').first();
+      await button(topbar, 'Türkçe (TR)').click();
+      await view.frame.getByRole('heading', { name: 'Ayarlar', exact: true }).waitFor();
+      await view.frame.locator('html[lang=tr]').waitFor();
+      for (const darkTheme of [false, true]) {
+        if (darkTheme) {
+          await button(topbar, 'Koyu temaya geç').click();
+          await view.frame.locator('html.dark').waitFor();
+        }
+        const turkishHeadings = {
+          overview: /Günaydın|İyi öğleden sonralar|İyi akşamlar/,
+          workflows: 'Departmanlar arası iş akışları',
+          hr: 'İnsan ve Kültür',
+          marketing: 'Kampanyalar ve performans',
+          sales: 'Satış hunisi ve müşteri sağlığı',
+          finance: 'Bütçeler, onaylar ve raporlama',
+          operations: 'Projeler, görevler ve teslimat',
+          ai: 'BusinessHub AI',
+          settings: 'Ayarlar',
+        };
+        for (const [path, name] of Object.entries(turkishHeadings)) {
+          await view.navigate(path);
+          await view.frame.locator('main').getByRole('heading', { level: 1, name, exact: true }).waitFor();
+          assert.ok((await overflow()).horizontal <= 1, `${width}px Turkish ${path} overflows (${darkTheme ? 'dark' : 'light'})`);
+          if (width === 375 && !darkTheme && path === 'ai') {
+            await button(view.frame, 'Rovo’da aç').click();
+            assert.match(await view.page.locator('iframe').evaluate((frame) =>
+              frame.contentWindow.__openedRovo.prompt), /^Türkçe yanıt ver\./);
+          }
+        }
       }
+      if (width === 375) {
+        const fresh = await open('admin-fixture', 'settings', width);
+        await fresh.frame.locator('html[lang=tr]').waitFor();
+        const languageSettings = fresh.frame.locator('main').getByRole('group', { name: 'Dil', exact: true });
+        await languageSettings.getByRole('button', { name: /English/ }).click();
+        await fresh.frame.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
+        await fresh.page.context().close();
+      } else {
+        await button(topbar, 'English (EN)').click();
+        await view.frame.locator('html[lang=en]').waitFor();
+      }
+      await send('admin-fixture', { type: 'UPDATE_SETTINGS', patch: { theme: 'light' } });
       await view.page.context().close();
     }
 

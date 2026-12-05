@@ -170,7 +170,9 @@ export function AppShell() {
               <span>{t("BusinessHub · One Workspace. Every Department. Smarter Decisions.")}</span>
             </span>
             <span className="text-center sm:text-right">
-              {state.meta.dataSource === 'demo' ? t("Fictional demo data") : t("Shared Jira workspace")} {t("· Built by Inception")}
+              {state.meta.dataSource === 'demo'
+                ? t("Fictional demo data · Built by Inception")
+                : t("Shared Jira workspace · Built by Inception")}
             </span>
           </div>
         </footer>

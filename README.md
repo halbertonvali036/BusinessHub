@@ -44,6 +44,8 @@ permission-filtered facts as the UI — it does not invent business data.
 - Campaign → budget request → HR staffing → operations plan → delivery flow.
 - Tasks with owners, priorities, due dates, labels, comments and status history.
 - Fictional demo workspace for evaluation without touching real data.
+- English and Turkish across the workspace, with an account-level language
+  preference shared by the topbar, Settings and the native project console.
 
 ### Role-based access control
 
@@ -86,6 +88,12 @@ Viewer**.
   preview and confirmation code. Chat and MCP cannot authorise a write.
 
 ### Operations and audit
+
+An hourly Forge trigger checks recorded risks across approvals, budgets,
+delivery, workflows, leave, campaigns and the sales pipeline. BusinessHub
+shows in-app alerts to administrators and the relevant department role,
+subject to personal notification preferences. An ongoing risk produces at
+most one alert per rule per fixed seven-day UTC window.
 
 - Revision-based storage with optimistic concurrency.
 - Account-scoped idempotency keys for safe transport retries.
@@ -460,6 +468,7 @@ The project was built in phases:
 | 7 | Security, performance and final audit |
 | 8 | Rovo MCP, workflow insights and Marketplace readiness |
 | 9 | Enterprise risk, evidence, scenarios, forecasting and confirmed actions |
+| 10 | English/Turkish, scheduled risk alerts, demo ledger and final development verification |
 
 Phase reports with evidence, test results and limitations:
 
@@ -469,17 +478,19 @@ Phase reports with evidence, test results and limitations:
 - [Phase 7 — Security and final audit](PHASE7.md)
 - [Phase 8 — Rovo MCP and Marketplace readiness](PHASE8.md)
 - [Phase 9 — Enterprise Intelligence and Rovo Copilot](PHASE9.md)
+- [Phase 10 — Multilingual workspace and final development release](PHASE10.md)
 
 ### Current status
 
-- Development version **4.7.0** deployed to the existing Jira development
-  installation. Hosted Rovo and MCP calls still need verification.
-- **93/93** automated tests and **1/1** built-frontend integration test.
+- **4.9.0** deployed to the existing Jira development installation. See
+  [Phase 10](PHASE10.md) for hosted verification status and manual steps.
+- **99/99** automated tests and **1/1** built-frontend integration test,
+  including EN/TR, light/dark and four viewport widths.
 - Clean `forge lint`, clean frontend TypeScript/Vite build.
-- Zero production-dependency vulnerabilities in both npm projects.
+- Zero known npm audit vulnerabilities in both npm projects.
 - Not published to the Atlassian Marketplace.
-- Teamwork Graph evaluated but not implemented; see `PHASE8.md` for the
-  supported alternatives and the existing Jira work-item link.
+- Teamwork Graph evaluated; see [Phase 10](PHASE10.md#teamwork-graph-and-codegeist)
+  for the decision and bonus criteria.
 
 ---
 
@@ -510,11 +521,16 @@ Before opening a pull request:
 
 ```bash
 npm ci
-npm test
 cd static/hello-world && npm ci && npm run build
 cd ../..
+npm test
+npm run test:browser
 forge lint
 ```
+
+For new interface copy, keep the English source string and its Turkish entry
+in sync. Use named placeholders for values and keep user-authored record text
+as data. The catalogue tests check literal lookups and placeholder parity.
 
 Please do not commit real customer data, credentials or environment files.
 

@@ -28,7 +28,7 @@ export function AuditTrail() {
         description={t("Server-recorded operation, authenticated actor and record reference.")}
         action={<Button loading={loading} onClick={() => void load()}>{t("Load latest")}</Button>} />
       {(trail || error) && <CardBody className="space-y-3">
-        {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+        {error && <p role="alert" className="text-xs text-danger">{t(error)}</p>}
         <ul className="max-h-80 divide-y divide-line overflow-auto">
           {trail?.items.map((item) => <li key={item.revision} className="grid gap-1 py-2 text-xs sm:grid-cols-3">
             <span className="font-medium text-ink">{item.operation.toLowerCase().replace(/_/g, ' ')}</span>

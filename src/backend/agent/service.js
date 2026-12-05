@@ -116,11 +116,12 @@ export function createAgentService({ service, jira, confirmations }) {
     return loaded;
   }
 
-  function analyse(loaded) {
+  function analyse(loaded, locale = 'en') {
     return buildAnalysis({
       workspace: loaded.workspace,
       role: loaded.role,
       revision: loaded.revision,
+      locale,
     });
   }
 
@@ -135,8 +136,8 @@ export function createAgentService({ service, jira, confirmations }) {
     ].join(' ');
   }
 
-  function focused(loaded, focus) {
-    const analysis = analyse(loaded);
+  function focused(loaded, focus, locale = 'en') {
+    const analysis = analyse(loaded, locale);
     return {
       ...analysis,
       focus,
@@ -198,11 +199,12 @@ export function createAgentService({ service, jira, confirmations }) {
     async insights(account, payload) {
       const { focus } = parse(focusSchema, payload);
       const loaded = await session(account);
+      const locale = loaded.workspace.settings.language ?? 'en';
       if (focus === 'executive') {
-        const report = buildReport(analyse(loaded));
+        const report = buildReport(analyse(loaded, locale), locale);
         return { ...report, focus, disclosure: disclosure(report) };
       }
-      return focused(loaded, focus);
+      return focused(loaded, focus, locale);
     },
 
     async previewTask(account, payload) {

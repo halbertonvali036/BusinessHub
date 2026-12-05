@@ -84,14 +84,14 @@ export function ActivityFeed({
             </span>
             <span className="min-w-0 flex-1 pb-3">
               <span className="block text-xs leading-5 text-muted">
-                <span className="font-medium text-ink">{activity.actorName}</span> {activity.action}{' '}
+                <span className="font-medium text-ink">{activity.actorName}</span> {t(activity.action)}{' '}
                 <span className="font-medium text-ink">{activity.target}</span>
               </span>
               <span className="mt-0.5 flex items-center gap-2 text-2xs text-muted">
                 <span>{relativeTime(activity.timestamp)}</span>
                 {showDepartment ? (
                   <span className="rounded bg-raised px-1.5 py-0.5 uppercase tracking-wide">
-                    {activity.departmentId}
+                     {t(activity.departmentId)}
                   </span>
                 ) : null}
               </span>

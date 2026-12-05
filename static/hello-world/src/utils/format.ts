@@ -65,6 +65,9 @@ export function formatDate(isoDate: string, style: 'short' | 'medium' | 'long' =
         ? { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }
         : { month: 'short', day: 'numeric', year: 'numeric' };
 
+  // Date-only values are calendar days. Formatting their midnight UTC value
+  // as a local instant can incorrectly move a deadline to the previous day.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) options.timeZone = 'UTC';
   return new Intl.DateTimeFormat(intlLocale(), options).format(date);
 }
 

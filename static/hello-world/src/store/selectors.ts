@@ -110,17 +110,17 @@ export function openPipeline(state: WorkspaceState): number {
   );
 }
 
-function periods(count: number) {
+function periods(count: number, locale: string) {
   const now = new Date();
   return Array.from({ length: count }, (_, index) => {
     const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - count + 1 + index, 1));
-    return { key: month.toISOString().slice(0, 7), label: month.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) };
+    return { key: month.toISOString().slice(0, 7), label: month.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' }) };
   });
 }
 
 /** Report from visible, posted ledger entries only. Sum cents before converting for display. */
-export function financialSeries(state: WorkspaceState) {
-  return periods(12).map(({ key, label }) => {
+export function financialSeries(state: WorkspaceState, locale = 'en-US') {
+  return periods(12, locale).map(({ key, label }) => {
     const rows = state.transactions.filter((row) => row.status === 'posted' && row.date.startsWith(key));
     return {
       month: label,
@@ -130,8 +130,8 @@ export function financialSeries(state: WorkspaceState) {
   });
 }
 
-export function salesSeries(state: WorkspaceState) {
-  return periods(6).map(({ key, label }) => ({
+export function salesSeries(state: WorkspaceState, locale = 'en-US') {
+  return periods(6, locale).map(({ key, label }) => ({
     week: label,
     pipeline: sum(state.leads.filter((lead) => lead.createdAt.startsWith(key))
       .map((lead) => Math.round(lead.value * 100))) / 100,

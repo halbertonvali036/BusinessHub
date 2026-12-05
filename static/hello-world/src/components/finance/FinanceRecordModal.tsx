@@ -11,7 +11,9 @@ import { t } from '../../i18n';
 export function FinanceRecordModal({ department, onClose }: { department?: Department; onClose: () => void }) {
   const { state, dispatch, actor, toast, busy } = useBusinessHub();
   const [entryType, setEntryType] = useState<'revenue' | 'expense'>('revenue');
-  const title = department ? `Edit ${department.name} budget` : 'Record a transaction';
+  const title = department
+    ? t('Edit {name} budget', { name: department.name })
+    : t('Record a transaction');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);

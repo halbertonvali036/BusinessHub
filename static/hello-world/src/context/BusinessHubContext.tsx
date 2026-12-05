@@ -17,7 +17,7 @@ import type { ForgeViewer } from '../services/forge';
 import { uid } from '../utils/cn';
 import { BrandMark } from '../components/brand/BrandMark';
 import { Button } from '../components/ui/Button';
-import { t } from '../i18n';
+import { setLocale, t } from '../i18n';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -83,7 +83,9 @@ function AppLoadError({ message, onRetry, onSetup }: { message: string; onRetry:
           <AlertTriangle size={20} aria-hidden="true" />
         </span>
         <h1 className="mt-4 text-base font-semibold text-ink">{t("Could not load the workspace")}</h1>
-        <p className="mt-1 text-sm leading-6 text-muted">{message}</p>
+        {/* The message may be an English fallback or a resolver message, so it
+            is translated at render time like other error paragraphs. */}
+        <p className="mt-1 text-sm leading-6 text-muted">{t(message)}</p>
         <Button variant="primary" className="mt-5" onClick={onRetry}>
           {t("Try again")}
         </Button>
@@ -125,6 +127,7 @@ export function BusinessHubProvider({ children }: { children: ReactNode }) {
   const adopt = useCallback((next: WorkspaceSession) => {
     if (sessionRef.current && sessionRef.current.revision > next.revision) return;
     sessionRef.current = next;
+    setLocale(next.workspace.settings.language ?? 'en');
     setSession(next);
     setState(next.workspace);
     setSavedAt(new Date().toISOString());

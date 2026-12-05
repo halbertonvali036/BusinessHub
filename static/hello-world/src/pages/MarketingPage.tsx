@@ -34,7 +34,7 @@ import { formatCurrency, formatDate, formatNumber } from '../utils/format';
 import { CreateCampaignModal } from '../components/workflow/CreateCampaignModal';
 import { EditCampaignModal } from '../components/workflow/EditCampaignModal';
 import { AvatarStack } from '../components/ui/Avatar';
-import { Badge, StatusBadge } from '../components/ui/Badge';
+import { Badge, StatusBadge, statusDefinition } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -47,7 +47,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatCard } from '../components/ui/StatCard';
-import { t } from '../i18n';
+import { t, tCount } from '../i18n';
 
 type MarketingPageProps = {
   navigate: Navigate;
@@ -243,14 +243,14 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
           value={String(totals.active)}
           icon={Megaphone}
           tone="brand"
-          hint={`${state.campaigns.filter((campaign) => campaign.status === 'pending-approval').length} awaiting approval`}
+          hint={tCount(state.campaigns.filter((campaign) => campaign.status === 'pending-approval').length, '{count} awaiting approval', '{count} awaiting approval')}
         />
         <StatCard
           label={t("Budget in market")}
           value={formatCurrency(totals.budget, { compact: true })}
           icon={Wallet}
           tone="info"
-          hint={`${formatCurrency(totals.spend, { compact: true })} spent`}
+          hint={t('{amount} spent', { amount: formatCurrency(totals.spend, { compact: true }) })}
         />
         <StatCard
           label={t("Attributed revenue")}
@@ -265,7 +265,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
           value={formatNumber(totals.leads, true)}
           icon={Users}
           tone="purple"
-          hint={`${formatNumber(totals.conversions, true)} conversions`}
+          hint={tCount(totals.conversions, '{count} conversion', '{count} conversions', { count: formatNumber(totals.conversions, true) })}
         />
       </div>
 
@@ -311,7 +311,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
               <Tooltip
                 formatter={(value, name) => [
                   formatCurrency(Number(value)),
-                  name === 'budget' ? 'Budget' : name === 'spend' ? 'Spend' : 'Revenue',
+                  name === 'budget' ? t('Budget') : name === 'spend' ? t('Spend') : t('Revenue'),
                 ]}
                 labelFormatter={(label) =>
                   chartData.find((point) => point.name === label)?.fullName ?? String(label)
@@ -328,13 +328,13 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
                 iconSize={7}
                 wrapperStyle={{ fontSize: 11, color: chart.axis, paddingTop: 8 }}
               />
-              <Bar dataKey="budget" fill={chart.grid} radius={[3, 3, 0, 0]} name="Budget" />
-              <Bar dataKey="spend" fill={chart.palette.amber} radius={[3, 3, 0, 0]} name="Spend" />
+              <Bar dataKey="budget" fill={chart.grid} radius={[3, 3, 0, 0]} name={t("Budget")} />
+              <Bar dataKey="spend" fill={chart.palette.amber} radius={[3, 3, 0, 0]} name={t("Spend")} />
               <Bar
                 dataKey="revenue"
                 fill={chart.palette.brand}
                 radius={[3, 3, 0, 0]}
-                name="Revenue"
+                name={t("Revenue")}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -344,7 +344,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
       <Card>
         <CardHeader
           title={t("All campaigns")}
-          description={`${filtered.length} of ${state.campaigns.length} campaigns`}
+          description={t('{shown} of {total} campaigns', { shown: filtered.length, total: state.campaigns.length })}
           icon={Megaphone}
           action={
             <div className="flex flex-wrap items-center gap-2">
@@ -376,7 +376,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
               >
                 {STATUS_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -497,7 +497,7 @@ function CampaignDetailModal({
     notify(
       nextStatus === 'paused' ? 'Campaign paused' : 'Campaign resumed',
       'info',
-      `${campaign.name} is now ${nextStatus}.`,
+      t('{name} is now {status}.', { name: campaign.name, status: statusDefinition(nextStatus).label }),
     );
   };
 
@@ -506,7 +506,7 @@ function CampaignDetailModal({
     notify(
       'Campaign deleted',
       'warning',
-      `${campaign.name} and its linked budget request and workflow were removed.`,
+      t('{name} and its linked budget request and workflow were removed.', { name: campaign.name }),
     );
     setDeleteOpen(false);
     onDeleted();
@@ -518,8 +518,8 @@ function CampaignDetailModal({
       <Modal
         open={!editOpen && !deleteOpen}
         onClose={onClose}
-        title={campaign.name}
-        description={`${campaign.code} · ${campaign.channel} · ${campaign.status}`}
+         title={<>{campaign.name}</>}
+        description={`${campaign.code} · ${campaign.channel} · ${statusDefinition(campaign.status).label}`}
         size="xl"
         footer={
           <>
@@ -538,7 +538,7 @@ function CampaignDetailModal({
                 icon={campaign.status === 'paused' ? Play : Pause}
                 onClick={togglePause}
               >
-                {campaign.status === 'paused' ? 'Resume campaign' : 'Pause campaign'}
+                 {t(campaign.status === 'paused' ? 'Resume campaign' : 'Pause campaign')}
               </Button>
             ) : null}
             <Button variant="secondary" onClick={onClose}>
@@ -587,7 +587,7 @@ function CampaignDetailModal({
             <ProgressBar
               value={spendPercent}
               showLabel
-              label={`Budget consumed · ${formatCurrency(campaign.budget - campaign.spend)} remaining`}
+              label={t('Budget consumed · {amount} remaining', { amount: formatCurrency(campaign.budget - campaign.spend) })}
               tone={spendPercent > 100 ? 'danger' : spendPercent > 85 ? 'warning' : 'brand'}
               size="md"
             />
@@ -610,7 +610,7 @@ function CampaignDetailModal({
               <p className="mt-1 text-sm font-medium text-ink">
                 {formatNumber(campaign.conversions)} (
                 {campaign.leads > 0
-                  ? `${Math.round((campaign.conversions / campaign.leads) * 100)}% of leads`
+                  ? t('{percent}% of leads', { percent: Math.round((campaign.conversions / campaign.leads) * 100) })
                   : t("no leads yet")}
                 )
               </p>
@@ -678,8 +678,8 @@ function CampaignDetailModal({
                   {t("Cross-department workflow")}
                 </span>
                 <span className="block text-2xs text-muted">
-                  {workflow.code} · {workflow.status.replace('-', ' ')} ·{' '}
-                  {workflow.assigneeIds.length} {t("assignee(s)")}
+                  {workflow.code} · {statusDefinition(workflow.status).label} ·{' '}
+                  {tCount(workflow.assigneeIds.length, '{count} assignee', '{count} assignees')}
                 </span>
               </span>
               <ExternalLink size={14} className="shrink-0 text-muted" aria-hidden="true" />
@@ -699,7 +699,7 @@ function CampaignDetailModal({
       <ConfirmDialog
         open={deleteOpen}
         title={t("Delete this campaign?")}
-        description={`${campaign.name} will be deleted along with its budget request and workflow. Operational tasks already created will remain in Operations.`}
+        description={t('{name} will be deleted along with its budget request and workflow. Operational tasks already created will remain in Operations.', { name: campaign.name })}
         confirmLabel={t("Delete campaign")}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteOpen(false)}

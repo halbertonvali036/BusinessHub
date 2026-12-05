@@ -20,6 +20,8 @@
  * genuinely has access, otherwise it would report "0 budget" as a fact.
  */
 
+import { translateMessage } from '../../../static/hello-world/src/i18n/messages.tr.js';
+
 const DAY = 86_400_000;
 
 /**
@@ -56,7 +58,11 @@ const round = (value) => Math.round(value * 100) / 100;
 const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 const day = (value) => new Date(value).toISOString().slice(0, 10);
 const daysBetween = (later, earlier) => Math.floor((later - earlier) / DAY);
-const money = (value) => `$${round(value).toLocaleString('en-US')}`;
+const moneyFor = (locale) => {
+  if (locale !== 'tr') return (value) => `$${round(value).toLocaleString('en-US')}`;
+  const format = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 });
+  return (value) => format.format(round(value));
+};
 const countBy = (items, pick) => items.reduce((result, item) => {
   const key = pick(item);
   result[key] = (result[key] ?? 0) + 1;
@@ -72,7 +78,10 @@ const countBy = (items, pick) => items.reduce((result, item) => {
  * @param {number} input.revision  revision the facts were read at
  * @param {number} [input.now]     epoch milliseconds, injectable for tests
  */
-export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
+export function buildAnalysis({ workspace, role, revision, now = Date.now(), locale = 'en' }) {
+  const t = (source, params) => translateMessage(locale, source, params);
+  const money = moneyFor(locale);
+  const count = (number, one, many) => t(locale === 'tr' || number === 1 ? one : many, { count: number });
   const can = capabilities(role);
   const today = day(now);
   const facts = {};
@@ -158,15 +167,15 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'budget-overrun',
         severity: 'critical',
-        title: `${over.length} department${over.length === 1 ? '' : 's'} over budget`,
-        detail: over.map((item) => `${item.name} has spent ${money(item.spent)} of ${money(item.budget)}`).join('; '),
+        title: count(over.length, '{count} department over budget', '{count} departments over budget'),
+        detail: over.map((item) => t('{name} has spent {spent} of {budget}', { name: item.name, spent: money(item.spent), budget: money(item.budget) })).join('; '),
         source: 'Department budgets',
       });
       recommendations.push({
         id: 'freeze-overspend',
         priority: 'high',
         action: 'Freeze discretionary spend in the departments that exceeded their envelope and reforecast the quarter.',
-        rationale: `Recorded overspend: ${over.map((item) => item.name).join(', ')}.`,
+        rationale: t('Recorded overspend: {names}.', { names: over.map((item) => item.name).join(', ') }),
         owner: 'finance',
       });
     }
@@ -176,8 +185,8 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'budget-near-limit',
         severity: 'warning',
-        title: `${nearLimit.length} department${nearLimit.length === 1 ? ' is' : 's are'} at 90% or more of budget`,
-        detail: nearLimit.map((item) => `${item.name} at ${item.utilisationPct}%`).join('; '),
+        title: count(nearLimit.length, '{count} department is at 90% or more of budget', '{count} departments are at 90% or more of budget'),
+        detail: nearLimit.map((item) => t('{name} at {percent}%', { name: item.name, percent: item.utilisationPct })).join('; '),
         source: 'Department budgets',
       });
     }
@@ -186,15 +195,19 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'approval-backlog',
         severity: facts.finance.approvals.pending > 2 ? 'critical' : 'warning',
-        title: `${facts.finance.approvals.pending} budget request${facts.finance.approvals.pending === 1 ? '' : 's'} awaiting a decision`,
-        detail: `${money(facts.finance.totals.pendingApprovalValue)} is blocked; the oldest request has waited ${facts.finance.approvals.oldestPendingDays} day(s).`,
+        title: count(facts.finance.approvals.pending, '{count} budget request awaiting a decision', '{count} budget requests awaiting a decision'),
+        detail: t('{amount} is blocked; the oldest request has waited {days} day(s).', {
+          amount: money(facts.finance.totals.pendingApprovalValue), days: facts.finance.approvals.oldestPendingDays,
+        }),
         source: 'Budget requests',
       });
       recommendations.push({
         id: 'clear-approvals',
         priority: 'high',
         action: 'Review the pending budget queue this week so approved work can start.',
-        rationale: `${facts.finance.approvals.pending} request(s) worth ${money(facts.finance.totals.pendingApprovalValue)} are undecided.`,
+        rationale: t('{count} request(s) worth {amount} are undecided.', {
+          count: facts.finance.approvals.pending, amount: money(facts.finance.totals.pendingApprovalValue),
+        }),
         owner: 'finance',
       });
     }
@@ -234,8 +247,8 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'campaign-budget-exhausted',
         severity: 'warning',
-        title: `${exhausted.length} live campaign${exhausted.length === 1 ? ' has' : 's have'} used 90% or more of budget`,
-        detail: exhausted.map((item) => `${item.name} at ${item.budgetUsedPct}%`).join('; '),
+        title: count(exhausted.length, '{count} live campaign has used 90% or more of budget', '{count} live campaigns have used 90% or more of budget'),
+        detail: exhausted.map((item) => t('{name} at {percent}%', { name: item.name, percent: item.budgetUsedPct })).join('; '),
         source: 'Campaign budgets',
       });
     }
@@ -245,15 +258,15 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'campaign-negative-roi',
         severity: 'warning',
-        title: `${negative.length} campaign${negative.length === 1 ? '' : 's'} below break-even`,
-        detail: negative.map((item) => `${item.name} at ${item.roiPct}% ROI`).join('; '),
+        title: count(negative.length, '{count} campaign below break-even', '{count} campaigns below break-even'),
+        detail: negative.map((item) => t('{name} at {percent}% ROI', { name: item.name, percent: item.roiPct })).join('; '),
         source: 'Campaign performance',
       });
       recommendations.push({
         id: 'rebalance-campaign-spend',
         priority: 'medium',
         action: 'Move budget from the campaigns below break-even into the strongest measured channel.',
-        rationale: `Negative recorded ROI: ${negative.map((item) => item.name).join(', ')}.`,
+        rationale: t('Negative recorded ROI: {names}.', { names: negative.map((item) => item.name).join(', ') }),
         owner: 'marketing',
       });
     }
@@ -286,15 +299,15 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'stale-deals',
         severity: 'warning',
-        title: `${overdueDeals.length} open deal${overdueDeals.length === 1 ? '' : 's'} passed the forecast close date`,
-        detail: overdueDeals.map((deal) => `${deal.name} (${money(deal.value)}, ${deal.stage})`).join('; '),
+        title: count(overdueDeals.length, '{count} open deal passed the forecast close date', '{count} open deals passed the forecast close date'),
+        detail: overdueDeals.map((deal) => `${deal.name} (${money(deal.value)}, ${t(deal.stage)})`).join('; '),
         source: 'Deals',
       });
       recommendations.push({
         id: 'deal-review',
         priority: 'medium',
         action: 'Run a deal review on the opportunities that missed their forecast close date.',
-        rationale: `${overdueDeals.length} open deal(s) are past the recorded close date.`,
+        rationale: t('{count} open deal(s) are past the recorded close date.', { count: overdueDeals.length }),
         owner: 'sales',
       });
     }
@@ -304,7 +317,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'customer-risk',
         severity: 'warning',
-        title: `${atRisk.length} customer account${atRisk.length === 1 ? '' : 's'} flagged at risk`,
+        title: count(atRisk.length, '{count} customer account flagged at risk', '{count} customer accounts flagged at risk'),
         detail: `${atRisk.map((customer) => customer.name).join(', ')} (${money(atRisk.reduce((total, customer) => total + customer.arr, 0))} ARR).`,
         source: 'Customers',
       });
@@ -327,8 +340,8 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
   if (delayedProjects.length) {
     risks.push({
       id: 'delayed-projects', severity: 'warning',
-      title: `${delayedProjects.length} project(s) past their due date`,
-      detail: delayedProjects.map((project) => `${project.key} due ${project.dueDate}`).join('; '),
+      title: t('{count} project(s) past their due date', { count: delayedProjects.length }),
+      detail: delayedProjects.map((project) => t('{key} due {date}', { key: project.key, date: project.dueDate })).join('; '),
       source: 'Projects',
     });
   }
@@ -369,15 +382,17 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
     risks.push({
       id: 'overdue-tasks',
       severity: overdueTasks.length > 3 ? 'critical' : 'warning',
-      title: `${overdueTasks.length} task${overdueTasks.length === 1 ? ' is' : 's are'} overdue`,
-      detail: overdueTasks.slice(0, 8).map((task) => `${task.key} (${task.title}) due ${task.dueDate}`).join('; '),
+      title: count(overdueTasks.length, '{count} task is overdue', '{count} tasks are overdue'),
+      detail: overdueTasks.slice(0, 8).map((task) => t('{key} ({title}) due {date}', {
+        key: task.key, title: task.title, date: task.dueDate,
+      })).join('; '),
       source: 'Tasks',
     });
     recommendations.push({
       id: 'recover-overdue',
       priority: 'high',
       action: 'Re-plan or reassign the overdue tasks and reset realistic due dates with the delivery team.',
-      rationale: `${overdueTasks.length} open task(s) are past their recorded due date.`,
+      rationale: t('{count} open task(s) are past their recorded due date.', { count: overdueTasks.length }),
       owner: 'operations',
     });
   }
@@ -386,7 +401,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
     risks.push({
       id: 'blocked-projects',
       severity: 'critical',
-      title: `${blockedProjects.length} project${blockedProjects.length === 1 ? ' is' : 's are'} blocked`,
+      title: count(blockedProjects.length, '{count} project is blocked', '{count} projects are blocked'),
       detail: blockedProjects.map((project) => `${project.key} ${project.name}`).join('; '),
       source: 'Projects',
     });
@@ -396,8 +411,8 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
     risks.push({
       id: 'jira-unconfirmed',
       severity: 'warning',
-      title: `${pendingJira.length} Jira issue creation${pendingJira.length === 1 ? ' has' : 's have'} no confirmed result`,
-      detail: 'These tasks need "Find created issue" in Operations before another create is attempted.',
+      title: count(pendingJira.length, '{count} Jira issue creation has no confirmed result', '{count} Jira issue creations have no confirmed result'),
+      detail: t('These tasks need "Find created issue" in Operations before another create is attempted.'),
       source: 'Jira integration',
     });
   }
@@ -426,7 +441,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
     }, {});
     const bottlenecks = Object.entries(stageGroups).map(([stage, items]) => ({
       stage,
-      stageLabel: STAGE_LABELS[stage] ?? stage,
+      stageLabel: t(STAGE_LABELS[stage] ?? stage),
       active: items.length,
       averageDaysInStage: round(items.reduce((sum, item) => sum + item.daysInStage, 0) / items.length),
       longestDaysInStage: Math.max(...items.map((item) => item.daysInStage)),
@@ -440,13 +455,17 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       const campaign = campaigns.find((item) => item.id === workflow.campaignId);
       const project = projects.find((item) => item.workflowId === workflow.id);
       if (workflow.status === 'in-flight' && !project) {
-        inconsistencies.push(`${workflow.code} is in flight without a delivery project`);
+        inconsistencies.push(t('{code} is in flight without a delivery project', { code: workflow.code }));
       }
       if (workflow.status === 'completed' && project && project.status !== 'completed') {
-        inconsistencies.push(`${workflow.code} is complete but project ${project.key} is ${project.status}`);
+        inconsistencies.push(t('{code} is complete but project {key} is {status}', {
+          code: workflow.code, key: project.key, status: t(project.status),
+        }));
       }
       if (campaign && workflow.status === 'in-flight' && !['active', 'paused'].includes(campaign.status)) {
-        inconsistencies.push(`${workflow.code} is in flight but campaign ${campaign.name} is ${campaign.status}`);
+        inconsistencies.push(t('{code} is in flight but campaign {name} is {status}', {
+          code: workflow.code, name: campaign.name, status: t(campaign.status),
+        }));
       }
     }
 
@@ -466,8 +485,10 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       recommendations.push({
         id: 'relieve-bottleneck',
         priority: worstStage.averageDaysInStage >= 14 ? 'high' : 'medium',
-        action: `Review the ${worstStage.stageLabel} stage, where active workflows wait the longest on average, and agree the next hand-off date with the owning department.`,
-        rationale: `${worstStage.active} active workflow(s) average ${worstStage.averageDaysInStage} day(s) in ${worstStage.stageLabel}; the longest is ${worstStage.workflows[0]}.`,
+        action: t('Review the {stage} stage, where active workflows wait the longest on average, and agree the next hand-off date with the owning department.', { stage: worstStage.stageLabel }),
+        rationale: t('{count} active workflow(s) average {days} day(s) in {stage}; the longest is {record}.', {
+          count: worstStage.active, days: worstStage.averageDaysInStage, stage: worstStage.stageLabel, record: worstStage.workflows[0],
+        }),
         owner: 'operations',
       });
     }
@@ -476,15 +497,15 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'stalled-workflows',
         severity: 'warning',
-        title: `${stalled.length} active workflow${stalled.length === 1 ? ' has' : 's have'} not moved for 14 days`,
-        detail: stalled.map((workflow) => `${workflow.code} at ${workflow.currentStage}`).join('; '),
+        title: count(stalled.length, '{count} active workflow has not moved for 14 days', '{count} active workflows have not moved for 14 days'),
+        detail: stalled.map((workflow) => t('{code} at {stage}', { code: workflow.code, stage: t(workflow.currentStage) })).join('; '),
         source: 'Workflows',
       });
       recommendations.push({
         id: 'unstall-workflows',
         priority: 'medium',
         action: 'Contact the department that owns each stalled stage and agree the next hand-off date.',
-        rationale: `${stalled.length} workflow(s) have had no recorded stage change for 14 days or more.`,
+        rationale: t('{count} workflow(s) have had no recorded stage change for 14 days or more.', { count: stalled.length }),
         owner: 'operations',
       });
     }
@@ -494,7 +515,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'awaiting-hr',
         severity: 'warning',
-        title: `${awaitingHr.length} approved campaign${awaitingHr.length === 1 ? ' needs' : 's need'} a delivery team`,
+        title: count(awaitingHr.length, '{count} approved campaign needs a delivery team', '{count} approved campaigns need a delivery team'),
         detail: awaitingHr.map((workflow) => workflow.name).join('; '),
         source: 'Workflows',
       });
@@ -502,7 +523,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
         id: 'staff-workflows',
         priority: 'high',
         action: 'Assign an eligible delivery team so Operations can start planning.',
-        rationale: `${awaitingHr.length} workflow(s) are waiting at the HR assignment stage.`,
+        rationale: t('{count} workflow(s) are waiting at the HR assignment stage.', { count: awaitingHr.length }),
         owner: 'hr',
       });
     }
@@ -511,7 +532,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'workflow-inconsistency',
         severity: 'warning',
-        title: `${inconsistencies.length} cross-department record mismatch${inconsistencies.length === 1 ? '' : 'es'}`,
+        title: count(inconsistencies.length, '{count} cross-department record mismatch', '{count} cross-department record mismatches'),
         detail: inconsistencies.slice(0, 5).join('; '),
         source: 'Workflows',
       });
@@ -570,7 +591,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       risks.push({
         id: 'workload-concentration',
         severity: 'warning',
-        title: `${overloaded.length} person${overloaded.length === 1 ? ' is' : 's are'} carrying 5 or more open tasks`,
+        title: count(overloaded.length, '{count} person is carrying 5 or more open tasks', '{count} people are carrying 5 or more open tasks'),
         detail: overloaded.map((item) => `${item.name} (${item.openTasks})`).join('; '),
         source: 'Tasks and employees',
       });
@@ -578,7 +599,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
         id: 'rebalance-workload',
         priority: 'medium',
         action: 'Rebalance open tasks away from the most loaded people before the next due date.',
-        rationale: `Recorded open task counts: ${overloaded.map((item) => `${item.name} ${item.openTasks}`).join(', ')}.`,
+        rationale: t('Recorded open task counts: {people}.', { people: overloaded.map((item) => `${item.name} ${item.openTasks}`).join(', ') }),
         owner: 'operations',
       });
     }
@@ -591,7 +612,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
       id: 'assign-owners',
       priority: 'low',
       action: 'Give every open task a named owner so accountability is explicit.',
-      rationale: `${unassignedTasks.length} open task(s) have no assignee.`,
+      rationale: t('{count} open task(s) have no assignee.', { count: unassignedTasks.length }),
       owner: 'operations',
     });
   }
@@ -609,7 +630,7 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
     rank: index + 1,
     id: item.id,
     priority: item.priority,
-    action: item.action,
+    action: t(item.action),
     rationale: item.rationale,
     owner: item.owner,
   }));
@@ -621,17 +642,17 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
     currency: 'USD',
     asOfDate: today,
     facts,
-    risks,
-    recommendations,
+    risks: risks.map((item) => ({ ...item, source: t(item.source) })),
+    recommendations: recommendations.map((item) => ({ ...item, action: t(item.action) })),
     nextActions,
     restricted,
     notes: [
       'All counts cover only records visible to this role, not necessarily the entire company.',
-      `Workspace source: ${workspace.meta?.dataSource ?? 'workspace'}; persisted demo records remain fictional.`,
+      t('Workspace source: {source}; persisted demo records remain fictional.', { source: t(workspace.meta?.dataSource ?? 'workspace') }),
       'Facts are read directly from the BusinessHub database at the stated revision.',
       'Recommendations are deterministic rules applied to those facts, not model output.',
       'No business record, figure or statistic in this document is generated by a language model.',
-    ],
+    ].map((note) => t(note)),
   };
 }
 
@@ -639,7 +660,9 @@ export function buildAnalysis({ workspace, role, revision, now = Date.now() }) {
  * Executive report: a stable, printable subset of the analysis. Sections are
  * omitted when the caller's role cannot read them.
  */
-export function buildReport(analysis) {
+export function buildReport(analysis, locale = 'en') {
+  const t = (source, params) => translateMessage(locale, source, params);
+  const money = moneyFor(locale);
   const { facts, risks, recommendations } = analysis;
   const sections = [];
   if (facts.finance) {
@@ -647,9 +670,9 @@ export function buildReport(analysis) {
       id: 'financial',
       title: 'Financial position',
       facts: [
-        `Budget ${money(facts.finance.totals.budget)}; spent ${money(facts.finance.totals.spent)}.`,
-        `${facts.finance.approvals.pending} budget request(s) pending worth ${money(facts.finance.totals.pendingApprovalValue)}.`,
-        `Posted revenue ${money(facts.finance.totals.postedRevenue)}; posted expenses ${money(facts.finance.totals.postedExpenses)}.`,
+        t('Budget {budget}; spent {spent}.', { budget: money(facts.finance.totals.budget), spent: money(facts.finance.totals.spent) }),
+        t('{count} budget request(s) pending worth {amount}.', { count: facts.finance.approvals.pending, amount: money(facts.finance.totals.pendingApprovalValue) }),
+        t('Posted revenue {revenue}; posted expenses {expenses}.', { revenue: money(facts.finance.totals.postedRevenue), expenses: money(facts.finance.totals.postedExpenses) }),
       ],
     });
   }
@@ -658,7 +681,9 @@ export function buildReport(analysis) {
       id: 'marketing',
       title: 'Marketing',
       facts: [
-        `${facts.marketing.liveCampaigns} live campaign(s); spend ${money(facts.marketing.spend)}; attributed revenue ${money(facts.marketing.revenue)}.`,
+        t('{count} live campaign(s); spend {spend}; attributed revenue {revenue}.', {
+          count: facts.marketing.liveCampaigns, spend: money(facts.marketing.spend), revenue: money(facts.marketing.revenue),
+        }),
       ],
     });
   }
@@ -667,8 +692,12 @@ export function buildReport(analysis) {
       id: 'sales',
       title: 'Sales',
       facts: [
-        `Open pipeline ${money(facts.sales.pipeline)} across ${facts.sales.openDeals} deal(s); weighted forecast ${money(facts.sales.weightedPipeline)}.`,
-        `Customer ARR ${money(facts.sales.customers.arr)}; ${facts.sales.customers.byHealth['at-risk'] ?? 0} account(s) at risk.`,
+        t('Open pipeline {amount} across {count} deal(s); weighted forecast {forecast}.', {
+          amount: money(facts.sales.pipeline), count: facts.sales.openDeals, forecast: money(facts.sales.weightedPipeline),
+        }),
+        t('Customer ARR {amount}; {count} account(s) at risk.', {
+          amount: money(facts.sales.customers.arr), count: facts.sales.customers.byHealth['at-risk'] ?? 0,
+        }),
       ],
     });
   }
@@ -677,8 +706,8 @@ export function buildReport(analysis) {
       id: 'delivery',
       title: 'Delivery',
       facts: [
-        `${facts.delivery.projects.total} project(s), ${facts.delivery.projects.byStatus.blocked ?? 0} blocked.`,
-        `${facts.delivery.tasks.open} open task(s), ${facts.delivery.tasks.overdue} overdue, ${facts.delivery.tasks.jiraLinked} linked to Jira.`,
+        t('{total} project(s), {blocked} blocked.', { total: facts.delivery.projects.total, blocked: facts.delivery.projects.byStatus.blocked ?? 0 }),
+        t('{open} open task(s), {overdue} overdue, {jiraLinked} linked to Jira.', facts.delivery.tasks),
       ],
     });
   }
@@ -687,8 +716,8 @@ export function buildReport(analysis) {
       id: 'workflows',
       title: 'Cross-department workflows',
       facts: [
-        `${facts.workflows.active} active workflow(s); ${facts.workflows.stalled} stalled for 14 days or more.`,
-        `${facts.workflows.inconsistencies.length} record mismatch(es) between campaign, workflow and project.`,
+        t('{active} active workflow(s); {stalled} stalled for 14 days or more.', facts.workflows),
+        t('{count} record mismatch(es) between campaign, workflow and project.', { count: facts.workflows.inconsistencies.length }),
       ],
     });
   }
@@ -697,14 +726,14 @@ export function buildReport(analysis) {
       id: 'people',
       title: 'People and workload',
       facts: [
-        `${facts.people.total} employee(s); ${facts.people.overloaded.length} carrying 5 or more open tasks.`,
-        `${facts.people.unassignedTasks} open task(s) without an owner.`,
+        t('{count} employee(s); {overloaded} carrying 5 or more open tasks.', { count: facts.people.total, overloaded: facts.people.overloaded.length }),
+        t('{count} open task(s) without an owner.', { count: facts.people.unassignedTasks }),
       ],
     });
   }
   return {
     ...analysis,
-    sections,
+    sections: sections.map((section) => ({ ...section, title: t(section.title) })),
     summary: {
       risks: risks.length,
       criticalRisks: risks.filter((risk) => risk.severity === 'critical').length,

@@ -261,6 +261,9 @@ function settleWorkflowProgress(
         note: allDone
           ? `All ${projectTasks.length} operational tasks completed. Workflow closed.`
           : 'Delivery reopened because the project no longer has a complete set of tasks.',
+        systemNote: allDone
+          ? { source: 'All {count} operational tasks completed. Workflow closed.', params: { count: projectTasks.length } }
+          : { source: 'Delivery reopened because the project no longer has a complete set of tasks.' },
       },
     ],
   };
@@ -402,6 +405,7 @@ export function businessHubReducer(state: WorkspaceState, action: BusinessHubAct
             byId: actor.id,
             byName: actor.name,
             note: `Campaign created with a $${input.budget.toLocaleString('en-US')} budget request.`,
+            systemNote: { source: 'Campaign created with a {amount} budget request.', amountCents: Math.round(input.budget * 100) },
           },
           {
             id: uid('EVT'),
@@ -410,6 +414,7 @@ export function businessHubReducer(state: WorkspaceState, action: BusinessHubAct
             byId: actor.id,
             byName: actor.name,
             note: `Budget request ${requestId} submitted to Finance for approval.`,
+            systemNote: { source: 'Budget request {id} submitted to Finance for approval.', params: { id: requestId } },
           },
         ],
       };
@@ -548,6 +553,12 @@ export function businessHubReducer(state: WorkspaceState, action: BusinessHubAct
                 (approved
                   ? `Budget of $${request.amount.toLocaleString('en-US')} approved. HR can now assign the delivery team.`
                   : `Budget of $${request.amount.toLocaleString('en-US')} rejected.`),
+              ...(action.note.trim() ? {} : { systemNote: {
+                source: approved
+                  ? 'Budget of {amount} approved. HR can now assign the delivery team.'
+                  : 'Budget of {amount} rejected.',
+                amountCents: Math.round(request.amount * 100),
+              } }),
             },
           ],
         };
@@ -688,6 +699,10 @@ export function businessHubReducer(state: WorkspaceState, action: BusinessHubAct
             byId: action.actor.id,
             byName: action.actor.name,
             note: `${action.employeeIds.length} team member(s) assigned: ${names}. Operations can now build the delivery plan.`,
+            systemNote: {
+              source: 'Team members assigned: {names} ({count}). Operations can now build the delivery plan.',
+              params: { names, count: action.employeeIds.length },
+            },
           },
         ],
       };
@@ -786,6 +801,10 @@ export function businessHubReducer(state: WorkspaceState, action: BusinessHubAct
             byId: action.actor.id,
             byName: action.actor.name,
             note: `Project ${projectId} (${projectKey}) created with ${newTasks.length} tasks. Connect a Jira project to create issues.`,
+            systemNote: {
+              source: 'Project {id} ({key}) created with {count} tasks. Connect a Jira project to create issues.',
+              params: { id: projectId, key: projectKey, count: newTasks.length },
+            },
           },
         ],
       };

@@ -102,6 +102,7 @@ export function createRoleConsole({ service, directory }) {
       return {
         revision: session.revision, accountId: session.accountId,
         role: session.role, actualRole: session.actualRole ?? session.role,
+        language: session.workspace.settings.language ?? 'en',
         preview: Boolean(previewRole), readOnly: Boolean(previewRole),
         permissions: permissions(session.role), dashboard: dashboard(session),
         roles: roles.map((value) => ({ value, label: roleNames[value] })),

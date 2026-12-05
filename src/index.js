@@ -15,9 +15,11 @@ import { createDirectory } from './backend/directory.js';
 import { createRoleConsole } from './backend/roles.js';
 import { createIntelligenceService } from './backend/intelligence/service.js';
 import { createIntelligenceQuota } from './backend/intelligence/quota.js';
+import { createRiskMonitor } from './backend/risk-monitor.js';
 
 const resolver = new Resolver();
 const repository = createRevisionRepository(sql);
+const monitorRisks = createRiskMonitor(repository);
 const directory = createDirectory((path, options) => api.asUser().requestJira(path, options));
 const service = createWorkspaceService(repository, { eligibleUser: directory.eligibleUser });
 const roleConsole = createRoleConsole({ service, directory });
@@ -66,7 +68,7 @@ define('jira.transition', jira.transition);
 // read-only except for the explicit prepare/confirm pair, which reuses the same
 // validated workspace command path as the rest of the app.
 define('assistant.insights', agent.insights);
-define('intelligence.report', intelligence.report);
+define('intelligence.report', (account, payload) => intelligence.report(account, payload, { localized: true }));
 define('intelligence.scenario', intelligence.scenario);
 define('assistant.prepareTask', agent.prepareTask);
 define('assistant.confirmTask', agent.confirmTask);
@@ -152,9 +154,19 @@ export async function migrateStorage() {
   try {
     await migrate();
     await repository.compact();
+    console.info('BusinessHub SQL maintenance completed.');
   } catch {
     console.error('BusinessHub schema migration failed.');
     // Report invocation failure without SQL SDK internals.
     throw new Error('BusinessHub schema migration failed.');
+  }
+}
+
+export async function scanRisks() {
+  try {
+    const created = await monitorRisks();
+    console.info(`BusinessHub scheduled risk scan completed (${created} new alerts).`);
+  } catch {
+    throw new Error('BusinessHub risk scan failed.');
   }
 }

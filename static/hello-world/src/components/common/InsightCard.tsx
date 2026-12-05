@@ -65,20 +65,20 @@ export function InsightCard({ insight, navigate, compact = false, className }: I
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-1.5">
-            <p className="text-xs font-semibold leading-5 text-ink">{insight.title}</p>
+            <p className="text-xs font-semibold leading-5 text-ink">{t(insight.title)}</p>
             <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted">
               {t("Rule-based")}
             </span>
           </div>
           <p className={cn('mt-0.5 text-2xs leading-4 text-muted', compact && 'line-clamp-2')}>
-            {insight.body}
+            {t(insight.body)}
           </p>
           {!compact ? (
             <div className="mt-2 flex items-start gap-1.5 rounded-md bg-raised/70 px-2.5 py-1.5">
               <Lightbulb size={11} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
               <p className="text-2xs leading-4 text-muted">
                 <span className="font-medium text-ink">{t("Recommended:")} </span>
-                {insight.recommendation}
+                {t(insight.recommendation)}
               </p>
             </div>
           ) : null}

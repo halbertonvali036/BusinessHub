@@ -1,4 +1,5 @@
 import { invokeWorkspace } from './repository';
+import { t } from '../i18n';
 
 /**
  * Client for the BusinessHub AI assistant.
@@ -370,11 +371,14 @@ export async function rovoStatus(): Promise<RovoStatus> {
  */
 export async function openRovo(prompt?: string): Promise<void> {
   const { rovo } = await import('@forge/bridge');
+  const language = t('Answer in English.');
   await rovo.open({
     type: 'forge',
     agentKey: ROVO_AGENT.key,
     agentName: ROVO_AGENT.name,
-    ...(prompt && prompt.trim() ? { prompt: prompt.trim() } : {}),
+    prompt: prompt?.trim()
+      ? `${language}\n${prompt.trim()}`
+      : `${language} ${t('Give me an executive summary of business health.')}`,
   });
 }
 

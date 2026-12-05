@@ -287,6 +287,7 @@ export type Notification = {
   type: NotificationType;
   departmentId?: DepartmentId;
   route?: string;
+  risk?: { rule: string; count: number };
 };
 
 export type WorkflowStage =
@@ -314,6 +315,7 @@ export type WorkflowEvent = {
   byId: string;
   byName: string;
   note: string;
+  systemNote?: { source: string; params?: Record<string, string | number>; amountCents?: number };
 };
 
 export type Workflow = {
@@ -347,9 +349,11 @@ export type NotificationPreferences = {
   taskAssignments: boolean;
   weeklyDigest: boolean;
   mentions: boolean;
+  riskAlerts?: boolean;
 };
 
 export type Settings = {
+  language?: 'en' | 'tr';
   theme: ThemeMode;
   orgName: string;
   currency: 'USD' | 'EUR' | 'GBP';

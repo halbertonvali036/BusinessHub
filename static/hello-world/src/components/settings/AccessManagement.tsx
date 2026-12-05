@@ -38,7 +38,7 @@ export function AccessManagement() {
       <CardHeader title={t("Roles and permissions")} icon={ShieldCheck}
         description={t("Grant a role to a known Atlassian account ID. The account must sign in to Jira to use it.")} />
       <CardBody className="space-y-4">
-        {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+        {error && <p role="alert" className="text-xs text-danger">{t(error)}</p>}
         <form className="space-y-3" onSubmit={(event) => {
           event.preventDefault();
           if (account.trim() && account.trim() !== accountId) setPending({ account: account.trim(), role });
@@ -53,7 +53,7 @@ export function AccessManagement() {
           {accounts.map((member) => (
             <li key={member.account} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span className="min-w-0 break-all">
-                {member.account} · {roles.find((item) => item.value === member.role)?.label}
+                {member.account} · {t(roles.find((item) => item.value === member.role)?.label ?? '')}
               </span>
               {member.account !== accountId && <Button size="xs" disabled={busy}
                 onClick={() => setPending({ account: member.account, role: null })}>{t("Revoke")}</Button>}
@@ -61,9 +61,11 @@ export function AccessManagement() {
           ))}
         </ul>
       </CardBody>
-      <ConfirmDialog open={Boolean(pending)} title={pending?.role ? 'Grant workspace access?' : 'Revoke workspace access?'}
-        description={`${pending?.account ?? ''} · ${pending?.role ?? 'Remove all workspace access'}`}
-        confirmLabel={pending?.role ? 'Grant access' : 'Revoke access'}
+      <ConfirmDialog open={Boolean(pending)} title={t(pending?.role ? 'Grant workspace access?' : 'Revoke workspace access?')}
+        description={pending?.role
+          ? `${pending?.account ?? ''} · ${pending.role}`
+          : t('{account} · Remove all workspace access', { account: pending?.account ?? '' })}
+        confirmLabel={t(pending?.role ? 'Grant access' : 'Revoke access')}
         onCancel={() => setPending(null)}
         onConfirm={async () => {
           if (!pending || !await dispatch({ type: 'SET_ROLE', ...pending })) return;

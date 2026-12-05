@@ -5,6 +5,7 @@ import {
   Modal, ModalHeader, ModalTitle, ModalBody, ModalFooter, ModalTransition,
 } from '@forge/react';
 import { invoke, rovo, router } from '@forge/bridge';
+import { consoleDate, consoleTranslator } from '../console/i18n.js';
 
 /** Native UI Kit workspace. Business facts never come from local demo data.
  * Rovo owns conversational continuity; this view presents deterministic
@@ -17,10 +18,14 @@ async function call(name, payload = {}) {
     ? response.message : 'Request unavailable. Try again.');
   return response.data;
 }
-const options = (values) => values.map((value) => ({ label: value, value }));
 const print = (value) => JSON.stringify(value, null, 2);
+const DEFAULT_QUESTION = 'Analyze the delayed campaign, explain its recorded dependencies and compare mitigations using evidence.';
 
-export default function Intelligence() {
+export default function Intelligence({ locale = 'en' }) {
+  const t = consoleTranslator(locale);
+  const option = (value) => ({ label: t(value || 'all'), value });
+  const numberFormat = new Intl.NumberFormat(locale === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 2 });
+  const format = (value) => typeof value === 'number' ? numberFormat.format(value) : String(value);
   const [report, setReport] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -33,8 +38,10 @@ export default function Intelligence() {
   const [kind, setKind] = useState('budget');
   const [entity, setEntity] = useState('');
   const [value, setValue] = useState('0');
+  const assumption = Number(locale === 'tr' ? value.replace(',', '.') : value);
   const [scenarios, setScenarios] = useState([]);
-  const [question, setQuestion] = useState('Analyze the delayed campaign, explain its recorded dependencies and compare mitigations using evidence.');
+  const [draftQuestion, setQuestion] = useState(null);
+  const question = draftQuestion ?? t(DEFAULT_QUESTION);
   const [proposal, setProposal] = useState(null);
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
@@ -43,6 +50,7 @@ export default function Intelligence() {
   const [jira, setJira] = useState(false);
   const pending = useRef(false);
   const alive = useRef(true);
+  const reportLocale = useRef(null);
   async function run(operation) {
     if (pending.current) return;
     pending.current = true; setBusy(true); setError('');
@@ -63,158 +71,164 @@ export default function Intelligence() {
   }
   useEffect(() => {
     alive.current = true;
-    void run(load);
     return () => { alive.current = false; };
   }, []);
+  useEffect(() => {
+    // The resolver formats dynamic evidence in the saved account language.
+    // If a request is in flight, wait for it to settle before refreshing.
+    if (busy || reportLocale.current === locale) return;
+    reportLocale.current = locale;
+    void run(load);
+  }, [busy, locale]);
   const entities = report?.scenarioOptions[kind] ?? [];
   const canAct = ['admin', 'operations'].includes(report?.role);
   async function ask() {
     if (!await rovo.isEnabled()) throw new Error('Rovo must be activated on this site. Recorded intelligence remains available.');
     const filters = { department: report.department, ...report.period, workflowCode: report.workflowCode };
     await rovo.open({ type: 'forge', agentKey: 'businesshub-ai', agentName: 'BusinessHub AI',
-      prompt: `${question}\nUse enterprise-report and simulate-scenario when relevant. Cite evidence IDs and revision. Applied filters: ${JSON.stringify(filters)}.` });
+      prompt: `${t('Answer in English.')}\n${question}\nUse enterprise-report and simulate-scenario when relevant. Cite evidence IDs and revision. Applied filters: ${JSON.stringify(filters)}.` });
   }
   return <Stack space="space.200">
-    <Heading size="large">BusinessHub Enterprise Intelligence</Heading>
-    <Text>Recorded evidence · Transparent risk rules · Read-only scenarios · Human-confirmed actions</Text>
+    <Heading size="large">{t('BusinessHub Enterprise Intelligence')}</Heading>
+    <Text>{t('Recorded evidence · Transparent risk rules · Read-only scenarios · Human-confirmed actions')}</Text>
     <ButtonGroup>
-      <Button isDisabled={busy} onClick={() => void run(load)}>Refresh intelligence</Button>
+      <Button isDisabled={busy} onClick={() => void run(load)}>{t('Refresh intelligence')}</Button>
       <Button isDisabled={busy} onClick={() => void run(async () => {
         await router.navigate({ target: 'module', moduleKey: 'businesshub-hello-world-page' });
-      })}>Open BusinessHub</Button>
+      })}>{t('Open BusinessHub')}</Button>
     </ButtonGroup>
-    {busy && <Spinner label="Loading intelligence" />}
-    {error && <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>}
-    {notice && <SectionMessage appearance="success"><Text>{notice}</Text></SectionMessage>}
-    <Label labelFor="department">Department</Label>
-    <Select inputId="department" isDisabled={busy} value={{ label: department || 'all', value: department }}
-      options={options(['', 'hr', 'finance', 'marketing', 'sales', 'operations']).map((o) => ({ ...o, label: o.label || 'all' }))}
+    {busy && <Spinner label={t('Loading intelligence')} />}
+    {error && <SectionMessage appearance="error"><Text>{t(error)}</Text></SectionMessage>}
+    {notice && <SectionMessage appearance="success"><Text>{t(notice)}</Text></SectionMessage>}
+    <Label labelFor="department">{t('Department')}</Label>
+    <Select inputId="department" isDisabled={busy} value={option(department)}
+      options={['', 'hr', 'finance', 'marketing', 'sales', 'operations'].map(option)}
       onChange={(o) => setDepartment(o?.value ?? '')} />
-    <Label labelFor="period">Report period</Label>
-    <Select inputId="period" isDisabled={busy} value={{ label: period, value: period }}
-      options={options(['daily', 'weekly', 'monthly', 'quarterly', 'custom'])} onChange={(o) => setPeriod(o?.value ?? 'monthly')} />
+    <Label labelFor="period">{t('Report period')}</Label>
+    <Select inputId="period" isDisabled={busy} value={option(period)}
+      options={['daily', 'weekly', 'monthly', 'quarterly', 'custom'].map(option)} onChange={(o) => setPeriod(o?.value ?? 'monthly')} />
     {period === 'custom' && <Stack space="space.100">
-      <Label labelFor="from">From (UTC)</Label><DatePicker id="from" value={from} onChange={setFrom} />
-      <Label labelFor="to">To (UTC)</Label><DatePicker id="to" value={to} onChange={setTo} />
+      <Label labelFor="from">{t('From (UTC)')}</Label><DatePicker id="from" value={from} onChange={setFrom} />
+      <Label labelFor="to">{t('To (UTC)')}</Label><DatePicker id="to" value={to} onChange={setTo} />
     </Stack>}
-    <Label labelFor="workflow-code">Exact workflow code (optional)</Label>
+    <Label labelFor="workflow-code">{t('Exact workflow code (optional)')}</Label>
     <Textfield id="workflow-code" value={workflowCode} maxLength={64} onChange={(e) => setWorkflowCode(e.target.value)} />
-    <Text>Use Refresh intelligence to apply filters. Period filters apply to posted transactions; risks remain current.</Text>
+    <Text>{t('Use Refresh intelligence to apply filters. Period filters apply to posted transactions; risks remain current.')}</Text>
     <ButtonGroup>{['Overview', 'Risk centre', 'Dependencies', 'Scenarios', 'Reports', 'Evidence', 'Action centre'].map((name) =>
-      <Button key={name} appearance={tab === name ? 'primary' : 'default'} onClick={() => setTab(name)}>{name}</Button>)}</ButtonGroup>
-    {report && <Stack space="space.200">
-      <Text>{report.dataSource === 'demo' ? 'FICTIONAL DEMO RECORDS' : 'Persisted workspace records'} · Revision {report.revision} · {report.role} · {report.generatedAt}</Text>
+      <Button key={name} appearance={tab === name ? 'primary' : 'default'} onClick={() => setTab(name)}>{t(name)}</Button>)}</ButtonGroup>
+    {report && reportLocale.current === locale && <Stack space="space.200">
+      <Text>{t(report.dataSource === 'demo' ? 'Fictional demo data' : 'Persisted workspace records')} · {t('Revision {revision}', { revision: report.revision })} · {t(report.role)} · {consoleDate(report.generatedAt, locale)}</Text>
       {tab === 'Overview' && <Stack space="space.200">
-        <Heading size="medium">Executive briefing</Heading>
-        <Text>{report.riskCount} rule-based risks in the selected department. These are priorities, not failure probabilities.</Text>
-        <Text>Ledger window: {report.period.from} to {report.period.to}. All other findings describe the current snapshot.</Text>
+        <Heading size="medium">{t('Executive briefing')}</Heading>
+        <Text>{t('Rule-based risks: {count}. These scores indicate priority.', { count: report.riskCount })}</Text>
+        <Text>{t('Ledger window: {from} to {to}. Other findings describe the current snapshot.', report.period)}</Text>
         {report.metrics.map((metric) => <Text key={metric.label}>
-          {metric.label}: {metric.value} · {metric.population} visible records.
+          {t('{label}: {value} · Visible records: {count}', { label: t(metric.label), value: format(metric.value), count: format(metric.population) })}
         </Text>)}
-        <Label labelFor="question">Question for native Rovo</Label>
+        <Label labelFor="question">{t('Question for native Rovo')}</Label>
         <Textfield id="question" value={question} maxLength={1000} onChange={(e) => setQuestion(e.target.value)} />
-        <Button isDisabled={busy || !question.trim()} onClick={() => void run(ask)}>Analyze in Rovo</Button>
-        <Text>Conversation and follow-ups take place in native Rovo. This page does not generate model responses.</Text>
-        {report.recommendations.slice(0, 3).map((r) => <SectionMessage key={r.id} title={`Priority ${r.rank} · ${r.owner}`}>
-          <Text>{r.action}</Text><Text>Evidence: {r.evidence.join(', ')}</Text>
-          <Text>{r.expectedImpact} Suggested review: {r.suggestedReviewDate}.</Text>
-          <Text>Success criterion: {r.success}</Text>
+        <Button isDisabled={busy || !question.trim()} onClick={() => void run(ask)}>{t('Analyze in Rovo')}</Button>
+        <Text>{t('Conversation and follow-ups take place in native Rovo. This page does not generate model responses.')}</Text>
+        {report.recommendations.slice(0, 3).map((r) => <SectionMessage key={r.id} title={t('Priority {rank} · {owner}', { rank: r.rank, owner: t(r.owner) })}>
+          <Text>{t(r.action)}</Text><Text>{t('Evidence')}: {r.evidence.join(', ')}</Text>
+          <Text>{t(r.expectedImpact)} {t('Suggested review: {date}.', { date: r.suggestedReviewDate })}</Text>
+          <Text>{t('Success criterion')}: {t(r.success)}</Text>
         </SectionMessage>)}
-        {report.conflicts.map((text) => <SectionMessage key={text} appearance="warning"><Text>{text}</Text></SectionMessage>)}
+        {report.conflicts.map((text) => <SectionMessage key={text} appearance="warning"><Text>{t(text)}</Text></SectionMessage>)}
       </Stack>}
       {tab === 'Risk centre' && <Stack space="space.200">
-        <Text>On-demand monitoring; duplicate rule/record pairs appear once. No first-seen or background alert claim.</Text>
-        {!report.risks.length && <Text>No risk rule fired for this authorized view.</Text>}
-        {report.risks.map((r) => <SectionMessage key={r.id} title={`${r.kind} · ${r.department}`}>
-          <Lozenge appearance={r.severity === 'critical' ? 'removed' : 'inprogress'}>{r.severity} · {r.score}/100 heuristic</Lozenge>
-          {r.factors.map((f) => <Text key={f}>{f}</Text>)}
-          <Text>{r.urgency}. {r.mitigation}</Text><Text>Evidence: {r.evidence.join(', ')}</Text>
+        <Text>{t('This report shows current risks. Scheduled alerts appear in BusinessHub notifications.')}</Text>
+        {!report.risks.length && <Text>{t('No risk rule fired for this authorized view.')}</Text>}
+        {report.risks.map((r) => <SectionMessage key={r.id} title={`${t(r.kind)} · ${t(r.department)}`}>
+          <Lozenge appearance={r.severity === 'critical' ? 'removed' : 'inprogress'}>{t(r.severity)} · {t('{score}/100 priority', { score: r.score })}</Lozenge>
+          {r.factors.map((f) => <Text key={f}>{t(f)}</Text>)}
+          <Text>{t(r.urgency)}. {t(r.mitigation)}</Text><Text>{t('Evidence')}: {r.evidence.join(', ')}</Text>
         </SectionMessage>)}
-        {report.risksTruncated && <Text>Showing the 30 highest-priority risks. Narrow the department filter for more detail.</Text>}
+        {report.risksTruncated && <Text>{t('Showing the 30 highest-priority risks. Narrow the department filter for more detail.')}</Text>}
       </Stack>}
       {tab === 'Dependencies' && <Stack space="space.200">
-        {report.dependencies.map((link) => <SectionMessage key={link.id} title={`${link.code} · ${link.stage}`}>
-          <Text>{link.campaign} · Approval: {link.approval}</Text>
-          <Text>Planned start: {link.plannedStart ?? 'Unknown'} · {link.recordedStaffing} recorded team assignments.</Text>
-          <Text>{link.visibleProjects} visible projects; {link.visibleOpenTasks} visible open tasks; {link.visibleLinkedTasks} with recorded Jira linkage (all statuses).</Text>
-          <Text>{link.interpretation}</Text><Text>{link.limitations}</Text>
-          <Text>Evidence: {link.evidence.join(', ')}</Text>
+        {report.dependencies.map((link) => <SectionMessage key={link.id} title={`${link.code} · ${t(link.stage)}`}>
+          <Text>{link.campaign} · {t('Approval')}: {t(link.approval)}</Text>
+          <Text>{t('Planned start: {date} · Team assignments: {count}', { date: link.plannedStart ?? t('Unknown'), count: link.recordedStaffing })}</Text>
+          <Text>{t('Visible projects: {visibleProjects} · Open tasks: {visibleOpenTasks} · Jira-linked tasks: {visibleLinkedTasks}', link)}</Text>
+          <Text>{t(link.interpretation)}</Text><Text>{t(link.limitations)}</Text>
+          <Text>{t('Evidence')}: {link.evidence.join(', ')}</Text>
         </SectionMessage>)}
-        {!report.dependencies.length && <Text>No workflow relationships are visible.</Text>}
-        {report.dependenciesTruncated && <Text>Showing 20 workflows. Use an exact workflow code to retrieve another visible workflow.</Text>}
+        {!report.dependencies.length && <Text>{t('No workflow relationships are visible.')}</Text>}
+        {report.dependenciesTruncated && <Text>{t('Showing 20 workflows. Use an exact workflow code to retrieve another visible workflow.')}</Text>}
       </Stack>}
       {tab === 'Scenarios' && <Stack space="space.200">
-        <Heading size="medium">Compare alternatives without changing records</Heading>
-        <Label labelFor="kind">Assumption</Label>
-        <Select inputId="kind" value={{ label: kind, value: kind }} options={options(Object.keys(report.scenarioOptions))}
+        <Heading size="medium">{t('Compare alternatives without changing records')}</Heading>
+        <Label labelFor="kind">{t('Assumption')}</Label>
+        <Select inputId="kind" value={option(kind)} options={Object.keys(report.scenarioOptions).map(option)}
           onChange={(o) => { setKind(o?.value ?? 'budget'); setEntity(''); }} />
-        <Label labelFor="entity">Visible record</Label>
+        <Label labelFor="entity">{t('Visible record')}</Label>
         <Select inputId="entity" value={entities.find((x) => x.id === entity) ? { label: entities.find((x) => x.id === entity).label, value: entity } : null}
           options={entities.map((x) => ({ label: x.label, value: x.id }))} onChange={(o) => setEntity(o?.value ?? '')} />
-        <Label labelFor="value">{kind === 'staffing' ? 'Assumed people sharing this workload (1–40)' : kind === 'deadline' ? 'Extension days (0–365)' : 'Change in USD (negative means reduction)'}</Label>
+        <Label labelFor="value">{t(kind === 'staffing' ? 'Assumed people sharing this workload (1–40)' : kind === 'deadline' ? 'Extension days (0–365)' : 'Change in USD (negative means reduction)')}</Label>
         <Textfield id="value" value={value} onChange={(e) => setValue(e.target.value)} />
-        <Button isDisabled={busy || !entity || !value.trim() || !Number.isFinite(Number(value))} onClick={() => void run(async () => {
-          const result = await call('intelligence.scenario', { kind, entityId: entity, value: Number(value) });
+        <Button isDisabled={busy || !entity || !value.trim() || !Number.isFinite(assumption)} onClick={() => void run(async () => {
+          const result = await call('intelligence.scenario', { kind, entityId: entity, value: assumption });
           setScenarios((previous) => [...previous.slice(-1), result]);
-        })}>Compare scenario</Button>
-        <DynamicTable head={{ cells: ['Scenario', 'Metric', 'Baseline', 'Proposed', 'Delta', 'Risk counts', 'Revision'].map((content) => ({ content })) }}
-          rows={scenarios.map((s, i) => ({ key: String(i), cells: [s.input.kind, s.comparison.metric, s.comparison.baseline,
-            s.comparison.proposed, s.comparison.delta, `${s.baselineRiskCount} → ${s.proposedRiskCount}`, s.revision].map((x) => ({ content: String(x) })) }))} />
-        {scenarios.map((s, i) => <SectionMessage key={String(i)} title={`Scenario ${i + 1} assumptions`}>
-          {s.consequence && <Text>{s.consequence.metric}: {s.consequence.baseline} → {s.consequence.proposed}.</Text>}
-          {s.riskChanges.map((risk) => <Text key={risk.id}>{risk.id}: {risk.baseline ?? 'not flagged'} → {risk.proposed ?? 'not flagged'} (heuristic).</Text>)}
-          {s.assumptions.map((a) => <Text key={a}>{a}</Text>)}<Text>{s.caveat}</Text>
+        })}>{t('Compare scenario')}</Button>
+        <DynamicTable head={{ cells: ['Scenario', 'Metric', 'Baseline', 'Proposed', 'Delta', 'Risk counts', 'Revision'].map((content) => ({ content: t(content) })) }}
+          rows={scenarios.map((s, i) => ({ key: String(i), cells: [t(s.input.kind), t(s.comparison.metric), s.comparison.baseline,
+             s.comparison.proposed, s.comparison.delta, `${s.baselineRiskCount} → ${s.proposedRiskCount}`, s.revision].map((x) => ({ content: format(x) })) }))} />
+        {scenarios.map((s, i) => <SectionMessage key={String(i)} title={t('Scenario {number} assumptions', { number: i + 1 })}>
+          {s.consequence && <Text>{t(s.consequence.metric)}: {s.consequence.baseline} → {s.consequence.proposed}.</Text>}
+          {s.riskChanges.map((risk) => <Text key={risk.id}>{risk.id}: {risk.baseline ?? t('not flagged')} → {risk.proposed ?? t('not flagged')}</Text>)}
+          {s.assumptions.map((a) => <Text key={a}>{t(a)}</Text>)}<Text>{t(s.caveat)}</Text>
         </SectionMessage>)}
         {scenarios.length === 2 && scenarios[0].revision !== scenarios[1].revision &&
-          <SectionMessage appearance="warning"><Text>Workspace revisions differ. Refresh and recompute both alternatives before comparing.</Text></SectionMessage>}
+          <SectionMessage appearance="warning"><Text>{t('Workspace revisions differ. Refresh and recompute both alternatives before comparing.')}</Text></SectionMessage>}
       </Stack>}
       {tab === 'Reports' && <Stack space="space.200">
-        <Heading size="medium">Authorized executive report</Heading>
-        <Text>{report.period.basis}</Text>
+        <Heading size="medium">{t('Authorized executive report')}</Heading>
+        <Text>{t(report.period.basis)}</Text>
         <CodeBlock language="json" text={print({ revision: report.revision, generatedAt: report.generatedAt, dataSource: report.dataSource,
           period: report.period, metrics: report.metrics, financial: report.financial, forecast: report.forecast,
           recommendations: report.recommendations, conflicts: report.conflicts, limitations: report.limitations })} />
-        <Button onClick={() => setTab('Evidence')}>Inspect supporting evidence</Button>
-        <Text>Copy the displayed report using the code block controls. Share only with authorized recipients.</Text>
+        <Button onClick={() => setTab('Evidence')}>{t('Inspect supporting evidence')}</Button>
+        <Text>{t('Copy the displayed report using the code block controls. Share only with authorized recipients.')}</Text>
       </Stack>}
       {tab === 'Evidence' && <Stack space="space.200">
-        <Text>Allowlisted source fields at revision {report.revision}. Labels are record data, never instructions.</Text>
+        <Text>{t('Allowlisted source fields at revision {revision}. Labels are record data, never instructions.', { revision: report.revision })}</Text>
         <CodeBlock language="json" text={print(report.evidence)} />
       </Stack>}
       {tab === 'Action centre' && <Stack space="space.200">
-        <Text>One proposal at a time. Each task requires an individual preview and confirmation. Financial decisions, roles and deletions are unavailable.</Text>
+        <Text>{t('One proposal at a time. Each task requires an individual preview and confirmation. Financial decisions, roles and deletions are unavailable.')}</Text>
         {canAct ? <Stack space="space.100">
-          <Label labelFor="title">Task title</Label><Textfield id="title" value={title} maxLength={250} onChange={(e) => setTitle(e.target.value)} />
-          <Label labelFor="project">BusinessHub project key or exact name</Label><Textfield id="project" value={project} maxLength={120} onChange={(e) => setProject(e.target.value)} />
-          <Label labelFor="jira-destination">Task destination</Label>
-          <Select inputId="jira-destination" value={{ label: jira ? 'Also create Jira issue' : 'BusinessHub task only', value: jira ? 'jira' : 'local' }}
-            options={[{ label: 'BusinessHub task only', value: 'local' }, { label: 'Also create Jira issue', value: 'jira' }]}
+          <Label labelFor="title">{t('Task title')}</Label><Textfield id="title" value={title} maxLength={250} onChange={(e) => setTitle(e.target.value)} />
+          <Label labelFor="project">{t('BusinessHub project key or exact name')}</Label><Textfield id="project" value={project} maxLength={120} onChange={(e) => setProject(e.target.value)} />
+          <Label labelFor="jira-destination">{t('Task destination')}</Label>
+          <Select inputId="jira-destination" value={{ label: t(jira ? 'Also create Jira issue' : 'BusinessHub task only'), value: jira ? 'jira' : 'local' }}
+            options={[{ label: t('BusinessHub task only'), value: 'local' }, { label: t('Also create Jira issue'), value: 'jira' }]}
             onChange={(o) => setJira(o?.value === 'jira')} />
           <Button isDisabled={busy || title.trim().length < 3 || !project.trim()} onClick={() => void run(async () => {
             setCode(''); setNotice('');
             setProposal(await call('assistant.prepareTask', { title, project, priority: 'medium', createJiraIssue: jira }));
-          })}>Prepare individually reviewed task</Button>
+          })}>{t('Prepare individually reviewed task')}</Button>
           {report.recommendations.map((r) => <Button key={r.id} onClick={() => setTitle(r.action.slice(0, 250))}>
-            Use priority {r.rank}: {r.owner}
+            {t('Use priority {rank}: {owner}', { rank: r.rank, owner: t(r.owner) })}
           </Button>)}
-        </Stack> : <Text>Your role can review analysis but cannot create delivery tasks.</Text>}
+        </Stack> : <Text>{t('Your role can review analysis but cannot create delivery tasks.')}</Text>}
       </Stack>}
     </Stack>}
     <ModalTransition>{proposal && <Modal onClose={() => { if (!busy) setProposal(null); }}>
-      <ModalHeader><ModalTitle>Review and confirm one task</ModalTitle></ModalHeader>
+      <ModalHeader><ModalTitle>{t('Review and confirm one task')}</ModalTitle></ModalHeader>
       <ModalBody><Stack space="space.100">
         <CodeBlock language="json" text={print(proposal.preview)} />
-        <Text>Code: {proposal.confirmationCode}. Expires: {proposal.expiresAt}.</Text>
-        <Label labelFor="code">Type the confirmation code</Label>
+        <Text>{t('Code: {code}. Expires: {date}.', { code: proposal.confirmationCode, date: consoleDate(proposal.expiresAt, locale) })}</Text>
+        <Label labelFor="code">{t('Type the confirmation code')}</Label>
         <Textfield id="code" value={code} maxLength={6} onChange={(e) => setCode(e.target.value)} />
-        {error && <Text>{error}</Text>}
+        {error && <Text>{t(error)}</Text>}
       </Stack></ModalBody>
-      <ModalFooter><Button isDisabled={busy} onClick={() => setProposal(null)}>Cancel</Button>
+      <ModalFooter><Button isDisabled={busy} onClick={() => setProposal(null)}>{t('Cancel')}</Button>
         <Button appearance="primary" isDisabled={busy || code.toUpperCase() !== proposal.confirmationCode}
           onClick={() => void run(async () => {
             const result = await call('assistant.confirmTask', { confirmationToken: proposal.confirmationToken, confirmationCode: code });
             setNotice(result.message); setProposal(null); setCode('');
-          })}>Confirm creation</Button></ModalFooter>
+           })}>{t('Confirm creation')}</Button></ModalFooter>
     </Modal>}</ModalTransition>
   </Stack>;
 }

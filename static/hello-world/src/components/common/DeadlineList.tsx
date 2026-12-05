@@ -4,6 +4,7 @@ import type { Navigate } from '../../hooks/useHashRoute';
 import { cn } from '../../utils/cn';
 import { daysUntil } from '../../utils/cn';
 import { formatDate } from '../../utils/format';
+import { t, tCount } from '../../i18n';
 
 const KIND_ICONS = {
   task: ClipboardList,
@@ -20,10 +21,10 @@ function deadlineTone(date: string): string {
 
 function deadlineLabel(date: string): string {
   const days = daysUntil(date);
-  if (days < 0) return `${Math.abs(days)}d overdue`;
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  return `in ${days}d`;
+  if (days < 0) return tCount(Math.abs(days), '{count}d overdue', '{count}d overdue');
+  if (days === 0) return t('Today');
+  if (days === 1) return t('Tomorrow');
+  return tCount(days, 'in {count}d', 'in {count}d');
 }
 
 export function DeadlineList({
@@ -36,7 +37,7 @@ export function DeadlineList({
   emptyMessage?: string;
 }) {
   if (deadlines.length === 0) {
-    return <p className="px-5 py-6 text-center text-xs text-muted">{emptyMessage}</p>;
+    return <p className="px-5 py-6 text-center text-xs text-muted">{t(emptyMessage)}</p>;
   }
 
   return (

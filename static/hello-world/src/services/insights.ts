@@ -1,5 +1,7 @@
 import type { Insight, WorkspaceState } from '../types';
 import { activeCampaigns, openPipeline, overviewMetrics } from '../store/selectors';
+import { t, tCount } from '../i18n';
+import { formatCurrency, formatPercent } from '../utils/format';
 
 /**
  * Rule-based insight engine for the Overview page.
@@ -26,11 +28,13 @@ export function deriveInsights(state: WorkspaceState): Insight[] {
     insights.push({
       id: 'insight-approvals',
       severity: pendingRequests.length > 2 ? 'critical' : 'warning',
-      title: `${pendingRequests.length} budget requests await a decision`,
-      body: `$${pendingAmount.toLocaleString('en-US')} is currently blocked in the approval queue. The oldest request (${oldest.title}) has been waiting for ${waitingDays} days.`,
+      title: tCount(pendingRequests.length, '{count} budget request awaits a decision', '{count} budget requests await a decision'),
+      body: t('{amount} is held in the approval queue. Oldest request: {name} ({age}).', {
+        amount: formatCurrency(pendingAmount), name: oldest.title, age: tCount(waitingDays, '{count} day', '{count} days'),
+      }),
       departmentId: 'finance',
-      metric: `$${pendingAmount.toLocaleString('en-US')} pending`,
-      recommendation: 'Batch-review campaign budgets this week to unblock Marketing delivery.',
+      metric: t('{amount} pending', { amount: formatCurrency(pendingAmount) }),
+      recommendation: t('Review pending requests to unblock approved work.'),
       route: '#/finance',
     });
   }
@@ -40,27 +44,25 @@ export function deriveInsights(state: WorkspaceState): Insight[] {
     insights.push({
       id: 'insight-blocked',
       severity: 'critical',
-      title: `${blockedProjects.length} project${blockedProjects.length > 1 ? 's' : ''} blocked`,
-      body: `${blockedProjects.map((project) => project.name).join(', ')} need attention. The APAC programme is also carrying an overdue compliance task.`,
+      title: tCount(blockedProjects.length, '{count} project blocked', '{count} projects blocked'),
+      body: t('Blocked records: {names}.', { names: blockedProjects.map((project) => project.name).join(', ') }),
       departmentId: 'operations',
-      metric: `${blockedProjects.length} blocked`,
-      recommendation: 'Escalate the APAC tax validation task and confirm a revised launch date.',
+      recommendation: t('Review project blockers with their owners.'),
       route: '#/operations',
     });
   }
 
   const overdueTasks = state.tasks.filter(
-    (task) => task.status !== 'done' && new Date(task.dueDate) < new Date(),
+    (task) => task.status !== 'done' && task.dueDate && task.dueDate < new Date().toISOString().slice(0, 10),
   );
   if (overdueTasks.length > 0) {
     insights.push({
       id: 'insight-overdue',
       severity: 'warning',
-      title: `${overdueTasks.length} operational task${overdueTasks.length > 1 ? 's are' : ' is'} overdue`,
-      body: `${overdueTasks.map((task) => task.key).join(', ')} passed their due date. One is tagged as a project blocker.`,
+      title: tCount(overdueTasks.length, '{count} task overdue', '{count} tasks overdue'),
+      body: t('Overdue records: {keys}.', { keys: overdueTasks.map((task) => task.key).join(', ') }),
       departmentId: 'operations',
-      metric: `${overdueTasks.length} overdue`,
-      recommendation: 'Rebalance workload in the Operations kanban and reset realistic due dates.',
+      recommendation: t('Review workloads and confirm realistic due dates.'),
       route: '#/operations',
     });
   }
@@ -73,30 +75,30 @@ export function deriveInsights(state: WorkspaceState): Insight[] {
     insights.push({
       id: 'insight-marketing',
       severity: utilization > 85 ? 'warning' : 'positive',
-      title: `Marketing budget utilisation is ${utilization}%`,
-      body: `Approved and active campaigns have spent $${campaignSpend.toLocaleString('en-US')} of $${campaignBudget.toLocaleString('en-US')}. Enterprise ABM is the largest contributor.`,
+      title: t('Marketing budget utilisation: {percent}', { percent: formatPercent(utilization) }),
+      body: t('Visible campaigns have spent {spent} of {budget}.', {
+        spent: formatCurrency(campaignSpend), budget: formatCurrency(campaignBudget),
+      }),
       departmentId: 'marketing',
-      metric: `${utilization}% used`,
       recommendation:
         utilization > 85
-          ? 'Hold discretionary spend and review the campaigns above 80% utilisation.'
-          : 'Reallocate the remaining envelope toward the APAC launch once approved.',
+          ? t('Review campaigns with the highest budget utilisation.')
+          : t('Monitor remaining budget against upcoming campaign costs.'),
       route: '#/marketing',
     });
   }
 
   const overBudget = state.departments.filter(
-    (department) => department.spent / department.budget > 0.85,
+    (department) => department.budget > 0 && department.spent / department.budget > 0.85,
   );
   if (overBudget.length > 0) {
     insights.push({
       id: 'insight-department-budget',
       severity: 'warning',
-      title: `${overBudget.length} department${overBudget.length > 1 ? 's are' : ' is'} above 85% budget utilisation`,
-      body: `${overBudget.map((department) => department.name).join(', ')} are approaching their annual envelope.`,
+      title: tCount(overBudget.length, '{count} department above 85% budget utilisation', '{count} departments above 85% budget utilisation'),
+      body: t('Departments approaching their budget limits: {names}.', { names: overBudget.map((department) => department.name).join(', ') }),
       departmentId: 'finance',
-      metric: `${overBudget.length} at risk`,
-      recommendation: 'Freeze non-essential expenses and reforecast Q1 commitments.',
+      recommendation: t('Review discretionary expenses and outstanding commitments.'),
       route: '#/finance',
     });
   }
@@ -108,23 +110,22 @@ export function deriveInsights(state: WorkspaceState): Insight[] {
     insights.push({
       id: 'insight-hr',
       severity: 'neutral',
-      title: `${unassignedWorkflows.length} approved campaign${unassignedWorkflows.length > 1 ? 's' : ''} need a delivery team`,
-      body: `${unassignedWorkflows.map((workflow) => workflow.name).join(', ')} passed Finance review but have no HR assignment.`,
+      title: tCount(unassignedWorkflows.length, '{count} approved campaign needs a delivery team', '{count} approved campaigns need a delivery team'),
+      body: t('Approved workflows without a team: {names}.', { names: unassignedWorkflows.map((workflow) => workflow.name).join(', ') }),
       departmentId: 'hr',
       metric: 'Awaiting HR',
-      recommendation: 'Assign two Marketing specialists to unlock the Operations planning step.',
+      recommendation: t('Assign available campaign staff to unlock delivery planning.'),
       route: '#/workflows',
     });
   }
 
-  insights.push({
+  if (metrics.openLeads > 0) insights.push({
     id: 'insight-pipeline',
     severity: 'positive',
-    title: `Open pipeline is $${(openPipeline(state) / 1_000_000).toFixed(1)}M across ${metrics.openLeads} leads`,
-    body: 'Negotiation-stage deals represent the largest near-term upside. Cobalt Freight is the highest-value opportunity.',
+    title: t('Open pipeline value: {amount}', { amount: formatCurrency(openPipeline(state), { compact: true }) }),
+    body: tCount(metrics.openLeads, '{count} open lead in the visible pipeline.', '{count} open leads in the visible pipeline.'),
     departmentId: 'sales',
-    metric: `$${(openPipeline(state) / 1_000_000).toFixed(1)}M open`,
-    recommendation: 'Run a deal review on the opportunities closing this quarter.',
+    recommendation: t('Review upcoming close dates and next steps.'),
     route: '#/sales',
   });
 

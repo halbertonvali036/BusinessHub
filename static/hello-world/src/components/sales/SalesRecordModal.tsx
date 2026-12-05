@@ -4,6 +4,7 @@ import { useBusinessHub } from '../../context/BusinessHubContext';
 import type { Customer, Deal } from '../../types';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { Button } from '../ui/Button';
+import { statusDefinition } from '../ui/Badge';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
@@ -22,8 +23,12 @@ export function SalesRecordModal({ kind, customer, deal, defaultCloseDate, onClo
   const [error, setError] = useState('');
   const [remove, setRemove] = useState(false);
   const isDeal = kind === 'deal';
-  const title = isDeal ? deal?.name ?? 'New deal' : customer ? customer.name : 'New customer';
-  const customerOptions = state.customers.map(({ id, name }) => ({ value: id, label: name }));
+  const title = isDeal
+    ? deal?.name ?? t('New deal')
+    : customer
+      ? customer.name
+      : t('New customer');
+  const customerOptions = state.customers.map(({ id, name }) => ({ value: id, label: name, record: true }));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,14 +68,18 @@ export function SalesRecordModal({ kind, customer, deal, defaultCloseDate, onClo
         ? { type: 'UPDATE_CUSTOMER', customerId: customer.id, patch, actor }
         : { type: 'CREATE_CUSTOMER', input: { ...patch, health: 'healthy' }, actor })) return;
     }
-    toast(`${isDeal ? 'Deal' : 'Customer'} saved`, 'success', name);
+    toast(t(isDeal ? 'Deal saved' : 'Customer saved'), 'success', name);
     onClose();
   }
 
   return (
     <>
     <Modal open={!remove} onClose={onClose} title={title} description={customer
-      ? `${customer.health.replace('-', ' ')} · ${formatCurrency(customer.arr)} ARR · Customer since ${formatDate(customer.since)}`
+      ? t('{health} · {amount} ARR · Customer since {date}', {
+          health: statusDefinition(customer.health).label,
+          amount: formatCurrency(customer.arr),
+          date: formatDate(customer.since),
+        })
       : undefined}>
       <form className="space-y-4" onSubmit={submit}>
         <Input label={isDeal ? 'Deal name' : 'Company name'} name="name" defaultValue={deal?.name ?? customer?.name} required />
@@ -94,18 +103,18 @@ export function SalesRecordModal({ kind, customer, deal, defaultCloseDate, onClo
           <Input label={isDeal ? 'Deal value (USD)' : 'ARR (USD)'} name="value"
             type="number" min={isDeal ? 0.01 : 0} step="0.01" defaultValue={deal?.value ?? customer?.arr} required />
           <Select label={t("Owner")} name="ownerId" defaultValue={deal?.ownerId ?? customer?.ownerId ?? ''} required
-            placeholder={t("Choose owner")} options={state.employees.map(({ id, name }) => ({ value: id, label: name }))} />
+             placeholder={t("Choose owner")} options={state.employees.map(({ id, name }) => ({ value: id, label: name, record: true }))} />
         </div>
-        {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+        {error && <p role="alert" className="text-xs text-danger">{t(error)}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           {(customer || deal) && <Button variant="danger" className="mr-auto" onClick={() => setRemove(true)}>{t("Delete")}</Button>}
           <Button onClick={onClose}>{t("Cancel")}</Button>
-          <Button type="submit" variant="primary" loading={busy}>{t("Save")} {isDeal ? t("deal") : t("customer")}</Button>
+          <Button type="submit" variant="primary" loading={busy}>{t(isDeal ? 'Save deal' : 'Save customer')}</Button>
         </div>
       </form>
     </Modal>
-    <ConfirmDialog open={remove} title={`Delete this ${kind}?`}
-      description={isDeal ? 'It will be removed from the sales pipeline.' : 'Customers with linked deals cannot be deleted.'}
+    <ConfirmDialog open={remove} title={t(isDeal ? 'Delete this deal?' : 'Delete this customer?')}
+      description={t(isDeal ? 'It will be removed from the sales pipeline.' : 'Customers with linked deals cannot be deleted.')}
       confirmLabel={t("Delete record")} onCancel={() => setRemove(false)}
       onConfirm={async () => {
         const action = deal ? { type: 'DELETE_DEAL', dealId: deal.id } as const

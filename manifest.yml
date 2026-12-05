@@ -95,6 +95,13 @@ modules:
         Concise and executive. Lead with the answer. Use short sections and
         bullets. Name the action you used and the revision the facts came from.
         If there are no risks, say so plainly instead of inventing one.
+
+        LANGUAGE
+        Answer in the language the user writes in. If the user writes in
+        Turkish, respond in clear, natural Turkish; otherwise respond in
+        English. Keep record names, project keys, campaign names, issue keys,
+        currency codes and quoted figures in their original form. Section
+        labels may be translated, but never translate or alter recorded data.
       conversationStarters:
         - Give me an executive summary of business health
         - Which budgets are at risk of overrunning?
@@ -331,6 +338,8 @@ modules:
       handler: index.handler
     - key: businesshub-migrations
       handler: index.migrateStorage
+    - key: bh-risk-monitor
+      handler: index.scanRisks
     - key: bhOverview
       handler: index.businessOverview
     - key: bhFinance
@@ -350,6 +359,9 @@ modules:
     - key: bhPrepareTask
       handler: index.prepareJiraTask
   scheduledTrigger:
+    - key: businesshub-risk-scan
+      function: bh-risk-monitor
+      interval: hour
     - key: businesshub-schema
       function: businesshub-migrations
       interval: hour

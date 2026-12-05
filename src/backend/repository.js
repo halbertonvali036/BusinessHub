@@ -33,6 +33,7 @@ function delta(before, after) {
   const changes = { workspace };
   if (before.members !== after.members) changes.members = after.members;
   if (before.roleHistory !== after.roleHistory) changes.roleHistory = after.roleHistory;
+  if (before.riskMonitor !== after.riskMonitor) changes.riskMonitor = after.riskMonitor;
   return changes;
 }
 
@@ -81,6 +82,7 @@ export function createRevisionRepository(sql) {
           workspace: { ...state?.workspace, ...changes.workspace },
           members: changes.members ?? state?.members,
           roleHistory: changes.roleHistory ?? state?.roleHistory ?? [],
+          riskMonitor: changes.riskMonitor ?? state?.riskMonitor,
         };
       }
       return { revision: Number(rows[0].revision), state };

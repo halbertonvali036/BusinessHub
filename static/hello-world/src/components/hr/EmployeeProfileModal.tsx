@@ -8,7 +8,7 @@ import { Badge, StatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { ProgressBar } from '../ui/ProgressBar';
-import { t } from '../../i18n';
+import { t, tCount } from '../../i18n';
 
 type EmployeeProfileModalProps = {
   open: boolean;
@@ -81,7 +81,7 @@ export function EmployeeProfileModal({
                 <MapPin size={11} aria-hidden="true" /> {employee.location}
               </span>
               <span className="inline-flex items-center gap-1">
-                <UserRound size={11} aria-hidden="true" /> {t("Manager:")} {manager?.name ?? '—'}
+                <UserRound size={11} aria-hidden="true" /> {t('Manager: {name}', { name: manager?.name ?? '—' })}
               </span>
             </div>
           </div>
@@ -191,7 +191,7 @@ export function EmployeeProfileModal({
                 >
                   <div>
                     <p className="text-xs font-medium text-ink">
-                      {request.days} {t("day(s) ·")} {request.type}
+                      {tCount(request.days, '{count} day · {type}', '{count} days · {type}', { type: request.type })}
                     </p>
                     <p className="text-2xs text-muted">
                       {formatDate(request.startDate, 'short')} – {formatDate(request.endDate, 'short')}

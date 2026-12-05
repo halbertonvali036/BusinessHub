@@ -33,7 +33,7 @@ import type { Workflow } from '../../types';
 import { cn, isoOffsetDays } from '../../utils/cn';
 import { formatCurrency, formatDate, formatDateTime, relativeTime } from '../../utils/format';
 import { Avatar, AvatarStack } from '../ui/Avatar';
-import { Badge, StatusBadge } from '../ui/Badge';
+import { Badge, StatusBadge, statusDefinition } from '../ui/Badge';
 import { Button, IconButton } from '../ui/Button';
 import { Card, CardBody, CardHeader } from '../ui/Card';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -41,7 +41,8 @@ import { Input, Textarea } from '../ui/Input';
 import { ProgressBar } from '../ui/ProgressBar';
 import { SearchInput } from '../ui/SearchInput';
 import { WorkflowTimeline } from './WorkflowTimeline';
-import { t } from '../../i18n';
+import { useI18n } from '../../i18n/I18nProvider';
+import { t, tCount } from '../../i18n';
 
 type Decision = 'approved' | 'rejected';
 
@@ -57,6 +58,8 @@ type WorkflowDetailProps = {
  */
 export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
   const { state, dispatch, actor, toast, role, busy } = useBusinessHub();
+  // Locale is read so memoised insight copy is rebuilt after a language switch.
+  const { locale } = useI18n();
 
   const campaign = getCampaign(state, workflow.campaignId);
   const request = state.budgetRequests.find((item) => item.id === workflow.budgetRequestId);
@@ -117,22 +120,25 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
     if (workflow.status === 'budget-review') {
       return {
         tone: 'warning' as const,
-        title: 'Approval is the bottleneck',
-        body: `${formatCurrency(request?.amount ?? 0)} has been waiting ${relativeTime(request?.submittedAt ?? workflow.createdAt)}. Finance approval unlocks both HR and Operations.`,
+        title: t('Approval is the bottleneck'),
+        body: t('{amount} has been waiting {time}. Finance approval unlocks both HR and Operations.', {
+          amount: formatCurrency(request?.amount ?? 0),
+          time: relativeTime(request?.submittedAt ?? workflow.createdAt),
+        }),
       };
     }
     if (workflow.status === 'hr-assignment') {
       return {
         tone: 'neutral' as const,
-        title: 'Team assignment unblocks delivery',
-        body: 'The budget is approved but no delivery team is attached. Assign at least two people so Operations can plan realistic capacity.',
+        title: t('Team assignment unblocks delivery'),
+        body: t('The budget is approved but no delivery team is attached. Assign at least two people so Operations can plan realistic capacity.'),
       };
     }
     if (workflow.status === 'ops-planning') {
       return {
         tone: 'neutral' as const,
-        title: 'Plan before activation',
-        body: 'Creating the project and tasks moves the campaign to active. Connect the delivery project to create real Jira issues.',
+        title: t('Plan before activation'),
+        body: t('Creating the project and tasks moves the campaign to active. Connect the delivery project to create real Jira issues.'),
       };
     }
     if (workflow.status === 'in-flight') {
@@ -141,26 +147,31 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
       ).length;
       return {
         tone: overdue > 0 ? ('warning' as const) : ('positive' as const),
-        title: overdue > 0 ? `${overdue} task(s) overdue` : 'Delivery is on track',
+        title: overdue > 0
+          ? tCount(overdue, '{count} task overdue', '{count} tasks overdue')
+          : t('Delivery is on track'),
         body:
           overdue > 0
-            ? 'Rebalance overdue tasks and confirm whether the campaign end date is still achievable.'
-            : `${projectTasks.filter((task) => task.status === 'done').length} of ${projectTasks.length} tasks are complete. Keep the review queue moving to finish on time.`,
+            ? t('Rebalance overdue tasks and confirm whether the campaign end date is still achievable.')
+            : t('{done} of {total} tasks are complete. Keep the review queue moving to finish on time.', {
+                done: projectTasks.filter((task) => task.status === 'done').length,
+                total: projectTasks.length,
+              }),
       };
     }
     if (workflow.status === 'completed') {
       return {
         tone: 'positive' as const,
-        title: 'Closed loop',
-        body: 'All operational tasks are complete. The campaign status, activity feed and Finance view are consistent.',
+        title: t('Closed loop'),
+        body: t('All operational tasks are complete. The campaign status, activity feed and Finance view are consistent.'),
       };
     }
     return {
       tone: 'critical' as const,
-      title: 'Rejected at Finance review',
-      body: 'No team was assigned and no operational work was created. A replacement campaign can reuse the brief with a smaller budget.',
+      title: t('Rejected at Finance review'),
+      body: t('No team was assigned and no operational work was created. A replacement campaign can reuse the brief with a smaller budget.'),
     };
-  }, [workflow, request, projectTasks]);
+  }, [workflow, request, projectTasks, locale]);
 
   const openDecision = (decision: Decision) => {
     if (decision === 'rejected' && decisionNote.trim().length < 5) {
@@ -202,7 +213,11 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
     toast(
       'Team assigned',
       'success',
-      `${selectedTeam.length} people were assigned. Operations can now create the delivery plan.`,
+      tCount(
+        selectedTeam.length,
+        '{count} person was assigned. Operations can now create the delivery plan.',
+        '{count} people were assigned. Operations can now create the delivery plan.',
+      ),
     );
   };
 
@@ -232,7 +247,11 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
     toast(
       'Delivery plan created',
       'success',
-      `${cleanTasks.length} tasks were added to Operations and the campaign is now active.`,
+      tCount(
+        cleanTasks.length,
+        '{count} task was added to Operations and the campaign is now active.',
+        '{count} tasks were added to Operations and the campaign is now active.',
+      ),
     );
   };
 
@@ -260,11 +279,15 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
             <h2 className="text-base font-semibold text-ink">{workflow.name}</h2>
             <StatusBadge status={workflow.status} />
             <Badge tone={workflow.riskLevel === 'high' ? 'danger' : workflow.riskLevel === 'medium' ? 'warning' : 'success'}>
-              <Flag size={9} aria-hidden="true" /> {workflow.riskLevel} {t("risk")}
+              <Flag size={9} aria-hidden="true" /> {t('{level} risk', { level: statusDefinition(workflow.riskLevel).label })}
             </Badge>
           </div>
           <p className="mt-1 text-xs text-muted">
-            {workflow.code} {t("· Created")} {formatDate(workflow.createdAt)} {t("· Owner")} {owner?.name ?? t("Unassigned")}
+            {t('{code} · Created {date} · Owner {owner}', {
+              code: workflow.code,
+              date: formatDate(workflow.createdAt),
+              owner: owner?.name ?? t('Unassigned'),
+            })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -353,7 +376,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
             title={t("HR team assignment")}
             description={t("Attach the people who will deliver the campaign. Their names flow into Marketing and Operations.")}
             icon={UserPlus}
-            action={<Badge tone="purple">{selectedTeam.length} {t("selected")}</Badge>}
+            action={<Badge tone="purple">{t('{count} selected', { count: selectedTeam.length })}</Badge>}
           />
           <CardBody className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -414,7 +437,9 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                 disabled={busy || selectedTeam.length === 0}
                 onClick={handleAssignTeam}
               >
-                {t("Assign")} {selectedTeam.length || ''} {t("& continue")}
+                {selectedTeam.length > 0
+                  ? t('Assign {count} & continue', { count: selectedTeam.length })
+                  : t('Assign & continue')}
               </Button>
             </div>
           </CardBody>
@@ -464,10 +489,10 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                       }
                       placeholder={t("Describe a deliverable…")}
                       containerClassName="flex-1"
-                      aria-label={`Task ${index + 1}`}
+                      aria-label={t('Task {number}', { number: index + 1 })}
                     />
                     <IconButton
-                      label={`Remove task ${index + 1}`}
+                      label={t('Remove task {number}', { number: index + 1 })}
                       icon={Trash2}
                       disabled={opsTasks.length === 1}
                       onClick={() =>
@@ -489,13 +514,16 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
 
             {opsError ? (
               <p role="alert" className="text-xs text-danger">
-                {opsError}
+                {t(opsError)}
               </p>
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
               <p className="text-2xs text-muted">
-                {teamNames.length} {t("assignee(s) will be distributed across")} {opsTasks.length} {t("task(s). Connect the delivery project from Operations to create Jira issues.")}
+                {t('{assignees} assignee(s) will be distributed across {tasks} task(s). Connect the delivery project from Operations to create Jira issues.', {
+                  assignees: teamNames.length,
+                  tasks: opsTasks.length,
+                })}
               </p>
               <Button variant="primary" icon={Send} onClick={handleCreatePlan} loading={busy}>
                 {t("Create project & tasks")}
@@ -518,7 +546,11 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               <div>
                 <p className="text-sm font-semibold text-ink">{project.name}</p>
                 <p className="text-2xs text-muted">
-                  {project.id} · {project.key} {t("· Due")} {formatDate(project.dueDate)}
+                  {t('{id} · {key} · Due {date}', {
+                    id: project.id,
+                    key: project.key,
+                    date: formatDate(project.dueDate),
+                  })}
                 </p>
               </div>
               <Button
@@ -561,7 +593,11 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">{t("Workflow complete")}</p>
               <p className="mt-0.5 text-xs leading-5 text-muted">
-                {t("All")} {workflow.taskIds.length} {t("operational tasks are done. The campaign is marked complete and Finance has a full audit trail.")}
+                {tCount(
+                  workflow.taskIds.length,
+                  'All {count} operational task is done. The campaign is marked complete and Finance has a full audit trail.',
+                  'All {count} operational tasks are done. The campaign is marked complete and Finance has a full audit trail.',
+                )}
               </p>
             </div>
             <Button
@@ -585,7 +621,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               <p className="text-sm font-semibold text-ink">{t("Workflow stopped at Finance review")}</p>
               <p className="mt-0.5 text-xs leading-5 text-muted">
                 {workflow.events[workflow.events.length - 1]?.note ??
-                  'The budget request was rejected.'}
+                  t('The budget request was rejected.')}
               </p>
             </div>
             <Button size="sm" icon={Plus} onClick={() => navigate('marketing')}>
@@ -609,17 +645,25 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-medium text-ink">
-                      {event.stage
-                        .split('-')
-                        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-                        .join(' ')}
+                      {t(
+                        event.stage
+                          .split('-')
+                          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                          .join(' '),
+                      )}
                     </p>
                     <p className="text-2xs text-muted">{formatDateTime(event.at)}</p>
                   </div>
                   <p className="mt-0.5 text-2xs text-muted">
                     {event.byName} · {relativeTime(event.at)}
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-muted">{event.note}</p>
+                   <p className="mt-1 text-xs leading-5 text-muted">
+                     {event.systemNote ? t(event.systemNote.source, {
+                       ...event.systemNote.params,
+                       ...(event.systemNote.amountCents !== undefined
+                         ? { amount: formatCurrency(event.systemNote.amountCents / 100, { decimals: event.systemNote.amountCents % 100 !== 0 }) } : {}),
+                     }) : event.note}
+                   </p>
                 </li>
               ))}
             </ol>
@@ -632,20 +676,29 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
             <CardBody className="space-y-3">
               <LinkedRow
                 label={t("Campaign")}
-                value={campaign?.name ?? 'Not linked'}
-                meta={campaign ? `${formatCurrency(campaign.budget, { compact: true })} budget` : undefined}
+                value={campaign?.name ?? t('Not linked')}
+                meta={campaign
+                  ? t('{amount} budget', { amount: formatCurrency(campaign.budget, { compact: true }) })
+                  : undefined}
                 onClick={campaign ? () => navigate('marketing', { focus: campaign.id }) : undefined}
               />
               <LinkedRow
                 label={t("Budget request")}
-                value={request?.id ?? 'Not created'}
-                meta={request ? `${formatCurrency(request.amount)} · ${request.status}` : undefined}
+                value={request?.id ?? t('Not created')}
+                meta={request
+                  ? t('{amount} · {status}', {
+                      amount: formatCurrency(request.amount),
+                      status: statusDefinition(request.status).label,
+                    })
+                  : undefined}
                 onClick={request ? () => navigate('finance') : undefined}
               />
               <LinkedRow
                 label={t("Project")}
-                value={project?.name ?? 'Not created yet'}
-                meta={project ? `${project.id} · ${project.progress}% complete` : undefined}
+                value={project?.name ?? t('Not created yet')}
+                meta={project
+                  ? t('{id} · {percent}% complete', { id: project.id, percent: project.progress })
+                  : undefined}
                 onClick={project ? () => navigate('operations', { focus: project.id }) : undefined}
               />
               <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
@@ -682,13 +735,15 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
 
       <ConfirmDialog
         open={decisionTarget !== null}
-        title={decisionTarget === 'approved' ? 'Approve this budget?' : 'Reject this budget?'}
+        title={t(decisionTarget === 'approved' ? 'Approve this budget?' : 'Reject this budget?')}
         description={
           decisionTarget === 'approved'
-            ? `Approving ${formatCurrency(request?.amount ?? 0)} moves the workflow to HR team assignment and notifies Marketing.`
-            : 'Rejecting stops the workflow. Marketing will see your note and no operational work will be created.'
+            ? t('Approving {amount} moves the workflow to HR team assignment and notifies Marketing.', {
+                amount: formatCurrency(request?.amount ?? 0),
+              })
+            : t('Rejecting stops the workflow. Marketing will see your note and no operational work will be created.')
         }
-        confirmLabel={decisionTarget === 'approved' ? 'Approve budget' : 'Reject budget'}
+        confirmLabel={t(decisionTarget === 'approved' ? 'Approve budget' : 'Reject budget')}
         tone={decisionTarget === 'approved' ? 'primary' : 'danger'}
         onConfirm={confirmDecision}
         onCancel={() => setDecisionTarget(null)}

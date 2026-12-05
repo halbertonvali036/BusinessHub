@@ -162,7 +162,7 @@ export function FinancePage({ navigate }: FinancePageProps) {
         amount: transaction.amount,
       })),
     );
-    toast('Report exported', 'success', `${filteredTransactions.length} transactions downloaded.`);
+    toast('Report exported', 'success', tCount(filteredTransactions.length, '{count} transaction downloaded.', '{count} transactions downloaded.'));
   };
 
   return (
@@ -646,7 +646,7 @@ function DecisionModal({ request, onClose, onDecided }: DecisionModalProps) {
         setError('');
         onClose();
       }}
-      title={`Decide ${request.id}`}
+      title={t('Decide {id}', { id: request.id })}
       description={request.title}
       size="md"
       footer={

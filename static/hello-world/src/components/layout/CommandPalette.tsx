@@ -241,7 +241,7 @@ export function CommandPalette({ open, onClose, navigate }: CommandPaletteProps)
                   <span className="block truncate text-2xs text-muted">{result.meta}</span>
                 </span>
                 <span className="shrink-0 text-2xs uppercase tracking-wide text-muted">
-                  {result.group}
+                  {t(result.group)}
                 </span>
               </button>
             );

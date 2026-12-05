@@ -22,7 +22,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatCard } from '../components/ui/StatCard';
 import { Tabs } from '../components/ui/Tabs';
-import { t } from '../i18n';
+import { t, tCount } from '../i18n';
 
 type WorkflowsPageProps = {
   navigate: Navigate;
@@ -139,26 +139,26 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
             {
               step: '01',
               icon: Megaphone,
-              title: 'Marketing',
-              text: 'Creates the campaign, goal and budget request.',
+              title: t('Marketing'),
+              text: t('Creates the campaign, goal and budget request.'),
             },
             {
               step: '02',
               icon: Wallet,
-              title: 'Finance',
-              text: 'Approves or rejects against the department envelope.',
+              title: t('Finance'),
+              text: t('Approves or rejects against the department envelope.'),
             },
             {
               step: '03',
               icon: Users,
-              title: 'HR',
-              text: 'Assigns the delivery team and allocation.',
+              title: t('HR'),
+              text: t('Assigns the delivery team and allocation.'),
             },
             {
               step: '04',
               icon: ClipboardList,
-              title: 'Operations',
-              text: 'Creates the project and tracks Jira tasks.',
+              title: t('Operations'),
+              text: t('Creates the project and tracks Jira tasks.'),
             },
           ].map((item, index) => {
             const Icon = item.icon;
@@ -193,7 +193,7 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
           value={String(counts.active)}
           icon={Workflow}
           tone="brand"
-          hint={`${counts.completed} completed`}
+          hint={tCount(counts.completed, '{count} completed', '{count} completed')}
         />
         <StatCard
           label={t("Awaiting Finance")}
@@ -219,7 +219,7 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
           value={String(counts.inFlight)}
           icon={ClipboardList}
           tone="success"
-          hint={`${counts.rejected} rejected`}
+          hint={tCount(counts.rejected, '{count} rejected', '{count} rejected')}
         />
       </div>
 

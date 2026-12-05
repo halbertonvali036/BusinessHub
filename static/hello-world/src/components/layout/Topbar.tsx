@@ -34,7 +34,9 @@ import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { IconButton } from '../ui/Button';
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher';
 import { t } from '../../i18n';
+import { localizeNotification } from '../../i18n/notifications';
 
 type TopbarProps = {
   route: RouteKey;
@@ -153,7 +155,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
           className="hidden min-w-0 md:block"
         />
         <span className="truncate text-[13px] font-semibold text-ink md:hidden">
-          {ROUTE_TITLES[route]}
+          {t(ROUTE_TITLES[route])}
         </span>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
@@ -175,22 +177,26 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
           <span
             className="hidden items-center gap-1.5 rounded-full border border-line bg-raised/60 px-2.5 py-1 text-[10px] font-medium text-muted 2xl:inline-flex"
             title={state.meta.dataSource === 'demo'
-              ? 'Fictional demo data stored in Forge SQL.'
-              : 'Live workspace shared within this Jira installation.'}
+              ? t('Fictional demo data stored in Forge SQL.')
+              : t('Live workspace shared within this Jira installation.')}
           >
             <Database size={11} aria-hidden="true" />
             {state.meta.dataSource === 'demo' ? t("Fictional demo data") : t("Shared workspace")}
           </span>
 
+          <LanguageSwitcher variant="compact" />
+
           <IconButton
-            label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            label={t(resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')}
             icon={resolvedTheme === 'dark' ? Sun : Moon}
             onClick={() => setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark')}
           />
 
           <div className="relative" ref={notificationRef}>
             <IconButton
-              label={`Notifications${unread > 0 ? ` (${unread} unread)` : ''}`}
+              label={unread > 0
+                ? t('Notifications ({count} unread)', { count: unread })
+                : t('Notifications')}
               icon={Bell}
               aria-haspopup="dialog"
               aria-expanded={notificationsOpen}
@@ -209,13 +215,15 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
               <div
                 role="dialog"
                 aria-label={t("Notifications")}
-                className="absolute right-0 top-11 z-40 w-[380px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-line bg-surface shadow-pop animate-fade-in"
+                className="fixed inset-x-3 top-16 z-40 overflow-hidden rounded-xl border border-line bg-surface shadow-pop animate-fade-in sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[380px]"
               >
                 <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
                   <div>
                     <p className="text-[13px] font-semibold text-ink">{t("Notifications")}</p>
                     <p className="text-2xs text-muted">
-                      {unread > 0 ? `${unread} unread` : 'Everything is read'}
+                      {unread > 0
+                        ? t('{count} unread', { count: unread })
+                        : t('Everything is read')}
                     </p>
                   </div>
                   <button
@@ -242,6 +250,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     state.notifications.map((notification) => {
                       const meta = NOTIFICATION_META[notification.type];
                       const Icon = meta.icon;
+                      const copy = localizeNotification(notification);
                       return (
                         <button
                           key={notification.id}
@@ -258,14 +267,14 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                           <span className="min-w-0 flex-1">
                             <span className="flex items-start justify-between gap-2">
                               <span className={cn('text-xs leading-5 text-ink', notification.read ? 'font-medium' : 'font-semibold')}>
-                                {notification.title}
+                                {copy.title}
                               </span>
                               <span className="shrink-0 text-[10px] text-muted">
                                 {relativeTime(notification.timestamp)}
                               </span>
                             </span>
                             <span className="mt-0.5 line-clamp-2 block text-2xs leading-4 text-muted">
-                              {notification.message}
+                              {copy.message}
                             </span>
                           </span>
                           {!notification.read ? (
@@ -328,7 +337,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     <Avatar name={displayName} size="md" />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-ink">{displayName}</p>
-                      <p className="truncate text-2xs text-muted">{accountId || 'Jira account'}</p>
+                      <p className="truncate text-2xs text-muted">{accountId || t('Jira account')}</p>
                     </div>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -373,7 +382,7 @@ export function Topbar({ route, navigate, onOpenMenu, onOpenSearch }: TopbarProp
                     ) : (
                       <Moon size={14} className="text-muted" aria-hidden="true" />
                     )}
-                    {t("Switch to")} {resolvedTheme === 'dark' ? 'light' : 'dark'} {t("mode")}
+                    {t(resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')}
                     <Check size={12} className="ml-auto text-muted" aria-hidden="true" />
                   </button>
                 </div>

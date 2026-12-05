@@ -128,10 +128,10 @@ export function EmployeeFormModal({ open, employee, onClose }: EmployeeFormModal
 
     if (employee) {
       if (!await dispatch({ type: 'UPDATE_EMPLOYEE', employeeId: employee.id, patch: payload, actor })) return;
-      toast('Employee updated', 'success', `${payload.name}'s profile has been saved.`);
+      toast('Employee updated', 'success', t("{name}'s profile has been saved.", { name: payload.name }));
     } else {
       if (!await dispatch({ type: 'CREATE_EMPLOYEE', input: payload, actor })) return;
-      toast('Employee added', 'success', `${payload.name} was added to the directory.`);
+      toast('Employee added', 'success', t('{name} was added to the directory.', { name: payload.name }));
     }
     onClose();
   };

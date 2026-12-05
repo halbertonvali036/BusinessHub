@@ -31,7 +31,7 @@ export function CandidateFormModal({ candidate, onClose }: { candidate?: Candida
         <Select label={t("Vacancy")} name="vacancy" required placeholder={t("Choose a vacancy")}
           defaultValue={candidate?.vacancyId}
           options={state.vacancies.filter((vacancy) => vacancy.status === 'open' || vacancy.id === candidate?.vacancyId)
-            .map((vacancy) => ({ value: vacancy.id, label: vacancy.title }))} />
+             .map((vacancy) => ({ value: vacancy.id, label: vacancy.title, record: true }))} />
         <Input label={t("Score")} name="score" type="number" min={0} max={100} step={1}
           defaultValue={candidate?.score ?? 0} required />
         <div className="flex justify-end gap-2">

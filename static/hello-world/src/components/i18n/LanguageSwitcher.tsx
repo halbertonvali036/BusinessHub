@@ -1,7 +1,7 @@
 import { Check, Globe2 } from 'lucide-react';
 import { SUPPORTED_LOCALES, t } from '../../i18n';
 import { useI18n } from '../../i18n/I18nProvider';
-import type { Locale } from '../../i18n';
+import { useBusinessHub } from '../../context/BusinessHubContext';
 import { cn } from '../../utils/cn';
 
 type LanguageSwitcherProps = {
@@ -18,7 +18,11 @@ type LanguageSwitcherProps = {
  * short explanation and is used in Settings.
  */
 export function LanguageSwitcher({ variant = 'compact', className }: LanguageSwitcherProps) {
-  const { locale, setLanguage } = useI18n();
+  const { locale } = useI18n();
+  const { dispatch, busy } = useBusinessHub();
+  const setLanguage = (language: typeof locale) => {
+    if (locale !== language) void dispatch({ type: 'UPDATE_SETTINGS', patch: { language } });
+  };
 
   if (variant === 'full') {
     return (
@@ -30,6 +34,7 @@ export function LanguageSwitcher({ variant = 'compact', className }: LanguageSwi
               key={option.id}
               type="button"
               onClick={() => setLanguage(option.id)}
+              disabled={busy}
               aria-pressed={active}
               className={cn(
                 'flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors',
@@ -47,11 +52,11 @@ export function LanguageSwitcher({ variant = 'compact', className }: LanguageSwi
                 {active ? <Check size={13} aria-hidden="true" /> : option.id.toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-ink">{option.nativeLabel}</span>
+                 <span className="block text-xs font-semibold text-ink" lang={option.id}>{option.nativeLabel}</span>
                 <span className="block text-2xs text-muted">
                   {option.id === 'en'
-                    ? 'Default workspace language and number format.'
-                    : 'Türkçe arayüz, tarih ve sayı biçimi.'}
+                     ? t('Default workspace language and number format.')
+                     : t('Turkish interface, dates and number formats.')}
                 </span>
               </span>
             </button>
@@ -78,6 +83,7 @@ export function LanguageSwitcher({ variant = 'compact', className }: LanguageSwi
             key={option.id}
             type="button"
             onClick={() => setLanguage(option.id)}
+            disabled={busy}
             aria-pressed={active}
             aria-label={`${option.nativeLabel} (${option.id.toUpperCase()})`}
             title={`${option.nativeLabel} (${option.id.toUpperCase()})`}
@@ -92,9 +98,4 @@ export function LanguageSwitcher({ variant = 'compact', className }: LanguageSwi
       })}
     </div>
   );
-}
-
-/** Small helper for the Settings page so the selected language is readable. */
-export function currentLanguageLabel(locale: Locale): string {
-  return SUPPORTED_LOCALES.find((option) => option.id === locale)?.nativeLabel ?? 'English';
 }

@@ -108,9 +108,9 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggleCollapse}
-          aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          aria-label={t(collapsed ? 'Expand navigation' : 'Collapse navigation')}
           aria-expanded={!collapsed}
-          title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          title={t(collapsed ? 'Expand navigation' : 'Collapse navigation')}
           className={cn(
             'absolute -right-3 top-[92px] z-10 hidden h-6 w-6 items-center justify-center rounded-full',
             'border border-white/10 bg-sidebar-raised text-slate-400 shadow-lg transition-colors',
@@ -130,7 +130,7 @@ export function Sidebar({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-2xs font-semibold text-slate-100">{state.settings.orgName}</p>
                 <p className="truncate text-[10px] text-slate-500">
-                  {state.meta.dataSource === 'demo' ? 'Fictional demo data' : 'Shared Jira workspace'}
+                  {state.meta.dataSource === 'demo' ? t('Fictional demo data') : t('Shared Jira workspace')}
                 </p>
               </div>
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" title={t("Connected")} aria-hidden="true" />
@@ -138,7 +138,7 @@ export function Sidebar({
           </div>
         ) : (
           <div className="hidden justify-center pt-3 lg:flex">
-            <Tooltip label={`${state.settings.orgName} · ${state.meta.dataSource === 'demo' ? 'Demo data' : 'Shared workspace'}`}>
+            <Tooltip label={`${state.settings.orgName} · ${state.meta.dataSource === 'demo' ? t('Demo data') : t('Shared workspace')}`}>
               <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.035] text-indigo-300">
                 <Database size={14} aria-hidden="true" />
               </span>
@@ -268,7 +268,7 @@ export function Sidebar({
                     onClose();
                   }}
                   className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60"
-                  aria-label={`Open settings for ${displayName}`}
+                  aria-label={t('Open settings for {name}', { name: displayName })}
                 >
                   <Avatar name={displayName} size="sm" />
                 </button>

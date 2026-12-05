@@ -49,8 +49,9 @@ export function present(entry, account) {
   const canWorkflow = ['admin', 'hr', 'finance', 'marketing', 'operations'].includes(role);
   const canDelivery = operations || marketing;
   const settings = { ...w.settings, ...member.preferences };
-  const wantsNotification = ({ title, route }) => {
+  const wantsNotification = ({ title, route, risk }) => {
     const prefs = settings.notifications;
+    if (risk) return prefs.riskAlerts !== false && (!risk.preference || prefs[risk.preference]);
     if (/budget|expense approval/i.test(title)) return prefs.budgetApprovals;
     if (/staffing|team assigned|task/i.test(title)) return prefs.taskAssignments;
     if (route?.startsWith('#/workflows') || route?.startsWith('#/marketing')) return prefs.campaignUpdates;
@@ -80,7 +81,7 @@ export function present(entry, account) {
       budgetRequests: finance ? w.budgetRequests : marketing
         ? w.budgetRequests.filter((item) => item.kind === 'campaign') : [],
       workflows: canWorkflow ? w.workflows.map((item) => finance ? item : ({
-        ...item, events: item.events.map((event) => ({ ...event, note: '' })),
+         ...item, events: item.events.map(({ systemNote: _systemNote, ...event }) => ({ ...event, note: '' })),
       })) : [],
       customers: sales ? w.customers : [], leads: sales ? w.leads : [], deals: sales ? w.deals : [],
       projects: operations || canWorkflow ? w.projects.filter((item) => operations || finance || item.workflowId)
@@ -93,7 +94,7 @@ export function present(entry, account) {
       transactions: finance ? w.transactions : [],
       activities: role === 'admin' ? w.activities : w.activities.filter((item) => item.departmentId === role)
         .map((item) => ({ ...item, target: '' })),
-      notifications: notifications.map((item) => ['admin', 'finance'].includes(role)
+      notifications: notifications.map((item) => item.risk || ['admin', 'finance'].includes(role)
         ? item : { ...item, message: 'Open the related workspace page for details.' }),
     },
   };

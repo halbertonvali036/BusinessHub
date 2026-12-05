@@ -68,7 +68,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { StatCard } from '../components/ui/StatCard';
-import { t, tCount } from '../i18n';
+import { intlLocale, t, tCount } from '../i18n';
 
 type OverviewPageProps = {
   navigate: Navigate;
@@ -116,14 +116,15 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
   const metrics = useMemo(() => overviewMetrics(state), [state]);
   const finances = useMemo(() => financeMetrics(state), [state]);
   const sales = useMemo(() => salesMetrics(state), [state]);
-  const monthly = useMemo(() => financialSeries(state), [state]);
-  const salesTrend = useMemo(() => salesSeries(state), [state]);
+  const locale = intlLocale();
+  const monthly = useMemo(() => financialSeries(state, locale), [state, locale]);
+  const salesTrend = useMemo(() => salesSeries(state, locale), [state, locale]);
   const series = useMemo(
     () => (range === '6m' ? monthly.slice(-6) : monthly),
     [monthly, range],
   );
   const budgets = useMemo(() => departmentUtilization(state), [state]);
-  const insights = useMemo(() => deriveInsights(state), [state]);
+  const insights = deriveInsights(state);
   const deadlines = useMemo(() => upcomingDeadlines(state, 5), [state]);
   const pipeline = useMemo(() => pipelineStages(state), [state]);
 
@@ -175,7 +176,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: formatCurrency(finances.margin, { compact: true }),
         icon: Gauge,
         tone: finances.margin >= 0 ? 'brand' : 'danger',
-        hint: `${formatPercent(finances.marginPercent)} of posted revenue`,
+        hint: t('{percent} of posted revenue', { percent: formatPercent(finances.marginPercent) }),
       },
       {
         id: 'budget',
@@ -183,7 +184,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: `${metrics.budgetUtilization}%`,
         icon: Wallet,
         tone: metrics.budgetUtilization > 85 ? 'warning' : 'purple',
-        hint: `${formatCurrency(metrics.totalBudget - metrics.totalSpent, { compact: true })} remaining`,
+        hint: t('{amount} remaining', { amount: formatCurrency(metrics.totalBudget - metrics.totalSpent, { compact: true }) }),
       },
       {
         id: 'approvals',
@@ -191,7 +192,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(metrics.pendingApprovals),
         icon: Clock,
         tone: metrics.pendingApprovals > 0 ? 'warning' : 'success',
-        hint: `${formatCurrency(metrics.pendingAmount, { compact: true })} blocked`,
+        hint: t('{amount} blocked', { amount: formatCurrency(metrics.pendingAmount, { compact: true }) }),
       },
     );
   }
@@ -204,7 +205,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(metrics.employees),
         icon: Users,
         tone: 'info',
-        hint: `${metrics.onboarding} onboarding`,
+        hint: tCount(metrics.onboarding, '{count} onboarding', '{count} onboarding'),
       },
       {
         id: 'projects',
@@ -212,7 +213,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(metrics.activeProjects),
         icon: Target,
         tone: blockedProjects.length > 0 ? 'danger' : 'brand',
-        hint: blockedProjects.length > 0 ? `${blockedProjects.length} blocked` : 'All on track',
+        hint: blockedProjects.length > 0 ? tCount(blockedProjects.length, '{count} blocked', '{count} blocked') : 'All on track',
       },
     );
   }
@@ -225,7 +226,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(state.employees.length),
         icon: Users,
         tone: 'info',
-        hint: `${state.employees.filter((employee) => employee.status === 'onboarding').length} onboarding`,
+        hint: tCount(state.employees.filter((employee) => employee.status === 'onboarding').length, '{count} onboarding', '{count} onboarding'),
       },
       {
         id: 'vacancies',
@@ -233,7 +234,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(state.vacancies.filter((vacancy) => vacancy.status === 'open').length),
         icon: UserRound,
         tone: 'purple',
-        hint: `${state.candidates.length} candidates in funnel`,
+        hint: tCount(state.candidates.length, '{count} candidate in funnel', '{count} candidates in funnel'),
       },
       {
         id: 'leave',
@@ -268,7 +269,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(metrics.activeCampaigns),
         icon: Megaphone,
         tone: 'brand',
-        hint: `${state.campaigns.filter((campaign) => campaign.status === 'pending-approval').length} awaiting approval`,
+        hint: tCount(state.campaigns.filter((campaign) => campaign.status === 'pending-approval').length, '{count} awaiting approval', '{count} awaiting approval'),
       },
       {
         id: 'campaign-budget',
@@ -276,7 +277,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: formatCurrency(campaignBudget, { compact: true }),
         icon: Wallet,
         tone: 'purple',
-        hint: `${formatCurrency(campaignSpend, { compact: true })} spent`,
+        hint: t('{amount} spent', { amount: formatCurrency(campaignSpend, { compact: true }) }),
       },
       {
         id: 'roi',
@@ -305,7 +306,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: formatCurrency(metrics.openPipeline, { compact: true }),
         icon: Handshake,
         tone: 'brand',
-        hint: `${metrics.openLeads} open leads`,
+        hint: tCount(metrics.openLeads, '{count} open lead', '{count} open leads'),
         spark: salesTrend.map((point) => point.pipeline),
       },
       {
@@ -322,7 +323,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: formatCurrency(sales.arr, { compact: true }),
         icon: TrendingUp,
         tone: 'success',
-        hint: `${state.customers.filter((customer) => customer.health !== 'churned').length} active accounts`,
+        hint: tCount(state.customers.filter((customer) => customer.health !== 'churned').length, '{count} active account', '{count} active accounts'),
       },
       {
         id: 'risk',
@@ -343,7 +344,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(metrics.activeProjects),
         icon: Target,
         tone: 'brand',
-        hint: `${blockedProjects.length} blocked`,
+        hint: tCount(blockedProjects.length, '{count} blocked', '{count} blocked'),
       },
       {
         id: 'open-tasks',
@@ -351,7 +352,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(openTasks.length),
         icon: ClipboardList,
         tone: 'info',
-        hint: `${state.tasks.filter((task) => task.status === 'review').length} in review`,
+        hint: tCount(state.tasks.filter((task) => task.status === 'review').length, '{count} in review', '{count} in review'),
       },
       {
         id: 'overdue',
@@ -367,19 +368,19 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
         value: String(jiraLinked),
         icon: BadgeCheck,
         tone: 'success',
-        hint: `${state.tasks.filter((task) => task.jiraState === 'pending').length} awaiting a result`,
+        hint: tCount(state.tasks.filter((task) => task.jiraState === 'pending').length, '{count} awaiting a result', '{count} awaiting a result'),
       },
     );
   }
 
   const nextAction = workflowInFocus
     ? workflowInFocus.status === 'budget-review'
-      ? { label: 'Review the budget', route: financeAccess ? 'finance' : 'workflows' }
+      ? { label: t('Review the budget'), route: financeAccess ? 'finance' : 'workflows' }
       : workflowInFocus.status === 'hr-assignment'
-        ? { label: 'Assign the team', route: 'workflows' }
+        ? { label: t('Assign the team'), route: 'workflows' }
         : workflowInFocus.status === 'ops-planning'
-          ? { label: 'Create the delivery plan', route: 'workflows' }
-          : { label: 'Open the workflow', route: 'workflows' }
+          ? { label: t('Create the delivery plan'), route: 'workflows' }
+          : { label: t('Open the workflow'), route: 'workflows' }
     : null;
 
   return (
@@ -488,7 +489,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                           : 'rounded-md px-2 py-1 text-2xs font-medium text-muted hover:text-ink'
                       }
                     >
-                      {option === '6m' ? '6 months' : '12 months'}
+                      {option === '6m' ? t('6 months') : t('12 months')}
                     </button>
                   ))}
                 </div>
@@ -519,7 +520,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                   <Tooltip
                     formatter={(value, name) => [
                       formatCurrency(Number(value)),
-                      name === 'revenue' ? 'Revenue' : 'Expenses',
+                      name === 'revenue' ? t('Revenue') : t('Expenses'),
                     ]}
                     contentStyle={{
                       background: chart.tooltipBg,
@@ -537,7 +538,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     stroke={chart.palette.brand}
                     strokeWidth={2}
                     fill="url(#revenueFill)"
-                    name="Revenue"
+                    name={t("Revenue")}
                     dot={false}
                     activeDot={{ r: 4 }}
                   />
@@ -547,7 +548,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     stroke={chart.palette.slate}
                     strokeWidth={2}
                     fill="url(#expenseFill)"
-                    name="Expenses"
+                    name={t("Expenses")}
                     dot={false}
                     activeDot={{ r: 4 }}
                   />
@@ -621,9 +622,9 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     <Tooltip
                       cursor={{ fill: 'rgba(79,70,229,0.06)' }}
                       contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
-                      formatter={(value) => [String(value), 'Leads']}
+                      formatter={(value) => [String(value), t('Leads')]}
                     />
-                    <Bar dataKey="count" fill={chart.palette.brand} radius={[4, 4, 0, 0]} barSize={34} name="Leads" />
+                    <Bar dataKey="count" fill={chart.palette.brand} radius={[4, 4, 0, 0]} barSize={34} name={t("Leads")} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -684,9 +685,9 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                   <Tooltip
                     cursor={{ fill: 'rgba(79,70,229,0.06)' }}
                     contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
-                    formatter={(value) => [String(value), 'People']}
+                    formatter={(value) => [String(value), t('People')]}
                   />
-                  <Bar dataKey="people" fill={chart.palette.indigo} radius={[4, 4, 0, 0]} barSize={34} name="People" />
+                  <Bar dataKey="people" fill={chart.palette.indigo} radius={[4, 4, 0, 0]} barSize={34} name={t("People")} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -704,9 +705,9 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 const employee = state.employees.find((item) => item.id === request.employeeId);
                 return (
                   <div key={request.id} className="flex items-center gap-2.5 px-4 py-2.5">
-                    <Avatar name={employee?.name ?? 'Employee'} size="xs" />
+                    <Avatar name={employee?.name ?? t('Employee')} size="xs" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-ink">{employee?.name ?? 'Employee'}</p>
+                      <p className="truncate text-xs font-medium text-ink">{employee?.name ?? t('Employee')}</p>
                       <p className="text-2xs text-muted">
                         {tCount(request.days, '{count} day from {date}', '{count} days from {date}', { date: formatDate(request.startDate, 'short') })}
                       </p>
@@ -766,11 +767,11 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     <Tooltip
                       cursor={{ fill: 'rgba(79,70,229,0.06)' }}
                       contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
-                      formatter={(value, name) => [formatCurrency(Number(value)), name === 'budget' ? 'Budget' : 'Spend']}
+                      formatter={(value, name) => [formatCurrency(Number(value)), name === 'budget' ? t('Budget') : t('Spend')]}
                     />
                     <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 11, color: chart.axis, paddingTop: 8 }} />
-                    <Bar dataKey="budget" fill={chart.palette.brand} radius={[3, 3, 0, 0]} barSize={14} name="Budget" />
-                    <Bar dataKey="spend" fill={chart.palette.sky} radius={[3, 3, 0, 0]} barSize={14} name="Spend" />
+                    <Bar dataKey="budget" fill={chart.palette.brand} radius={[3, 3, 0, 0]} barSize={14} name={t("Budget")} />
+                    <Bar dataKey="spend" fill={chart.palette.sky} radius={[3, 3, 0, 0]} barSize={14} name={t("Spend")} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -781,10 +782,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
             <CardHeader title={t("Workflow hand-offs")} description={t("Where your campaigns are waiting.")} icon={Workflow} />
             <CardBody className="space-y-3">
               {[
-                { status: 'budget-review', label: 'Finance review', tone: 'warning' as const, icon: Wallet },
-                { status: 'hr-assignment', label: 'Team assignment', tone: 'purple' as const, icon: Users },
-                { status: 'ops-planning', label: 'Delivery planning', tone: 'info' as const, icon: ClipboardList },
-                { status: 'in-flight', label: 'In delivery', tone: 'success' as const, icon: Target },
+                { status: 'budget-review', label: t('Finance review'), tone: 'warning' as const, icon: Wallet },
+                { status: 'hr-assignment', label: t('Team assignment'), tone: 'purple' as const, icon: Users },
+                { status: 'ops-planning', label: t('Delivery planning'), tone: 'info' as const, icon: ClipboardList },
+                { status: 'in-flight', label: t('In delivery'), tone: 'success' as const, icon: Target },
               ].map((item) => {
                 const count = state.workflows.filter((workflow) => workflow.status === item.status).length;
                 const Icon = item.icon;
@@ -833,9 +834,9 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     <Tooltip
                       cursor={{ fill: 'rgba(79,70,229,0.06)' }}
                       contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
-                      formatter={(value) => [String(value), 'Tasks']}
+                      formatter={(value) => [String(value), t('Tasks')]}
                     />
-                    <Bar dataKey="count" fill={chart.palette.brand} radius={[4, 4, 0, 0]} barSize={34} name="Tasks" />
+                    <Bar dataKey="count" fill={chart.palette.brand} radius={[4, 4, 0, 0]} barSize={34} name={t("Tasks")} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -854,8 +855,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
               />
               <div className="rounded-lg border border-line bg-raised/60 p-3">
                 <p className="text-2xs text-muted">
-                  {state.projects.filter((project) => project.jiraConnected).length} {t("of")} {state.projects.length}{' '}
-                  {t("projects are connected to Jira. Issue creation uses your own Jira permissions.")}
+                  {t('{connected} of {total} projects are connected to Jira. Issue creation uses your own Jira permissions.', {
+                    connected: state.projects.filter((project) => project.jiraConnected).length,
+                    total: state.projects.length,
+                  })}
                 </p>
               </div>
               <Button size="sm" variant="outline" fullWidth iconRight={ArrowRight} onClick={() => navigate('operations')}>
@@ -930,7 +933,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 <Avatar name={viewer.displayName ?? state.settings.profile.name} size="lg" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-ink">{viewer.displayName ?? state.settings.profile.name}</p>
-                  <p className="text-2xs text-muted">{state.settings.profile.email || 'Signed in through Jira'}</p>
+                  <p className="text-2xs text-muted">{state.settings.profile.email || t('Signed in through Jira')}</p>
                 </div>
                 <Badge tone="brand" dot className="ml-auto">{ROLE_LABELS[role]}</Badge>
               </div>
@@ -950,9 +953,9 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
             <CardHeader title={t("Workspace preferences")} description={t("Applies to this Jira session.")} icon={Megaphone} />
             <CardBody className="space-y-2">
               {([
-                { id: 'light', label: 'Light', icon: UserRound },
-                { id: 'dark', label: 'Dark', icon: Gauge },
-                { id: 'system', label: 'System', icon: Database },
+                { id: 'light', label: t('Light'), icon: UserRound },
+                { id: 'dark', label: t('Dark'), icon: Gauge },
+                { id: 'system', label: t('System'), icon: Database },
               ] as const).map((option) => {
                 const active = themeMode === option.id;
                 const Icon = option.icon;

@@ -64,6 +64,7 @@ const task = z.strictObject({
   labels: z.array(str(60)).max(24), description: optionalText(2000).nullish(),
 });
 const preferences = z.strictObject({
+  language: z.enum(['en', 'tr']).optional(),
   theme: z.enum(['light', 'dark', 'system']).optional(),
   timezone: str(80).refine((timezone) => {
     try { new Intl.DateTimeFormat('en', { timeZone: timezone }); return true; } catch { return false; }
@@ -72,6 +73,7 @@ const preferences = z.strictObject({
   notifications: z.strictObject({
     budgetApprovals: z.boolean(), campaignUpdates: z.boolean(), taskAssignments: z.boolean(),
     weeklyDigest: z.boolean(), mentions: z.boolean(),
+    riskAlerts: z.boolean().optional(),
   }).optional(),
   orgName: str().optional(),
   currency: z.literal('USD').optional(),

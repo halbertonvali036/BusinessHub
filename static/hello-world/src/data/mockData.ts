@@ -1627,6 +1627,34 @@ export const tasks: Task[] = [
   },
 ];
 
+// Complete prior calendar months give Finance a meaningful chart and enough
+// history to exercise the forecast checks. These are posted sample invoices
+// and costs, never copied to a populated installation.
+const recurringLedger: Array<Omit<Transaction, 'id' | 'date' | 'amount' | 'reference' | 'status'> & {
+  code: string; base: number; monthlyChange: number;
+}> = [
+  { code: 'SUB', description: 'Recognized enterprise subscription revenue', category: 'Subscriptions', type: 'revenue', departmentId: 'sales', base: 415_000, monthlyChange: 2_500 },
+  { code: 'PAY', description: 'People payroll and benefits', category: 'Payroll', type: 'expense', departmentId: 'hr', base: 64_000, monthlyChange: 175 },
+  { code: 'MKT', description: 'Demand generation and agency fees', category: 'Campaign delivery', type: 'expense', departmentId: 'marketing', base: 92_000, monthlyChange: 450 },
+  { code: 'SLS', description: 'Customer success and sales tooling', category: 'Account operations', type: 'expense', departmentId: 'sales', base: 58_000, monthlyChange: 275 },
+  { code: 'FIN', description: 'Accounting and payment processing', category: 'Financial services', type: 'expense', departmentId: 'finance', base: 39_000, monthlyChange: 125 },
+  { code: 'OPS', description: 'Cloud hosting and delivery contracts', category: 'Infrastructure', type: 'expense', departmentId: 'operations', base: 135_000, monthlyChange: 750 },
+];
+
+function demoLedgerHistory(now = new Date()): Transaction[] {
+  return Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 12 + index, 20)).toISOString().slice(0, 10);
+    return recurringLedger.map(({ code, base, monthlyChange, ...record }): Transaction => ({
+      ...record,
+      id: `TRX-DEMO-${date.slice(0, 7)}-${code}`,
+      reference: `DEMO-${date.slice(0, 7)}-${code}`,
+      date,
+      amount: base + monthlyChange * index + [0, 1_250, -750, 500][index % 4],
+      status: 'posted',
+    }));
+  }).flat();
+}
+
 export const transactions: Transaction[] = [
   {
     id: 'TRX-501',
@@ -2260,8 +2288,8 @@ export const vacancyStatusLabels: Record<VacancyStatus, string> = {
 };
 
 /**
- * Build a fresh copy of the demo workspace. Called once on first load and again
- * whenever the user resets demo data from Settings.
+ * Build a fresh fictional workspace. The server only persists this seed after
+ * verifying that an administrator requested it on an empty installation.
  */
 export function createSeedState(): WorkspaceState {
   // structuredClone prevents the module-level seed arrays from being shared
@@ -2283,7 +2311,7 @@ export function createSeedState(): WorkspaceState {
     deals,
     projects,
     tasks,
-    transactions,
+    transactions: [...transactions, ...demoLedgerHistory()],
     leaveRequests,
     vacancies,
     candidates,

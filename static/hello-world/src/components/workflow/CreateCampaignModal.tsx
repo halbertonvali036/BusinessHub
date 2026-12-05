@@ -89,7 +89,7 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
 
     if (form.name.trim().length < 4) next.name = 'Give the campaign a descriptive name (4+ characters).';
     if (!Number.isFinite(budget) || budget <= 0) next.budget = 'Enter a budget greater than zero.';
-    else if (budget > remaining) next.budget = `Exceeds the remaining Marketing envelope (${formatCurrency(remaining)}).`;
+    else if (budget > remaining) next.budget = t('Exceeds the remaining Marketing envelope ({amount}).', { amount: formatCurrency(remaining) });
     if (!form.ownerId) next.ownerId = 'Select a campaign owner.';
     if (!form.startDate) next.startDate = 'Choose a start date.';
     if (!form.endDate) next.endDate = 'Choose an end date.';
@@ -184,7 +184,7 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
             value={form.budget}
             onChange={(event) => update('budget', event.target.value)}
             error={errors.budget}
-            hint={`Marketing remaining: ${formatCurrency(remaining)}`}
+            hint={t('Marketing remaining: {amount}', { amount: formatCurrency(remaining) })}
           />
         </div>
 

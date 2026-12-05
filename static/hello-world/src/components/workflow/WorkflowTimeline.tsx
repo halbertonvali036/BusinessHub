@@ -16,7 +16,7 @@ import { formatCurrency, formatDate, relativeTime } from '../../utils/format';
 import { Badge } from '../ui/Badge';
 import type { BadgeTone } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
-import { t } from '../../i18n';
+import { t, tCount } from '../../i18n';
 
 type StageState = 'complete' | 'current' | 'waiting' | 'failed';
 
@@ -30,6 +30,8 @@ type Stage = {
   meta?: string;
   date?: string;
   blocker?: string;
+  /** True when the blocker describes an overdue delivery item. */
+  overdue?: boolean;
 };
 
 const STATE_LABEL: Record<StageState, { label: string; tone: BadgeTone }> = {
@@ -97,8 +99,11 @@ function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[]
       icon: Megaphone,
       state: stageState(0),
       detail: campaign
-        ? `${campaign.channel} · ${formatCurrency(campaign.budget, { compact: true })} budget`
-        : 'Campaign record',
+        ? t('{channel} · {amount} budget', {
+            channel: campaign.channel,
+            amount: formatCurrency(campaign.budget, { compact: true }),
+          })
+        : t('Campaign record'),
       meta: campaign ? `${campaign.goal}` : undefined,
       date: workflow.createdAt,
     },
@@ -109,11 +114,24 @@ function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[]
       icon: Wallet,
       state: budgetState,
       detail: request
-        ? `${formatCurrency(request.amount)} ${request.status === 'approved' ? 'approved' : request.status === 'rejected' ? 'rejected' : 'requested'}`
-        : 'Budget request',
-      meta: request?.decisionNote || (request?.status === 'pending' ? `Waiting ${relativeTime(request.submittedAt)}` : undefined),
+        ? t(
+            request.status === 'approved'
+              ? '{amount} approved'
+              : request.status === 'rejected'
+                ? '{amount} rejected'
+                : '{amount} requested',
+            { amount: formatCurrency(request.amount) },
+          )
+        : t('Budget request'),
+      meta: request?.decisionNote || (request?.status === 'pending'
+        ? t('Waiting {time}', { time: relativeTime(request.submittedAt) })
+        : undefined),
       date: request?.decidedAt ?? request?.submittedAt,
-      blocker: rejected ? 'Rejected at Finance review' : request?.status === 'pending' ? 'Awaiting Finance decision' : undefined,
+      blocker: rejected
+        ? t('Rejected at Finance review')
+        : request?.status === 'pending'
+          ? t('Awaiting Finance decision')
+          : undefined,
     },
     {
       id: 'hr',
@@ -121,10 +139,14 @@ function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[]
       owner: 'Team assignment',
       icon: Users,
       state: stageState(2),
-      detail: team.length > 0 ? `${team.length} ${team.length === 1 ? 'person' : 'people'} assigned` : 'No delivery team yet',
+      detail: team.length > 0
+        ? tCount(team.length, '{count} person assigned', '{count} people assigned')
+        : t('No delivery team yet'),
       meta: team.length > 0 ? team.slice(0, 3).join(', ') + (team.length > 3 ? ` +${team.length - 3}` : '') : undefined,
       date: eventAt('hr-assignment'),
-      blocker: stageState(2) === 'waiting' && currentIndex === 1 ? 'Unlocks after budget approval' : undefined,
+      blocker: stageState(2) === 'waiting' && currentIndex === 1
+        ? t('Unlocks after budget approval')
+        : undefined,
     },
     {
       id: 'operations',
@@ -132,8 +154,10 @@ function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[]
       owner: 'Delivery planning',
       icon: ClipboardList,
       state: stageState(3),
-      detail: project ? `${project.key} · ${tasks.length} tasks` : 'Project not created',
-      meta: project ? `${project.progress}% complete` : undefined,
+      detail: project
+        ? tCount(tasks.length, '{key} · {count} task', '{key} · {count} tasks', { key: project.key })
+        : t('Project not created'),
+      meta: project ? t('{percent}% complete', { percent: project.progress }) : undefined,
       date: eventAt('ops-planning'),
     },
     {
@@ -143,11 +167,22 @@ function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[]
       icon: ExternalLink,
       state: stageState(4),
       detail: project
-        ? `${doneTasks}/${tasks.length} tasks done · ${jiraLinked} linked`
-        : 'Starts with the delivery plan',
-      meta: jiraPending > 0 ? `${jiraPending} issue(s) awaiting a result` : project?.jiraConnected ? 'Jira project connected' : 'BusinessHub only',
+        ? t('{done}/{total} tasks done · {linked} linked', {
+            done: doneTasks,
+            total: tasks.length,
+            linked: jiraLinked,
+          })
+        : t('Starts with the delivery plan'),
+      meta: jiraPending > 0
+        ? tCount(jiraPending, '{count} issue awaiting a result', '{count} issues awaiting a result')
+        : project?.jiraConnected
+          ? t('Jira project connected')
+          : t('BusinessHub only'),
       date: eventAt('in-flight'),
-      blocker: overdue > 0 ? `${overdue} task(s) overdue` : undefined,
+      blocker: overdue > 0
+        ? tCount(overdue, '{count} task overdue', '{count} tasks overdue')
+        : undefined,
+      overdue: overdue > 0,
     },
   ];
 
@@ -208,7 +243,7 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
                         : <Icon size={10} aria-hidden="true" />}
                   </span>
                   <span className={cn('text-2xs font-medium', stage.state === 'current' ? 'text-ink' : 'text-muted')}>
-                    {stage.title}
+                    {t(stage.title)}
                   </span>
                 </div>
                 {index < stages.length - 1 ? (
@@ -220,11 +255,13 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="text-2xs font-medium text-ink">
-            {current.state === 'failed' ? t("Blocked at Finance") : `Now with ${current.title}`}
+            {current.state === 'failed'
+              ? t("Blocked at Finance")
+              : t('Now with {stage}', { stage: t(current.title) })}
           </span>
           <span className="text-2xs text-muted">·</span>
           <span className="text-2xs text-muted">{current.detail}</span>
-          <span className="ml-auto text-2xs text-muted">{completed}{t("/5 stages complete")}</span>
+          <span className="ml-auto text-2xs text-muted">{t('{completed}/5 stages complete', { completed })}</span>
         </div>
       </div>
     );
@@ -242,7 +279,7 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-2xs font-medium text-ink">{completed}{t("/5 complete")}</span>
+          <span className="text-2xs font-medium text-ink">{t('{completed}/5 complete', { completed })}</span>
           <div className="w-24">
             <ProgressBar
               value={(completed / 5) * 100}
@@ -256,7 +293,7 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
         {stages.map((stage, index) => {
           const Icon = stage.icon;
           const styles = STATE_STYLES[stage.state];
-          const overdue = stage.blocker && /overdue/i.test(stage.blocker);
+          const overdue = stage.overdue;
           return (
             <li
               key={stage.id}
@@ -270,8 +307,8 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
                       : <Icon size={13} aria-hidden="true" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-ink">{stage.title}</p>
-                  <p className="truncate text-2xs text-muted">{stage.owner}</p>
+                  <p className="truncate text-xs font-semibold text-ink">{t(stage.title)}</p>
+                  <p className="truncate text-2xs text-muted">{t(stage.owner)}</p>
                 </div>
                 <Badge tone={stage.badge.tone} dot={false} className="shrink-0">
                   {stage.badge.label}
@@ -317,7 +354,7 @@ export function WorkflowTimeline({ workflow, state, compact = false, className }
 export function workflowDueLabel(date?: string): string | null {
   if (!date) return null;
   const days = daysUntil(date);
-  if (days < 0) return `${Math.abs(days)}d overdue`;
-  if (days === 0) return 'Due today';
-  return `Due in ${days}d`;
+  if (days < 0) return tCount(Math.abs(days), '{count}d overdue', '{count}d overdue');
+  if (days === 0) return t('Due today');
+  return tCount(days, 'Due in {count}d', 'Due in {count}d');
 }

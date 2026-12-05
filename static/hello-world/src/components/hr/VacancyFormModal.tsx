@@ -44,7 +44,7 @@ export function VacancyFormModal({ open, vacancy, onClose }: VacancyFormModalPro
 
   const managerOptions = state.employees
     .filter((employee) => employee.departmentId === departmentId)
-    .map((employee) => ({ value: employee.id, label: employee.name }));
+    .map((employee) => ({ value: employee.id, label: employee.name, record: true }));
 
   const handleSubmit = async () => {
     if (title.trim().length < 3) {
@@ -66,7 +66,7 @@ export function VacancyFormModal({ open, vacancy, onClose }: VacancyFormModalPro
     if (!await dispatch(vacancy
       ? { type: 'UPDATE_VACANCY', vacancyId: vacancy.id, patch: fields, actor }
       : { type: 'CREATE_VACANCY', input: fields, actor })) return;
-    toast('Vacancy saved', 'success', `${title.trim()} was saved to the recruitment pipeline.`);
+    toast('Vacancy saved', 'success', t('{title} was saved to the recruitment pipeline.', { title: title.trim() }));
     onClose();
   };
 
