@@ -3,7 +3,8 @@ import { Info, Send, Workflow } from 'lucide-react';
 import { useBusinessHub } from '../../context/BusinessHubContext';
 import type { Navigate } from '../../hooks/useHashRoute';
 import type { CampaignChannel } from '../../types';
-import { isoOffsetDays } from '../../utils/cn';
+import { committedBudget, eligibleCampaignOwners } from '../../store/selectors';
+import { isoOffsetDays, todayIso } from '../../utils/cn';
 import { formatCurrency } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Input, Select, Textarea } from '../ui/Input';
@@ -41,7 +42,8 @@ function initialForm(ownerId: string): CampaignForm {
   return {
     name: '',
     channel: 'ABM',
-    budget: '45000',
+    // A realistic starting point for the fictional $120,000 Marketing envelope.
+    budget: '5000',
     startDate: isoOffsetDays(7),
     endDate: isoOffsetDays(67),
     ownerId,
@@ -56,13 +58,15 @@ function initialForm(ownerId: string): CampaignForm {
  */
 export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignModalProps) {
   const { state, dispatch, toast } = useBusinessHub();
-  const marketingEmployees = state.employees.filter(
-    (employee) => employee.departmentId === 'marketing' && employee.status !== 'on-leave',
-  );
+  // Only active Marketing people can own a new campaign. This mirrors the
+  // resolver rule and keeps onboarding or on-leave colleagues out of the list.
+  const marketingEmployees = eligibleCampaignOwners(state);
   const marketingDepartment = state.departments.find((department) => department.id === 'marketing');
-  const remaining = marketingDepartment
-    ? marketingDepartment.budget - marketingDepartment.spent
-    : 0;
+  // Finance reserves approved campaign requests and pending expense
+  // transactions. Using the shared selector keeps this preview identical to the
+  // server-side budget check that decides the request later.
+  const committed = marketingDepartment ? committedBudget(state, 'marketing') : 0;
+  const remaining = Math.max(0, (marketingDepartment?.budget ?? 0) - committed);
 
   const [form, setForm] = useState<CampaignForm>(() => initialForm(marketingEmployees[0]?.id ?? ''));
   const [errors, setErrors] = useState<Partial<Record<keyof CampaignForm, string>>>({});
@@ -89,12 +93,18 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
 
     if (form.name.trim().length < 4) next.name = 'Give the campaign a descriptive name (4+ characters).';
     if (!Number.isFinite(budget) || budget <= 0) next.budget = 'Enter a budget greater than zero.';
-    else if (budget > remaining) next.budget = t('Exceeds the remaining Marketing envelope ({amount}).', { amount: formatCurrency(remaining) });
-    if (!form.ownerId) next.ownerId = 'Select a campaign owner.';
+    else if (budget > remaining) next.budget = t('Exceeds the available Marketing budget ({amount}).', { amount: formatCurrency(remaining) });
+    if (!form.ownerId) {
+      next.ownerId = marketingEmployees.length === 0
+        ? 'No active Marketing employee is available as a campaign owner.'
+        : 'Select a campaign owner.';
+    }
     if (!form.startDate) next.startDate = 'Choose a start date.';
     if (!form.endDate) next.endDate = 'Choose an end date.';
-    else if (form.startDate && new Date(form.endDate) <= new Date(form.startDate)) {
-      next.endDate = 'The end date must be after the start date.';
+    else if (form.startDate && form.endDate < form.startDate) {
+      next.endDate = 'The end date must not precede the start date.';
+    } else if (form.endDate < todayIso()) {
+      next.endDate = 'The campaign end date must be today or later.';
     }
     if (form.goal.trim().length < 10) next.goal = 'Describe the campaign goal (10+ characters).';
 
@@ -159,6 +169,34 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
           </p>
         </div>
 
+        {/*
+          Show the same committed-budget figure Finance will use before the
+          request is submitted. `committed` already includes posted spend,
+          approved campaign reservations and pending expense transactions.
+        */}
+        <div className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-raised/50 p-3 text-2xs sm:grid-cols-3">
+          <div>
+            <p className="text-muted">{t("Marketing budget")}</p>
+            <p className="mt-0.5 text-xs font-semibold text-ink">
+              {formatCurrency(marketingDepartment?.budget ?? 0)}
+            </p>
+          </div>
+          <div>
+            <p className="text-muted">{t("Already committed")}</p>
+            <p className="mt-0.5 text-xs font-semibold text-ink">{formatCurrency(committed)}</p>
+          </div>
+          <div>
+            <p className="text-muted">{t("Available to commit")}</p>
+            <p className="mt-0.5 text-xs font-semibold text-ink">{formatCurrency(remaining)}</p>
+          </div>
+        </div>
+
+        {remaining <= 0 ? (
+          <p className="rounded-md border border-warning/25 bg-warning-soft/60 px-3 py-2 text-2xs leading-4 text-warning">
+            {t("Marketing has no uncommitted budget. Ask Finance to approve additional funding or close an existing campaign before requesting a new budget.")}
+          </p>
+        ) : null}
+
         <Input
           label={t("Campaign name")}
           required
@@ -184,7 +222,7 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
             value={form.budget}
             onChange={(event) => update('budget', event.target.value)}
             error={errors.budget}
-            hint={t('Marketing remaining: {amount}', { amount: formatCurrency(remaining) })}
+            hint={t('Available to commit: {amount}', { amount: formatCurrency(remaining) })}
           />
         </div>
 
@@ -207,17 +245,29 @@ export function CreateCampaignModal({ open, onClose, navigate }: CreateCampaignM
           />
         </div>
 
-        <Select
-          label={t("Campaign owner")}
-          required
-          value={form.ownerId}
-          onChange={(event) => update('ownerId', event.target.value)}
-          options={marketingEmployees.map((employee) => ({
-            value: employee.id,
-            label: `${employee.name} — ${employee.role}`,
-          }))}
-          error={errors.ownerId}
-        />
+        {marketingEmployees.length === 0 ? (
+          <div role="status" className="rounded-md border border-warning/25 bg-warning-soft/60 px-3 py-2.5">
+            <p className="text-xs font-semibold text-ink">
+              {t("No active Marketing employee is available as a campaign owner.")}
+            </p>
+            <p className="mt-0.5 text-2xs leading-4 text-muted">
+              {t("Add an active Marketing employee or approve their return from leave, then try again.")}
+            </p>
+          </div>
+        ) : (
+          <Select
+            label={t("Campaign owner")}
+            required
+            value={form.ownerId}
+            onChange={(event) => update('ownerId', event.target.value)}
+            options={marketingEmployees.map((employee) => ({
+              value: employee.id,
+              label: `${employee.name} — ${employee.role}`,
+            }))}
+            error={errors.ownerId}
+            hint={t("Only active Marketing employees can own a campaign.")}
+          />
+        )}
 
         <Textarea
           label={t("Campaign goal")}

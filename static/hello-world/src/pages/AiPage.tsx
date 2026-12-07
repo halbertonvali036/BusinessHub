@@ -418,7 +418,13 @@ export function AiPage({ navigate }: AiPageProps) {
 
       <RovoBanner status={rovo} error={rovoError} onOpen={() => void askRovo()} />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      {/*
+        `items-start` is important here. Without it the CSS grid default
+        (`align-items: stretch`) makes the recorded-analysis card grow to the
+        height of the much taller Rovo column, leaving a large empty area under
+        the final Recommendations list. Each column should own its own height.
+      */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         {/* ------------------------------------------------ Recorded analysis */}
         <Card className="overflow-hidden">
           <CardHeader

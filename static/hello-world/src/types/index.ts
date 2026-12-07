@@ -386,6 +386,8 @@ export type WorkspaceState = {
     version: number;
     dataSource: 'demo' | 'workspace';
     seededAt: string;
+    /** Set when an administrator merges missing fictional demo records. */
+    demoMergedAt?: string;
   };
   settings: Settings;
   departments: Department[];

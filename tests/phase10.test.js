@@ -174,10 +174,11 @@ test('fictional seed includes twelve complete ledger months and preserves existi
     const initial = await service.bootstrap(account, async () => true);
     const first = await seed(initial.revision);
     const ledger = first.workspace.transactions.filter(({ id }) => id.startsWith('TRX-DEMO-'));
-    assert.equal(ledger.length, 72);
+    // Phase 11 seed: 11 recurring entries in each of 12 complete months.
+    assert.equal(ledger.length, 132);
     assert.equal(new Set(ledger.map(({ date }) => date.slice(0, 7))).size, 12);
     assert.equal(new Set(ledger.map(({ departmentId }) => departmentId)).size, 5);
-    assert.equal(new Set(ledger.map(({ reference }) => reference)).size, 72);
+    assert.equal(new Set(ledger.map(({ reference }) => reference)).size, 132);
     assert.ok(ledger.every(({ status }) => status === 'posted'));
     assert.ok(first.workspace.workflows.some(({ status }) => status === 'completed'));
     const replay = await seed(first.revision);

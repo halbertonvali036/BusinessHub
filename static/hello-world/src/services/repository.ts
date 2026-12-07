@@ -9,6 +9,7 @@ export type AuditPage = {
 };
 export type WorkspaceCommand = BusinessHubAction
   | { type: 'SEED_DEMO' }
+  | { type: 'MERGE_DEMO' }
   | { type: 'SET_ROLE'; account: string; role: WorkspaceRole | null }
   | { type: 'SET_DEPARTMENT_BUDGET'; departmentId: string; amount: number }
   | { type: 'POST_TRANSACTION'; transactionId: string }

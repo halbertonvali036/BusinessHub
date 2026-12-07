@@ -469,7 +469,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
 
       {/* Role-specific chart row */}
       {financeAccess ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
               title={t("Revenue vs expenses")}
@@ -602,7 +602,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       ) : null}
 
       {salesAccess ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
               title={t("Pipeline by stage")}
@@ -662,7 +662,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       ) : null}
 
       {hrAccess && !financeAccess ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
               title={t("Headcount by department")}
@@ -730,7 +730,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       ) : null}
 
       {marketingAccess && role !== 'admin' ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
               title={t("Campaign budget vs spend")}
@@ -808,7 +808,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       ) : null}
 
       {operationsAccess ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader
               title={t("Delivery board")}
@@ -925,7 +925,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
 
       {/* Personal experience for employee / viewer */}
       {personal ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader title={t("Your access")} description={t("BusinessHub derives this from your verified Jira account.")} icon={ShieldCheck} />
             <CardBody className="space-y-4">
@@ -987,7 +987,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
 
       {/* Activity, deadlines, signals */}
       {!personal ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid items-start gap-4 xl:grid-cols-3">
           <Card>
             <CardHeader
               title={t("Recent activity")}

@@ -129,6 +129,7 @@ command('UPDATE_SETTINGS', 'self', { patch: preferences });
 command('MARK_NOTIFICATION_READ', 'self', { notificationId: id });
 command('MARK_ALL_NOTIFICATIONS_READ', 'self', {});
 command('SEED_DEMO', 'admin', {});
+command('MERGE_DEMO', 'admin', {});
 command('SET_ROLE', 'admin', {
   account: z.string().regex(/^[A-Za-z0-9:_-]{1,128}$/), role: z.enum(roles).nullable(),
   departmentId: department.nullable().optional(),

@@ -223,7 +223,9 @@ export function WorkflowsPage({ navigate, focusId }: WorkflowsPageProps) {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
+      {/* Same stretch safeguard as the AI page: the list and detail panes have
+          independent heights, so neither should be padded to match the other. */}
+      <div className="grid items-start gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
         {/* List */}
         <div className="min-w-0">
           <div className="mb-3 flex flex-col gap-2">

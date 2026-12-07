@@ -308,6 +308,17 @@ export function departmentUtilization(state: WorkspaceState) {
   });
 }
 
+/**
+ * People who can own a new campaign: active members of Marketing. The resolver
+ * applies the same rule, and keeping it in one selector means the form and the
+ * server cannot drift apart.
+ */
+export function eligibleCampaignOwners(state: WorkspaceState) {
+  return state.employees.filter(
+    (employee) => employee.departmentId === 'marketing' && employee.status === 'active',
+  );
+}
+
 export function committedBudget(state: WorkspaceState, id: DepartmentId) {
   const spent = Math.round((getDepartment(state, id)?.spent ?? 0) * 100);
   const reservations = state.budgetRequests.filter((request) =>

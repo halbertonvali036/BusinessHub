@@ -1,0 +1,283 @@
+# Phase 11 — Demo coherence, budget clarity and layout polish
+
+## Release summary
+
+Phase 11 fixes the ten defects reported after the Phase 10 release and turns
+the opt-in demo into a complete, internally consistent fictional company,
+**Inception Technologies**. It also adds an administrator-controlled merge path
+for populated development installations and hardens campaign ownership, date
+and budget validation so the browser and the resolver apply the same rules.
+
+The release keeps the existing Forge app ID
+(`ari:cloud:ecosystem::app/2eb22fe1-cf48-4070-af97-d3654051a7a7`), SQL database,
+role model, Jira scopes, Rovo agent and MCP tools. No production deployment,
+Marketplace publication or paid service was used.
+
+- **Automated tests:** 107/107 passing.
+- **Built-frontend integration test:** 1/1 passing.
+- **Frontend:** TypeScript and Vite build clean.
+- **Dependencies:** `npm audit --omit=dev` reports 0 vulnerabilities in both
+  projects.
+- **Forge CLI:** deployment was blocked by an expired Forge API token at the
+  time of writing; see [Deployment status](#deployment-status).
+
+---
+
+## What was wrong and what changed
+
+### 1. Large empty area under Recommendations on the AI page
+
+**Root cause.** The two-column layout used a CSS grid without an alignment
+override. Grid items default to `align-items: stretch`, so the shorter
+recorded-analysis column was stretched to the height of the much taller Rovo
+column. The `Card` surface therefore painted a large empty rectangle below the
+final Recommendations list.
+
+**Fix.** `AiPage` now uses `items-start` on the asymmetric two-column grid, so
+each column keeps its natural height. The same safeguard was applied to the
+asymmetric workflow list/detail grid and to the seven Overview chart rows that
+mix a two-thirds chart card with a sidebar card. Stat-card rows keep equal
+height because that is intentional. The change is layout-only and does not hide
+or truncate any content.
+
+### 2. Campaign owner selector
+
+**Root cause.** The create form offered every Marketing employee who was not
+currently on leave. That included people in `onboarding`, and it did not match
+the resolver's narrower rule. If every Marketing person was unavailable the
+select simply rendered empty with no explanation.
+
+**Fix.**
+
+- A shared `eligibleCampaignOwners` selector returns only **active** Marketing
+  employees. The create form uses it, so the list cannot drift from the server.
+- The resolver now requires an **active** Marketing owner for a new campaign or
+  an owner change. A historical campaign can still be edited when its owner
+  later goes on leave; the check only runs when the owner actually changes.
+- When no eligible person exists, the form shows a clear empty state explaining
+  that an active Marketing employee is required, instead of an empty dropdown.
+- The saved owner is already displayed in Marketing and Workflow views; the
+  regression test verifies the stored owner ID after creation.
+
+### 3. Campaign dates
+
+**Root cause.** Validation only checked `end < start`. A new or edited campaign
+could therefore be saved with a deadline in the past, which made active and
+planned work look permanently late.
+
+**Fix.**
+
+- Creation rejects an end date before today.
+- Editing rejects a **changed** end date before today unless the campaign is
+  already completed. Unchanged past dates do not block editing other fields of
+  a campaign that overran, and completed campaigns keep their historical dates.
+- An end date equal to the start date is allowed (one-day campaign); an end date
+  before the start date is rejected.
+- The create and edit dialogs apply the same rules before dispatch, with EN/TR
+  messages from the shared catalogue.
+- The resolver remains authoritative, so a direct API call cannot bypass the
+  rule.
+
+### 4. “Kalan Pazarlama bütçesini ($0) aşıyor.”
+
+**Root cause.** The form compared the proposed budget with
+`department.budget - department.spent`, while Finance reserved budget using
+`spent + approved campaign requests + pending unlinked expenses`. In the demo
+month, Marketing had spend left by the first calculation but almost nothing
+left once approved campaigns were reserved, so the form and the server
+disagreed.
+
+**Fix.**
+
+- The form now uses the same `committedBudget` selector as Finance. It shows
+  three figures before submit: annual budget, already committed and available to
+  commit.
+- The budget field hint repeats the available amount, and an explicit guidance
+  message appears when nothing is available.
+- The server budget control is unchanged and was not bypassed. The regression
+  test approves a $12,000 request inside the remaining envelope and then proves
+  that the next $11,000 request is still rejected with `BUDGET_LIMIT`.
+- Approved campaign reservations and pending expenses are counted once, so a
+  request cannot be deducted twice.
+
+### 5–6. Inception Technologies demo company and connected dataset
+
+The seed now describes one fictional company rather than unrelated sample rows.
+
+**Roster.** Exactly 35 employees, seven per department, using the requested
+names, roles and departments. IDs are stable (`EMP-001`…`EMP-035`). Emails use
+the reserved `inception.example` domain with transliterated names and a numeric
+suffix; phones use the reserved `+1 202-555-01xx` range. Statuses include active,
+onboarding and on-leave people. Demo people are workspace records only; they are
+never mapped to Atlassian accounts, roles or directory users, and no email,
+invite or SMS is sent.
+
+**Annual budgets.** HR $80,000, Marketing $120,000, Sales & CRM $100,000,
+Finance $50,000, Operations $150,000 — **$500,000** in total.
+
+**Record counts.**
+
+| Collection | Count |
+| --- | ---: |
+| Employees | 35 (7 per department) |
+| Campaigns | 10 |
+| Budget requests | 12 (9 campaign, 3 expense) |
+| Cross-department workflows | 8 |
+| Customers | 25 |
+| Leads | 12 |
+| Opportunities / deals | 20 |
+| Projects | 10 |
+| Operational tasks | 50 |
+| Financial transactions | 146 (132 recurring + 14 hand-written) |
+| Leave requests | 15 (5 approved, 5 pending, 5 rejected) |
+| Vacancies / candidates | 5 / 8 |
+
+**Consistency checks.**
+
+- Every campaign owner is an active Marketing employee.
+- Every campaign, request, workflow, project, task, deal, lead, customer,
+  vacancy and candidate reference resolves to a record in the same seed.
+- Every in-flight workflow has a delivery project; completed and rejected work
+  retains its audit events.
+- `department.spent` equals the sum of posted expense transactions for that
+  department: HR $55,200, Marketing $40,300, Sales $30,000, Finance $31,200,
+  Operations $85,000 — $241,700 in total.
+- Approved campaign requests total $55,500 and each amount equals its
+  campaign's budget.
+- Committed budget: HR $67,700 (remaining $12,300), Marketing $104,800
+  (remaining $15,200), Sales $30,000 (remaining $70,000), Finance $31,200
+  (remaining $18,800), Operations $106,000 (remaining $44,000).
+- The whole seed serialises to about 103 KB, well below the 600,000-byte
+  repository write cap.
+- Demo tasks carry `jiraSynced: false` and `jiraState: 'unlinked'`. The seed
+  never invents a Jira issue key. A real issue is created only through the
+  authorised, explicitly confirmed Operations/AI workflow.
+- Planned scenarios include completed, active, pending approval, approved,
+  paused, draft and rejected campaigns; completed, active, planning and blocked
+  projects; and a compliance task that is deliberately overdue.
+
+### 7. Demo initialisation and safe merge
+
+**Initialisation.** `SEED_DEMO` is available from **Settings → Demo data** to
+Jira administrators. It succeeds only on a genuinely empty workspace (no
+employees, campaigns, transactions and no department budget) and never replaces
+an existing demo. A second request returns the current demo revision without
+writing again.
+
+**Merge.** `MERGE_DEMO` adds only the Inception Technologies records whose IDs
+are missing from the current installation. It never edits, replaces or deletes
+a user record, skips a demo person whose email is already in use, and records
+`meta.demoMergedAt`. A second merge returns the same revision with no new
+records. Both commands are administrator-only and installation-isolated by the
+existing SQL revision store. The Settings dialog explains the behaviour and
+shows the merge timestamp.
+
+### 8. AI readiness
+
+The demo now gives the deterministic AI layer enough connected records to
+produce meaningful KPIs, risks, workflow bottlenecks, scenarios, forecasts and
+executive sections without inventing data. Existing permission-aware retrieval
+tests cover all eight roles. Jira task creation still requires the prepared
+proposal and an explicit confirmation code; MCP and chat cannot authorise a
+write. The scheduled risk monitor keeps its bounded ledger, so the same alert
+cannot be delivered twice. Forecasts and recommendations remain labelled as
+such, separate from recorded facts and verified calculations.
+
+### 9. Tests
+
+| Suite | Result |
+| --- | --- |
+| Backend, security, intelligence, i18n, demo and Phase 11 tests | 107/107 |
+| Built frontend through the Bridge fixture | 1/1 |
+| TypeScript (`tsc --noEmit`) | Clean |
+| Vite production build | Clean |
+| `npm audit --omit=dev` (root and frontend) | 0 vulnerabilities |
+
+Phase 11 adds tests for the exact roster and budgets, record counts, referential
+integrity, duplicate IDs, department spend reconciliation, owner eligibility,
+server-side owner enforcement, past and reversed campaign dates, completed
+history, committed-budget arithmetic, budget-limit enforcement, empty-only
+initialisation, idempotent merge, merge non-overwrite, admin-only merge and
+demo AI grounding.
+
+The browser fixture still covers EN/TR, light/dark and the existing viewport
+matrix through the built frontend.
+
+### 10. Final report
+
+This document, plus the updated README, is the Phase 11 report.
+
+---
+
+## Deployment status
+
+The Phase 11 code and tests are complete in the working tree. The local Forge CLI
+reported **“Your API token is no longer valid”** during `forge lint` and
+`forge whoami`, so the deployment to the existing **development** environment
+could not be completed in this session. No production or Marketplace action was
+taken.
+
+To finish deployment after re-authentication:
+
+```bash
+forge login
+forge lint
+forge deploy --non-interactive --e development
+forge install --non-interactive --upgrade \
+  --site <existing-site>.atlassian.net \
+  --product jira \
+  --environment development
+```
+
+Then run the manual checks below. The version reported by `forge deploy` should
+be recorded here and in the README.
+
+### Hosted versus mocked verification
+
+- **Verified locally:** resolver logic, SQLite revision store, RBAC, validation,
+  demo seed integrity, i18n catalogue, TypeScript and Vite build, and the
+  built-frontend Bridge integration test in Chromium.
+- **Not verified against a live Jira site in this session:** hosted rendering,
+  native Rovo chat, live Jira issue creation and the hosted scheduled trigger,
+  because the Forge session expired before deploy.
+- **Mocked:** the browser fixture substitutes only the Atlassian host transport;
+  application code and the built bundle are the real artefacts.
+
+---
+
+## Manual test steps
+
+Use the existing development site and both an administrator and a Finance
+account where a step requires approval.
+
+1. **Fresh installation.** Install or open an empty workspace. Open
+   **Settings → Demo data** and confirm the empty/demo choice is clear. Load the
+   demo. Verify 35 employees, seven per department, $500,000 total budget and
+   the Inception Technologies label.
+2. **Repeat initialisation.** Load the demo again. Confirm no duplicate records
+   and no new revision.
+3. **Merge on a populated workspace.** In a populated development workspace,
+   choose **Merge missing demo records**. Confirm existing records are unchanged,
+   the merge timestamp appears, and a second merge adds nothing.
+4. **Campaign owner.** Open **Workflows → New campaign**. Confirm only active
+   Marketing people appear, save a campaign and verify the owner is displayed.
+   Temporarily move all Marketing people off active status and confirm the
+   explanatory empty state.
+5. **Dates.** Try a campaign ending yesterday and a reversed window; both must be
+   rejected in EN and TR. Confirm a one-day campaign is accepted and a completed
+   historical campaign can still be edited.
+6. **Budget.** Open the campaign form and compare **Marketing budget**, **Already
+   committed** and **Available to commit** with Finance. Submit a request within
+   the available amount. As Finance, approve it, then confirm a request larger
+   than the new remaining amount is rejected.
+7. **AI layout.** Open the AI page at desktop, tablet and phone widths in EN and
+   TR, light and dark. Confirm no empty panel appears under Recommendations and
+   the Rovo column scrolls independently.
+8. **Workflows and Overview.** Check the list/detail and chart rows for the same
+   stretch problem.
+9. **AI grounding.** Ask for KPIs, risks, workflows, scenarios, forecast and an
+   executive report. Confirm permission filtering, fictional-data labelling and
+   no invented Jira keys. Prepare a task, confirm that no issue exists before the
+   explicit confirmation, then create one and verify the link.
+10. **Scheduled risks.** Run the trigger twice and confirm the same alert is not
+    delivered twice.

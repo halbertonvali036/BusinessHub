@@ -2,6 +2,7 @@ import { TR_PART1 } from './tr/part1.js';
 import { TR_PART2 } from './tr/part2.js';
 import { TR_INTERFACES } from './tr/interfaces.js';
 import { TR_INTELLIGENCE } from './tr/intelligence.js';
+import { TR_PHASE11 } from './tr/phase11.js';
 
 /**
  * Turkish message catalogue.
@@ -20,6 +21,7 @@ export const TR_MESSAGES = {
   ...TR_PART2,
   ...TR_INTERFACES,
   ...TR_INTELLIGENCE,
+  ...TR_PHASE11,
 };
 
 /**
@@ -64,6 +66,8 @@ export const TR_SERVER_MESSAGES = {
   'Choose a BusinessHub project by key or name.': 'Anahtarını veya adını kullanarak bir BusinessHub projesi seçin.',
   'Choose a Jira priority.': 'Bir Jira önceliği seçin.',
   'Choose a Marketing employee as the campaign owner.': 'Kampanya sorumlusu olarak bir Pazarlama çalışanı seçin.',
+  'Choose an active Marketing employee as the campaign owner.': 'Kampanya sorumlusu olarak aktif bir Pazarlama çalışanı seçin.',
+  'The campaign end date must be today or later.': 'Kampanya bitiş tarihi bugün veya daha sonrası olmalıdır.',
   'Choose a creatable, non-subtask issue type for this Jira project.': 'Bu Jira projesinde oluşturulabilen bir ana iş öğesi türü seçin.',
   'Choose a due date today or later.': 'Bugün veya sonrasına bir son tarih seçin.',
   'Choose a priority available in this Jira project.': 'Bu Jira projesinde kullanılabilen bir öncelik seçin.',

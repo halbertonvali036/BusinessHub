@@ -9,7 +9,7 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.7.0
+- **Current development version:** 4.10.0
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
@@ -43,7 +43,9 @@ permission-filtered facts as the UI — it does not invent business data.
 - Department envelopes for HR, Marketing, Finance, Sales and Operations.
 - Campaign → budget request → HR staffing → operations plan → delivery flow.
 - Tasks with owners, priorities, due dates, labels, comments and status history.
-- Fictional demo workspace for evaluation without touching real data.
+- Fictional Inception Technologies workspace with 35 people and a connected
+  campaign, budget, workflow, customer, deal, project and ledger dataset for
+  evaluation without touching real data.
 - English and Turkish across the workspace, with an account-level language
   preference shared by the topbar, Settings and the native project console.
 
@@ -315,6 +317,12 @@ forge install --non-interactive --upgrade \
 4. Leave the workspace empty, or load the fictional demo data **before** adding
    real records.
 
+On a workspace that already contains development records, use **Settings → Demo
+data → Merge missing demo records**. The merge adds only the Inception
+Technologies records that are missing. It never overwrites, replaces or deletes
+an existing record, and repeating it is safe. Both demo actions require a Jira
+administrator and are scoped to the current installation.
+
 The initial administrator can act across departments, but may not decide their
 own budget request. Use a separate Finance account to test the approval hand-off.
 
@@ -469,6 +477,7 @@ The project was built in phases:
 | 8 | Rovo MCP, workflow insights and Marketplace readiness |
 | 9 | Enterprise risk, evidence, scenarios, forecasting and confirmed actions |
 | 10 | English/Turkish, scheduled risk alerts, demo ledger and final development verification |
+| 11 | Inception Technologies demo, budget clarity, layout polish and validation hardening |
 
 Phase reports with evidence, test results and limitations:
 
@@ -479,12 +488,14 @@ Phase reports with evidence, test results and limitations:
 - [Phase 8 — Rovo MCP and Marketplace readiness](PHASE8.md)
 - [Phase 9 — Enterprise Intelligence and Rovo Copilot](PHASE9.md)
 - [Phase 10 — Multilingual workspace and final development release](PHASE10.md)
+- [Phase 11 — Demo coherence, budget clarity and layout polish](PHASE11.md)
 
 ### Current status
 
-- **4.9.0** deployed to the existing Jira development installation. See
-  [Phase 10](PHASE10.md) for hosted verification status and manual steps.
-- **99/99** automated tests and **1/1** built-frontend integration test,
+- **4.10.0** prepared for the existing Jira development installation. See
+  [Phase 11](PHASE11.md) for the deployment status, verification scope and
+  manual steps.
+- **107/107** automated tests and **1/1** built-frontend integration test,
   including EN/TR, light/dark and four viewport widths.
 - Clean `forge lint`, clean frontend TypeScript/Vite build.
 - Zero known npm audit vulnerabilities in both npm projects.

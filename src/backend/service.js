@@ -149,6 +149,14 @@ export function createWorkspaceService(repository, { eligibleUser } = {}) {
       if (command.type === 'SEED_DEMO' && initial.state.workspace.meta.dataSource === 'demo') {
         return present(initial, account);
       }
+      // Merging is idempotent. Once the marker is stored (or the workspace is
+      // already a pure demo), a retry returns the current revision without
+      // writing duplicate records or creating an empty audit revision.
+      if (command.type === 'MERGE_DEMO' &&
+        (initial.state.workspace.meta.dataSource === 'demo' ||
+          initial.state.workspace.meta.demoMergedAt)) {
+        return present(initial, account);
+      }
       requireThat(revision === initial.revision,
         'The workspace changed. Review the latest records before retrying.', 'CONFLICT');
       // Eligibility is checked for every assignment through the shared write

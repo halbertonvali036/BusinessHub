@@ -4,11 +4,18 @@ import { createSeedState } from '../../static/hello-world/src/data/mockData.ts';
 import { cents, dollars } from './repository.js';
 import { requireThat } from './errors.js';
 
+/** Collections that make up the fictional demo workspace. */
+const DEMO_COLLECTIONS = [
+  'employees', 'campaigns', 'budgetRequests', 'workflows', 'customers', 'leads',
+  'deals', 'projects', 'tasks', 'transactions', 'leaveRequests', 'vacancies',
+  'candidates', 'activities', 'notifications',
+];
+
 export function initialWorkspace(demo = false) {
   const state = createSeedState();
   state.settings = {
     ...state.settings,
-    orgName: demo ? 'Inception · fictional demo' : 'BusinessHub',
+    orgName: demo ? 'Inception Technologies · fictional demo' : 'BusinessHub',
     profile: { name: 'Jira user', email: '', role: 'Team member', departmentId: 'operations' },
   };
   state.meta.dataSource = demo ? 'demo' : 'workspace';
@@ -86,19 +93,67 @@ export function applyBusinessCommand(w, action, actor) {
       const sample = initialWorkspace(true);
       return {
         ...sample,
-        settings: w.settings,
+        settings: {
+          ...w.settings,
+          // Keep the customer's chosen organisation name, but give a fresh
+          // installation a clearly labelled fictional workspace identity.
+          orgName: w.settings.orgName === 'BusinessHub'
+            ? 'Inception Technologies · fictional demo'
+            : w.settings.orgName,
+        },
         departments: sample.departments.map((item) => ({
           ...item, name: record(w.departments, item.id).name,
         })),
       };
+    }
+    case 'MERGE_DEMO': {
+      // Add only records that are not already present. Existing user records are
+      // never edited, replaced or deleted, so this is safe to run on a
+      // populated development installation. A stable meta marker makes the
+      // operation idempotent: a second run returns the same revision.
+      if (w.meta.dataSource === 'demo' || w.meta.demoMergedAt) return w;
+      const sample = createSeedState();
+      const next = { ...w, meta: { ...w.meta, demoMergedAt: now } };
+      for (const key of DEMO_COLLECTIONS) {
+        const existing = w[key] ?? [];
+        const ids = new Set(existing.map((item) => item.id));
+        // Emails are unique in a workspace. Skip a demo person whose email is
+        // already used by a real record rather than creating a duplicate.
+        const emails = key === 'employees'
+          ? new Set(existing.map((item) => item.email.toLowerCase()))
+          : null;
+        const additions = (sample[key] ?? []).filter((item) =>
+          !ids.has(item.id) && !(emails && emails.has(item.email.toLowerCase())));
+        next[key] = additions.length > 0 ? [...existing, ...additions] : existing;
+      }
+      return next;
     }
     case 'CREATE_CAMPAIGN':
     case 'UPDATE_CAMPAIGN': {
       const current = type === 'UPDATE_CAMPAIGN' ? record(w.campaigns, action.campaignId) : null;
       const next = current ? { ...current, ...patch } : input;
       dates(next.startDate, next.endDate);
-      requireThat(record(w.employees, next.ownerId).departmentId === 'marketing',
+      const owner = record(w.employees, next.ownerId);
+      requireThat(owner.departmentId === 'marketing',
         'Choose a Marketing employee as the campaign owner.');
+      // Only a new campaign, or a changed owner, has to resolve to an active
+      // person. This keeps historical campaigns editable when an owner later
+      // goes on leave.
+      if (!current || (Object.hasOwn(patch, 'ownerId') && patch.ownerId !== current.ownerId)) {
+        requireThat(owner.status === 'active',
+          'Choose an active Marketing employee as the campaign owner.');
+      }
+      // Active, planned and pending campaigns may not be moved to a deadline
+      // that has already passed. Completed campaigns keep their history, and an
+      // unchanged past deadline does not block editing other fields.
+      if (!current) {
+        requireThat(next.endDate >= today(),
+          'The campaign end date must be today or later.', 'INVALID');
+      } else if (Object.hasOwn(patch, 'endDate') && patch.endDate !== current.endDate &&
+        current.status !== 'completed') {
+        requireThat(next.endDate >= today(),
+          'The campaign end date must be today or later.', 'INVALID');
+      }
       if (current) {
         requireThat(!current.workflowId || current.status === 'pending-approval' ||
           (!Object.hasOwn(patch, 'startDate') && !Object.hasOwn(patch, 'endDate')),

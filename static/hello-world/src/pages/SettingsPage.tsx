@@ -90,6 +90,7 @@ export function SettingsPage() {
   const [orgName, setOrgName] = useState(state.settings.orgName);
   const [timezone, setTimezone] = useState(state.settings.timezone);
   const [resetOpen, setResetOpen] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
   const [departmentId, setDepartmentId] = useState<DepartmentId>('hr');
   const department = state.departments.find((item) => item.id === departmentId);
   const [departmentName, setDepartmentName] = useState(department?.name ?? '');
@@ -429,6 +430,9 @@ export function SettingsPage() {
             <InfoRow label={t("Storage")} value="Forge SQL" />
             <InfoRow label={t("Schema version")} value={`v${state.meta.version}`} />
             <InfoRow label={t("Seeded")} value={formatDateTime(state.meta.seededAt)} />
+            {state.meta.demoMergedAt ? (
+              <InfoRow label={t("Demo records merged")} value={formatDateTime(state.meta.demoMergedAt)} />
+            ) : null}
              <InfoRow label={t("Last synchronized")} value={savedAt ? formatDateTime(savedAt) : t('Not synchronized')} />
             <InfoRow
               label={t("Runtime")}
@@ -445,6 +449,14 @@ export function SettingsPage() {
             <p className="text-2xs leading-4 text-muted">
               {t("Demo initialization succeeds only when the workspace contains no business records.")}
             </p>
+            <div className="border-t border-line pt-2">
+              <Button fullWidth variant="outline" icon={Layers} disabled={busy || state.meta.dataSource === 'demo' || Boolean(state.meta.demoMergedAt)} onClick={() => setMergeOpen(true)}>
+                {t("Merge missing demo records")}
+              </Button>
+              <p className="mt-1.5 text-2xs leading-4 text-muted">
+                {t("Adds only the Inception Technologies demo records that are missing. Existing records are never overwritten, replaced or deleted, and the merge is safe to repeat.")}
+              </p>
+            </div>
           </div>}
         </CardBody>
       </Card>
@@ -469,6 +481,19 @@ export function SettingsPage() {
           setResetOpen(false);
         }}
         onCancel={() => setResetOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={mergeOpen}
+        title={t("Merge fictional demo records?")}
+        description={t("Adds only the Inception Technologies records that are missing from this installation. Existing records, budgets and settings stay unchanged, and a second merge does nothing.")}
+        confirmLabel={t("Merge demo records")}
+        onConfirm={async () => {
+          if (!await dispatch({ type: 'MERGE_DEMO' })) return;
+          toast('Demo records merged', 'success', 'New fictional records were added. Existing records were not changed.');
+          setMergeOpen(false);
+        }}
+        onCancel={() => setMergeOpen(false)}
       />
     </div>
   );
