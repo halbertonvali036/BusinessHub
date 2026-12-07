@@ -30,3 +30,14 @@ customer records or alter its installation. Historical test/deployment results
 in the phase reports remain historical evidence, not a claim of fresh hosted
 verification. Live Rovo/MCP verification and official competition eligibility
 remain subject to the limitations recorded in PHASE8.md.
+
+## Phase 11 publication addendum
+
+The first Phase 11 deployment record briefly included the development tenant
+hostname and installation ID in `PHASE11.md`. Those values were published in
+commit `91b7093` before the sanitization pass, and a later fast-forward commit
+removes them from the current tree. They identify the installation but do not
+grant access. No API token, password, private key or user credential was
+published. The repository was not force-pushed, so the earlier commit remains
+in history. New commits use the GitHub noreply author address, and current files
+contain no tenant hostname or installation ID.

@@ -217,13 +217,14 @@ reported **No issues found**, and Forge accepted the deployment in the
 `default` environment under the existing app ID
 `ari:cloud:ecosystem::app/2eb22fe1-cf48-4070-af97-d3654051a7a7`.
 
-`forge install list` reports the existing installation
-`c03a1988-9190-4f8c-bf27-5b379de0b7d1` on
-**one-atlas-nveu.atlassian.net: Jira** as major version **4**,
-**Up-to-date**. No manifest scopes, modules, permissions or egress rules
-changed in Phase 11, so no reinstall or upgrade was required. The existing
-Forge SQL database, revisions, roles and all user records are untouched by a
-deploy; the new demo merge is an opt-in administrator action.
+`forge install list` reports the existing Jira development installation as major
+version **4**, **Up-to-date**. Under this repository's publication policy the
+installation ID and tenant hostname are omitted from the public report; they
+identify the installation but do not grant access. No manifest scopes, modules,
+permissions or egress rules changed in Phase 11, so no reinstall or upgrade was
+required. The existing Forge SQL database, revisions, roles and all user records
+are untouched by a deploy; the new demo merge is an opt-in administrator
+action.
 
 An initial 4.10.0 deploy was superseded by **4.11.0** after the final frontend
 bundle was regenerated from the committed source, so 4.11.0 is the version that
@@ -302,3 +303,20 @@ account where a step requires approval.
    explicit confirmation, then create one and verify the link.
 10. **Scheduled risks.** Run the trigger twice and confirm the same alert is not
     delivered twice.
+
+---
+
+## Source publication
+
+The sanitized source is published in the public repository
+[`halbertonvali036/BusinessHub`](https://github.com/halbertonvali036/BusinessHub)
+on the `main` branch. The publication includes the Custom UI frontend, Forge
+resolvers and manifest, demo dataset, tests, README and all phase reports.
+
+The publication audit checked the working tree and commit history for provider
+token formats, private keys, credential assignments, authenticated URLs,
+environment files and personal contact data. No credentials were found. All
+fixture addresses use reserved `.example` domains, and the five unpushed Phase 11
+commits were rewritten to a GitHub noreply author before publication. Tenant
+hostnames and installation identifiers are omitted from this report. No
+force-push was used.
