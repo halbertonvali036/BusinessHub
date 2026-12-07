@@ -18,8 +18,8 @@ Marketplace publication or paid service was used.
 - **Frontend:** TypeScript and Vite build clean.
 - **Dependencies:** `npm audit --omit=dev` reports 0 vulnerabilities in both
   projects.
-- **Forge CLI:** deployment was blocked by an expired Forge API token at the
-  time of writing; see [Deployment status](#deployment-status).
+- **Forge CLI:** clean lint; **4.11.0** deployed to the existing Jira
+  **development** installation. See [Deployment status](#deployment-status).
 
 ---
 
@@ -211,37 +211,58 @@ This document, plus the updated README, is the Phase 11 report.
 
 ## Deployment status
 
-The Phase 11 code and tests are complete in the working tree. The local Forge CLI
-reported **“Your API token is no longer valid”** during `forge lint` and
-`forge whoami`, so the deployment to the existing **development** environment
-could not be completed in this session. No production or Marketplace action was
-taken.
+Forge deployed **4.11.0** to the existing Jira **development** environment on
+**December 8, 2026** at 01:06 local time (2026-12-07T21:06:19Z). `forge lint`
+reported **No issues found**, and Forge accepted the deployment in the
+`default` environment under the existing app ID
+`ari:cloud:ecosystem::app/2eb22fe1-cf48-4070-af97-d3654051a7a7`.
 
-To finish deployment after re-authentication:
+`forge install list` reports the existing installation
+`c03a1988-9190-4f8c-bf27-5b379de0b7d1` on
+**one-atlas-nveu.atlassian.net: Jira** as major version **4**,
+**Up-to-date**. No manifest scopes, modules, permissions or egress rules
+changed in Phase 11, so no reinstall or upgrade was required. The existing
+Forge SQL database, revisions, roles and all user records are untouched by a
+deploy; the new demo merge is an opt-in administrator action.
 
-```bash
-forge login
-forge lint
-forge deploy --non-interactive --e development
-forge install --non-interactive --upgrade \
-  --site <existing-site>.atlassian.net \
-  --product jira \
-  --environment development
-```
+An initial 4.10.0 deploy was superseded by **4.11.0** after the final frontend
+bundle was regenerated from the committed source, so 4.11.0 is the version that
+contains the complete Phase 11 UI. Both deploys used the same app ID and the
+same installation.
 
-Then run the manual checks below. The version reported by `forge deploy` should
-be recorded here and in the README.
+After the deploy, `forge logs` showed the hourly risk scan completing with
+`0 new alerts`, confirming that the scheduled trigger runs on the new version
+without replaying an existing alert.
+
+No production deployment or Marketplace publication was performed.
 
 ### Hosted versus mocked verification
 
 - **Verified locally:** resolver logic, SQLite revision store, RBAC, validation,
   demo seed integrity, i18n catalogue, TypeScript and Vite build, and the
   built-frontend Bridge integration test in Chromium.
-- **Not verified against a live Jira site in this session:** hosted rendering,
-  native Rovo chat, live Jira issue creation and the hosted scheduled trigger,
-  because the Forge session expired before deploy.
+- **Verified on the Forge platform:** lint, packaging, upload, manifest
+  validation, deployment success, Runs on Atlassian eligibility, the existing
+  installation's Up-to-date status and a successful scheduled risk scan.
+- **Not verified against the live site UI in this session:** hosted rendering,
+  native Rovo chat and live Jira issue creation. These require opening the Jira
+  site as a signed-in user; the manual steps below cover them.
 - **Mocked:** the browser fixture substitutes only the Atlassian host transport;
   application code and the built bundle are the real artefacts.
+
+### Deployment commands used
+
+```bash
+forge login
+forge whoami
+forge lint
+forge deploy --non-interactive -e development
+forge install list
+```
+
+This Forge CLI (16.0.0) accepts `-e/--environment` for `deploy`; the short
+`--e` form is not valid. No `forge install --upgrade` was necessary because the
+manifest did not change.
 
 ---
 

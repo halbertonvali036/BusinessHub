@@ -9,7 +9,7 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.10.0
+- **Current development version:** 4.11.0
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
@@ -492,7 +492,8 @@ Phase reports with evidence, test results and limitations:
 
 ### Current status
 
-- **4.10.0** prepared for the existing Jira development installation. See
+- **4.11.0** deployed to the existing Jira development installation on
+  December 8, 2026; the installation reports **Up-to-date**. See
   [Phase 11](PHASE11.md) for the deployment status, verification scope and
   manual steps.
 - **107/107** automated tests and **1/1** built-frontend integration test,
