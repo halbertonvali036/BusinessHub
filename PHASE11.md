@@ -18,7 +18,7 @@ Marketplace publication or paid service was used.
 - **Frontend:** TypeScript and Vite build clean.
 - **Dependencies:** `npm audit --omit=dev` reports 0 vulnerabilities in both
   projects.
-- **Forge CLI:** clean lint; **4.13.0** deployed to the existing Jira
+- **Forge CLI:** clean lint; **4.14.0** deployed to the existing Jira
   **development** installation. See [Deployment status](#deployment-status).
 
 ---
@@ -172,10 +172,13 @@ workspace still gets the full $500,000 dataset. This check runs before the
 emptied installation. On a populated installation it adds only the Inception
 Technologies records whose IDs are missing. It never edits, replaces or deletes a
 user record, skips a demo person whose email is already in use, and records
-`meta.demoMergedAt`. A second merge on a populated installation returns the same
-revision with no new records. Both commands are administrator-only and
-installation-isolated by the existing SQL revision store. The Settings dialog
-explains the behaviour and shows the merge timestamp.
+`meta.demoMergedAt`. A department that has never had a budget, posted spend or
+expense request receives its demo envelope so merged campaigns and requests
+reconcile; a department with any of those values stays unchanged. A second merge
+on a populated installation returns the same revision with no new records. Both
+commands are administrator-only and installation-isolated by the existing SQL
+revision store. The Settings dialog explains the behaviour and shows the merge
+timestamp.
 
 ### 8. AI readiness
 
@@ -216,8 +219,8 @@ This document, plus the updated README, is the Phase 11 report.
 
 ## Deployment status
 
-Forge deployed **4.13.0** to the existing Jira **development** environment on
-**December 8, 2026** at 02:02 local time (2026-12-07T22:02:43Z). `forge lint`
+Forge deployed **4.14.0** to the existing Jira **development** environment on
+**December 8, 2026** at 02:05 local time (2026-12-07T22:05:33Z). `forge lint`
 reported **No issues found**, and Forge accepted the deployment in the
 `default` environment under the existing app ID
 `ari:cloud:ecosystem::app/2eb22fe1-cf48-4070-af97-d3654051a7a7`.
@@ -231,14 +234,16 @@ required. The existing Forge SQL database, revisions, roles and all user records
 are untouched by a deploy; the new demo merge is an opt-in administrator
 action.
 
-This phase produced four successful development deployments: 4.10.0, 4.11.0,
-4.12.0 and the current **4.13.0**. 4.12.0 added the empty-workspace branch to
-`MERGE_DEMO` so the authorised merge installs the complete demo, including the
+This phase produced five successful development deployments: 4.10.0, 4.11.0,
+4.12.0, 4.13.0 and the current **4.14.0**. 4.12.0 added the empty-workspace branch
+to `MERGE_DEMO` so the authorised merge installs the complete demo, including the
 five department envelopes, on a fresh installation. 4.13.0 runs that emptiness
 check before the idempotency marker and in the service short-circuit, so a
 development installation that was reset to empty can still be repopulated with
-the same administrator button. All deployments used the same app ID and the same
-installation.
+the same administrator button. 4.14.0 also installs a demo envelope for a
+department that has never had a budget, spend or expense request, while leaving
+every department that has any of those values untouched. All deployments used
+the same app ID and the same installation.
 
 After the 4.11.0 deploy, `forge logs` showed the hourly risk scan completing with
 `0 new alerts`, confirming that the scheduled trigger runs on the new version
@@ -300,7 +305,7 @@ and budgets untouched. The card then shows **Demo records merged** with a
 timestamp, and the sidebar and page data refresh on the next load.
 
 The activation was **not** executed from this session because it requires that
-interactive Jira session. Everything up to and including the deployed 4.13.0
+interactive Jira session. Everything up to and including the deployed 4.14.0
 bundle is verified; the click itself and the hosted counts below remain manual.
 
 After activation, record these hosted values:

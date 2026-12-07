@@ -152,6 +152,23 @@ export function applyBusinessCommand(w, action, actor) {
           !ids.has(item.id) && !(emails && emails.has(item.email.toLowerCase())));
         next[key] = additions.length > 0 ? [...existing, ...additions] : existing;
       }
+      // A department that has never recorded a budget, spend or expense request
+      // is still virgin configuration. Install its demo envelope so the merged
+      // records reconcile. Any department with a budget, posted spend or an
+      // expense request is left byte-for-byte unchanged.
+      const untouched = new Set(w.departments.filter((department) => {
+        if (department.budget || department.spent) return false;
+        const spent = (w.transactions ?? []).some((item) =>
+          item.departmentId === department.id && item.type === 'expense');
+        const requested = (w.budgetRequests ?? []).some((item) =>
+          item.departmentId === department.id && item.kind === 'expense');
+        return !spent && !requested;
+      }).map((department) => department.id));
+      next.departments = w.departments.map((department) => {
+        if (!untouched.has(department.id)) return department;
+        const demo = sample.departments.find((item) => item.id === department.id);
+        return demo ? { ...department, budget: demo.budget } : department;
+      });
       return next;
     }
     case 'CREATE_CAMPAIGN':

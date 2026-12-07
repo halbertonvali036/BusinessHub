@@ -329,6 +329,10 @@ test('demo initialization is empty-only, idempotent and merge never overwrites e
     assert.equal(first.workspace.employees.length, 36);
     assert.ok(first.workspace.employees.some(({ id, name }) => id === userId && name === 'Existing Developer'));
     assert.equal(new Set(first.workspace.employees.map(({ email }) => email.toLowerCase())).size, 36);
+    // The merge leaves the untouched department envelopes and names intact, and
+    // installs the demo envelopes for departments that were never used.
+    assert.equal(first.workspace.departments.reduce((sum, { budget }) => sum + budget, 0), 500_000);
+    assert.equal(first.workspace.departments.find(({ id }) => id === 'marketing').name, 'Marketing');
 
     // Re-running adds nothing, keeps the revision and cannot duplicate records.
     const second = await send(merge.service, admin, { type: 'MERGE_DEMO' });
