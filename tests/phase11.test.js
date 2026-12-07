@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { createAgentService } from '../src/backend/agent/service.js';
+import { applyBusinessCommand, initialWorkspace } from '../src/backend/domain.js';
 import { createSeedState } from '../static/hello-world/src/data/mockData.ts';
 import {
   committedBudget,
@@ -261,6 +262,40 @@ test('campaign budget preview matches Finance reservations and still blocks an o
   } finally {
     db.close();
   }
+});
+
+test('merge on an empty installation seeds the complete demo and remains idempotent', async () => {
+  const { db, service } = storage();
+  try {
+    const boot = await service.bootstrap(admin, async () => true);
+    assert.equal(boot.workspace.employees.length, 0);
+    const merged = await send(service, admin, { type: 'MERGE_DEMO' });
+    assert.equal(merged.workspace.meta.dataSource, 'demo');
+    assert.equal(merged.workspace.employees.length, 35);
+    assert.equal(merged.workspace.campaigns.length, 10);
+    assert.equal(merged.workspace.departments.reduce((sum, { budget }) => sum + budget, 0), 500_000);
+    assert.equal(merged.workspace.employees.filter(({ departmentId }) => departmentId === 'marketing').length, 7);
+    // A fresh empty workspace has nothing to preserve, so the merge must also
+    // install the five department envelopes instead of leaving them at zero.
+    assert.ok(merged.workspace.departments.every(({ budget }) => budget > 0));
+    const replay = await send(service, admin, { type: 'MERGE_DEMO' });
+    assert.equal(replay.revision, merged.revision);
+  } finally {
+    db.close();
+  }
+});
+
+test('merge repopulates an emptied installation that carries an old merge marker', () => {
+  // A reset development workspace still remembers that a merge ran before.
+  // The empty-workspace branch must win so the administrator can restore the
+  // demo with the same authorised button instead of being stuck on no-ops.
+  const emptied = initialWorkspace(false);
+  emptied.meta.demoMergedAt = new Date().toISOString();
+  const seeded = applyBusinessCommand(emptied, { type: 'MERGE_DEMO' }, admin);
+  assert.equal(seeded.meta.dataSource, 'demo');
+  assert.equal(seeded.employees.length, 35);
+  assert.equal(seeded.campaigns.length, 10);
+  assert.equal(seeded.departments.reduce((sum, { budget }) => sum + budget, 0), 500_000);
 });
 
 test('demo initialization is empty-only, idempotent and merge never overwrites existing records', async () => {

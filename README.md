@@ -9,7 +9,7 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.11.0
+- **Current development version:** 4.13.0
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
@@ -317,11 +317,13 @@ forge install --non-interactive --upgrade \
 4. Leave the workspace empty, or load the fictional demo data **before** adding
    real records.
 
-On a workspace that already contains development records, use **Settings → Demo
-data → Merge missing demo records**. The merge adds only the Inception
+On a workspace that already contains development records, use **Settings →
+Workspace data → Merge missing demo records**. The merge adds only the Inception
 Technologies records that are missing. It never overwrites, replaces or deletes
-an existing record, and repeating it is safe. Both demo actions require a Jira
-administrator and are scoped to the current installation.
+an existing record, and repeating it is safe. On a still-empty workspace the same
+merge installs the complete demo including the five department budgets. Both
+demo actions require a Jira administrator and are scoped to the current
+installation.
 
 The initial administrator can act across departments, but may not decide their
 own budget request. Use a separate Finance account to test the approval hand-off.
@@ -492,11 +494,11 @@ Phase reports with evidence, test results and limitations:
 
 ### Current status
 
-- **4.11.0** deployed to the existing Jira development installation on
+- **4.13.0** deployed to the existing Jira development installation on
   December 8, 2026; the installation reports **Up-to-date**. See
   [Phase 11](PHASE11.md) for the deployment status, verification scope and
   manual steps.
-- **107/107** automated tests and **1/1** built-frontend integration test,
+- **109/109** automated tests and **1/1** built-frontend integration test,
   including EN/TR, light/dark and four viewport widths.
 - Clean `forge lint`, clean frontend TypeScript/Vite build.
 - Zero known npm audit vulnerabilities in both npm projects.

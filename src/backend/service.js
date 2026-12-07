@@ -1,7 +1,7 @@
 import { hash, memberKey, roleOf, allowed, present, roles } from './access.js';
 import { requireThat } from './errors.js';
 import { parseMutation } from './validation.js';
-import { applyBusinessCommand, initialWorkspace } from './domain.js';
+import { applyBusinessCommand, initialWorkspace, isEmptyWorkspace } from './domain.js';
 
 const eventKey = (account, id) => hash(`${account}\n${id}`);
 const timestamp = () => new Date().toISOString();
@@ -151,8 +151,9 @@ export function createWorkspaceService(repository, { eligibleUser } = {}) {
       }
       // Merging is idempotent. Once the marker is stored (or the workspace is
       // already a pure demo), a retry returns the current revision without
-      // writing duplicate records or creating an empty audit revision.
-      if (command.type === 'MERGE_DEMO' &&
+      // writing duplicate records or creating an empty audit revision. An
+      // emptied workspace is excluded so the same button can repopulate it.
+      if (command.type === 'MERGE_DEMO' && !isEmptyWorkspace(initial.state.workspace) &&
         (initial.state.workspace.meta.dataSource === 'demo' ||
           initial.state.workspace.meta.demoMergedAt)) {
         return present(initial, account);

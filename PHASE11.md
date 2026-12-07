@@ -13,12 +13,12 @@ The release keeps the existing Forge app ID
 role model, Jira scopes, Rovo agent and MCP tools. No production deployment,
 Marketplace publication or paid service was used.
 
-- **Automated tests:** 107/107 passing.
+- **Automated tests:** 109/109 passing.
 - **Built-frontend integration test:** 1/1 passing.
 - **Frontend:** TypeScript and Vite build clean.
 - **Dependencies:** `npm audit --omit=dev` reports 0 vulnerabilities in both
   projects.
-- **Forge CLI:** clean lint; **4.11.0** deployed to the existing Jira
+- **Forge CLI:** clean lint; **4.13.0** deployed to the existing Jira
   **development** installation. See [Deployment status](#deployment-status).
 
 ---
@@ -158,19 +158,24 @@ Finance $50,000, Operations $150,000 — **$500,000** in total.
 
 ### 7. Demo initialisation and safe merge
 
-**Initialisation.** `SEED_DEMO` is available from **Settings → Demo data** to
+**Initialisation.** `SEED_DEMO` is available from **Settings → Workspace data** to
 Jira administrators. It succeeds only on a genuinely empty workspace (no
 employees, campaigns, transactions and no department budget) and never replaces
 an existing demo. A second request returns the current demo revision without
 writing again.
 
-**Merge.** `MERGE_DEMO` adds only the Inception Technologies records whose IDs
-are missing from the current installation. It never edits, replaces or deletes
-a user record, skips a demo person whose email is already in use, and records
-`meta.demoMergedAt`. A second merge returns the same revision with no new
-records. Both commands are administrator-only and installation-isolated by the
-existing SQL revision store. The Settings dialog explains the behaviour and
-shows the merge timestamp.
+**Merge.** `MERGE_DEMO` first checks whether the installation is still empty. If
+it is, the merge seeds the complete demo, including the five department
+envelopes, so an administrator who chooses the merge button on a fresh or reset
+workspace still gets the full $500,000 dataset. This check runs before the
+`meta.demoMergedAt` marker, so a previous merge does not block repopulating an
+emptied installation. On a populated installation it adds only the Inception
+Technologies records whose IDs are missing. It never edits, replaces or deletes a
+user record, skips a demo person whose email is already in use, and records
+`meta.demoMergedAt`. A second merge on a populated installation returns the same
+revision with no new records. Both commands are administrator-only and
+installation-isolated by the existing SQL revision store. The Settings dialog
+explains the behaviour and shows the merge timestamp.
 
 ### 8. AI readiness
 
@@ -187,7 +192,7 @@ such, separate from recorded facts and verified calculations.
 
 | Suite | Result |
 | --- | --- |
-| Backend, security, intelligence, i18n, demo and Phase 11 tests | 107/107 |
+| Backend, security, intelligence, i18n, demo and Phase 11 tests | 109/109 |
 | Built frontend through the Bridge fixture | 1/1 |
 | TypeScript (`tsc --noEmit`) | Clean |
 | Vite production build | Clean |
@@ -197,8 +202,8 @@ Phase 11 adds tests for the exact roster and budgets, record counts, referential
 integrity, duplicate IDs, department spend reconciliation, owner eligibility,
 server-side owner enforcement, past and reversed campaign dates, completed
 history, committed-budget arithmetic, budget-limit enforcement, empty-only
-initialisation, idempotent merge, merge non-overwrite, admin-only merge and
-demo AI grounding.
+initialisation, merge-on-empty seeding, idempotent merge, merge non-overwrite,
+admin-only merge and demo AI grounding.
 
 The browser fixture still covers EN/TR, light/dark and the existing viewport
 matrix through the built frontend.
@@ -211,8 +216,8 @@ This document, plus the updated README, is the Phase 11 report.
 
 ## Deployment status
 
-Forge deployed **4.11.0** to the existing Jira **development** environment on
-**December 8, 2026** at 01:06 local time (2026-12-07T21:06:19Z). `forge lint`
+Forge deployed **4.13.0** to the existing Jira **development** environment on
+**December 8, 2026** at 02:02 local time (2026-12-07T22:02:43Z). `forge lint`
 reported **No issues found**, and Forge accepted the deployment in the
 `default` environment under the existing app ID
 `ari:cloud:ecosystem::app/2eb22fe1-cf48-4070-af97-d3654051a7a7`.
@@ -226,12 +231,16 @@ required. The existing Forge SQL database, revisions, roles and all user records
 are untouched by a deploy; the new demo merge is an opt-in administrator
 action.
 
-An initial 4.10.0 deploy was superseded by **4.11.0** after the final frontend
-bundle was regenerated from the committed source, so 4.11.0 is the version that
-contains the complete Phase 11 UI. Both deploys used the same app ID and the
-same installation.
+This phase produced four successful development deployments: 4.10.0, 4.11.0,
+4.12.0 and the current **4.13.0**. 4.12.0 added the empty-workspace branch to
+`MERGE_DEMO` so the authorised merge installs the complete demo, including the
+five department envelopes, on a fresh installation. 4.13.0 runs that emptiness
+check before the idempotency marker and in the service short-circuit, so a
+development installation that was reset to empty can still be repopulated with
+the same administrator button. All deployments used the same app ID and the same
+installation.
 
-After the deploy, `forge logs` showed the hourly risk scan completing with
+After the 4.11.0 deploy, `forge logs` showed the hourly risk scan completing with
 `0 new alerts`, confirming that the scheduled trigger runs on the new version
 without replaying an existing alert.
 
@@ -267,14 +276,56 @@ manifest did not change.
 
 ---
 
+## Activating the demo on the hosted development installation
+
+The merge must be triggered by a signed-in Jira administrator. There is no
+Forge CLI command that invokes an app resolver, and no web trigger was added:
+both would bypass the server-side role check that protects the workspace. The
+exact path is:
+
+1. Sign in to the development Jira site as a user holding **Administer Jira**
+   (the account that installed the app).
+2. Open **Apps → BusinessHub** from the Jira top navigation. The app is the
+   global page titled **BusinessHub**.
+3. Use the profile button at the bottom of the left sidebar, or
+   **Profile menu → Profile & workspace settings**, to open **Settings**.
+4. In **Workspace data**, choose **Merge missing demo records**.
+5. In the confirmation dialog **Merge fictional demo records?**, choose
+   **Merge demo records**.
+
+The button is only rendered for an administrator. On an empty installation the
+merge seeds the complete dataset including the five department budgets; on a
+populated installation it adds only missing records and leaves existing records
+and budgets untouched. The card then shows **Demo records merged** with a
+timestamp, and the sidebar and page data refresh on the next load.
+
+The activation was **not** executed from this session because it requires that
+interactive Jira session. Everything up to and including the deployed 4.13.0
+bundle is verified; the click itself and the hosted counts below remain manual.
+
+After activation, record these hosted values:
+
+- Employees: **35** total, **7** per department.
+- Departments: HR **$80,000**, Marketing **$120,000**, Sales **$100,000**,
+  Finance **$50,000**, Operations **$150,000**, total **$500,000**.
+- Marketing: committed **$104,800**, available **$15,200**.
+- Campaigns **10**, customers **25**, deals **20**, transactions **146**,
+  projects **10**, tasks **50**, leave requests **15**, budget requests **12**,
+  workflows **8**.
+- Every campaign owner resolves to an active Marketing employee.
+- AI responses cite the fictional demo workspace and contain no invented Jira
+  issue keys.
+
+---
+
 ## Manual test steps
 
 Use the existing development site and both an administrator and a Finance
 account where a step requires approval.
 
 1. **Fresh installation.** Install or open an empty workspace. Open
-   **Settings → Demo data** and confirm the empty/demo choice is clear. Load the
-   demo. Verify 35 employees, seven per department, $500,000 total budget and
+   **Settings → Workspace data** and confirm the empty/demo choice is clear. Load
+   the demo. Verify 35 employees, seven per department, $500,000 total budget and
    the Inception Technologies label.
 2. **Repeat initialisation.** Load the demo again. Confirm no duplicate records
    and no new revision.

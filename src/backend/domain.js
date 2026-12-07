@@ -46,6 +46,42 @@ const activeLeave = (w, id, start, end) => w.leaveRequests.some((request) =>
   request.employeeId === id && request.status === 'approved' &&
   request.startDate <= end && request.endDate >= start);
 
+/**
+ * A workspace is empty when no collection other than departments has records
+ * and Finance has not recorded a budget. This is the only state in which demo
+ * seeding may replace the five department envelopes.
+ */
+export function isEmptyWorkspace(w) {
+  return w.meta.dataSource !== 'demo' &&
+    !Object.values(w).some((items) => Array.isArray(items) &&
+      items !== w.departments && items.length) &&
+    w.departments.every((department) => !department.budget && !department.spent);
+}
+
+/**
+ * Build the complete fictional workspace while keeping the administrator's
+ * settings and any renamed department labels. Used by SEED_DEMO and by
+ * MERGE_DEMO when the installation is still empty, so the authorised merge
+ * button also installs the $500,000 demo envelopes on a fresh workspace.
+ */
+function seedDemoWorkspace(w) {
+  const sample = initialWorkspace(true);
+  return {
+    ...sample,
+    settings: {
+      ...w.settings,
+      // Keep a deliberately chosen organisation name, but label a default
+      // workspace as fictional so demo records are never mistaken for real ones.
+      orgName: w.settings.orgName === 'BusinessHub'
+        ? 'Inception Technologies · fictional demo'
+        : w.settings.orgName,
+    },
+    departments: sample.departments.map((item) => ({
+      ...item, name: record(w.departments, item.id).name,
+    })),
+  };
+}
+
 function eligible(w, id, start = today(), end = start) {
   const employee = record(w.employees, id);
   requireThat(employee.status === 'active' && employee.startDate <= start &&
@@ -86,32 +122,22 @@ export function applyBusinessCommand(w, action, actor) {
   let prepared = { ...action, actor };
   switch (type) {
     case 'SEED_DEMO': {
-      requireThat(w.meta.dataSource !== 'demo' && !Object.values(w).some((items) =>
-        Array.isArray(items) && items !== w.departments && items.length) &&
-        w.departments.every((dept) => !dept.budget && !dept.spent),
-      'Fictional data can only be loaded into an empty workspace.', 'CONFLICT');
-      const sample = initialWorkspace(true);
-      return {
-        ...sample,
-        settings: {
-          ...w.settings,
-          // Keep the customer's chosen organisation name, but give a fresh
-          // installation a clearly labelled fictional workspace identity.
-          orgName: w.settings.orgName === 'BusinessHub'
-            ? 'Inception Technologies · fictional demo'
-            : w.settings.orgName,
-        },
-        departments: sample.departments.map((item) => ({
-          ...item, name: record(w.departments, item.id).name,
-        })),
-      };
+      requireThat(isEmptyWorkspace(w),
+        'Fictional data can only be loaded into an empty workspace.', 'CONFLICT');
+      return seedDemoWorkspace(w);
     }
     case 'MERGE_DEMO': {
-      // Add only records that are not already present. Existing user records are
-      // never edited, replaced or deleted, so this is safe to run on a
-      // populated development installation. A stable meta marker makes the
-      // operation idempotent: a second run returns the same revision.
+      // On a still-empty installation there is nothing to preserve, so seed the
+      // complete demo including the department budgets. This check runs before
+      // the idempotency marker so an installation that was reset to empty can
+      // still be populated with the same authorised button.
+      if (isEmptyWorkspace(w)) return seedDemoWorkspace(w);
+      // A pure demo or an earlier completed merge needs no new records.
       if (w.meta.dataSource === 'demo' || w.meta.demoMergedAt) return w;
+      // On a populated installation add only the records that are missing.
+      // Existing user records are never edited, replaced or deleted, so this is
+      // safe to run on a populated development installation. The meta marker
+      // makes a repeated run a no-op instead of a duplicate audit revision.
       const sample = createSeedState();
       const next = { ...w, meta: { ...w.meta, demoMergedAt: now } };
       for (const key of DEMO_COLLECTIONS) {
