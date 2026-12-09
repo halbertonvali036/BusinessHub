@@ -10,7 +10,7 @@ import { createJiraApi } from './backend/jira/api.js';
 import { createJiraService } from './backend/jira/service.js';
 import { createConfirmationStore } from './backend/agent/confirmation.js';
 import { createAgentService } from './backend/agent/service.js';
-import { actionAccount } from './backend/agent/context.js';
+import { createRovoActions } from './backend/agent/rovo.js';
 import { createDirectory } from './backend/directory.js';
 import { createRoleConsole } from './backend/roles.js';
 import { createIntelligenceService } from './backend/intelligence/service.js';
@@ -88,67 +88,40 @@ define('workspace.bootstrap', (account) => service.bootstrap(account, async () =
 export const handler = resolver.getDefinitions();
 
 /* ------------------------------------------------------------------------ *
- * Rovo agent actions.
+ * Rovo agent and Rovo MCP actions.
  *
  * Rovo calls a Forge function with (payload, context). The Atlassian account is
  * taken only from the trusted function context; any account ID the model puts
  * in `payload` is ignored. The action key is fixed here per function, so the
  * model cannot ask for a capability that was not declared in the manifest.
+ *
+ * `createRovoActions` also removes the runtime envelope Rovo adds to the
+ * payload (`context`, `contextToken`, `orgId`). Leaving `contextToken` in the
+ * payload made every hosted invocation fail strict input validation, which is
+ * why Rovo reported a generic invalid request instead of business data.
  * ------------------------------------------------------------------------ */
-function rovoAction(key) {
-  return async (payload, context) => {
-    try {
-      // The same wrapper serves Rovo chat actions and the read-only tools
-      // exposed through `rovo:mcp`. Both arrive with a trusted Forge context;
-      // if an MCP client cannot supply one, `actionAccount` fails closed with
-      // FORBIDDEN rather than falling back to an app identity.
-      const account = actionAccount(context);
-      // Model-visible codes are not proof of human consent. Writes are
-      // deliberately restricted to the resolver reached by the confirmation
-      // dialog; chat can suggest a task but cannot authorize its own proposal.
-      if (key === 'create-jira-task') {
-        throw new WorkspaceError('FORBIDDEN',
-          'Confirm task creation in the BusinessHub AI page. Chat cannot authorize a write.');
-      }
-      // These tools share the identity boundary but use a bounded evidence
-      // document instead of returning an entire workspace to the model.
-      const { context: _runtime, ...inputs } = payload ?? {};
-      if (key === 'prepare-jira-task') {
-        return { ok: true, action: key, data: {
-          preview: await agent.previewTask(account, payload),
-          instruction: 'Show this proposal. To create it, open BusinessHub Intelligence in the project role console or BusinessHub AI, enter the proposal, and review and confirm it there. Nothing has been created.',
-        } };
-      }
-      const data = key === 'enterprise-report' ? await intelligence.report(account, inputs)
-        : key === 'simulate-scenario' ? await intelligence.scenario(account, inputs)
-          : await agent.action(key, account, payload);
-      return { ok: true, action: key, data };
-    } catch (error) {
-      if (error instanceof NeedsAuthenticationError) throw error;
-      if (error instanceof WorkspaceError) {
-        return { ok: false, action: key, code: error.code, message: error.message };
-      }
-      console.error(`BusinessHub Rovo action failed: ${key}`);
-      return {
-        ok: false, action: key, code: 'UNAVAILABLE',
-        message: 'BusinessHub could not complete that request. Try again from the BusinessHub AI page.',
-      };
-    }
-  };
-}
+const rovoActions = createRovoActions({
+  agent,
+  intelligence,
+  // `NeedsAuthenticationError` asks the platform to show its OAuth consent UI;
+  // it must be rethrown rather than converted into a JSON error envelope.
+  isConsentError: (error) => error instanceof NeedsAuthenticationError,
+});
 
-export const businessOverview = rovoAction('business-overview');
-export const enterpriseReport = rovoAction('enterprise-report');
-export const simulateScenario = rovoAction('simulate-scenario');
-export const financialAnalysis = rovoAction('financial-analysis');
-export const deliveryRisks = rovoAction('delivery-risks');
-export const workloadAnalysis = rovoAction('workload-analysis');
-export const campaignAnalysis = rovoAction('campaign-analysis');
-export const salesAnalysis = rovoAction('sales-analysis');
-export const workflowAnalysis = rovoAction('workflow-analysis');
-export const executiveReport = rovoAction('executive-report');
-export const prepareJiraTask = rovoAction('prepare-jira-task');
-export const createJiraTask = rovoAction('create-jira-task');
+export const businessOverview = rovoActions['business-overview'];
+export const enterpriseReport = rovoActions['enterprise-report'];
+export const simulateScenario = rovoActions['simulate-scenario'];
+export const financialAnalysis = rovoActions['financial-analysis'];
+export const deliveryRisks = rovoActions['delivery-risks'];
+export const workloadAnalysis = rovoActions['workload-analysis'];
+export const campaignAnalysis = rovoActions['campaign-analysis'];
+export const salesAnalysis = rovoActions['sales-analysis'];
+export const workflowAnalysis = rovoActions['workflow-analysis'];
+export const executiveReport = rovoActions['executive-report'];
+export const prepareJiraTask = rovoActions['prepare-jira-task'];
+// Kept for the resolver path and future wiring. It is deliberately absent from
+// every manifest module, so chat and MCP cannot reach it.
+export const createJiraTask = rovoActions['create-jira-task'];
 
 export async function migrateStorage() {
   try {

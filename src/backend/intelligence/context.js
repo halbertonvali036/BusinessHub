@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireThat } from '../errors.js';
+import { requireThat, WorkspaceError, describeIssues } from '../errors.js';
 
 export const DAY = 86400000;
 export const departments = ['hr', 'finance', 'marketing', 'sales', 'operations'];
@@ -20,7 +20,13 @@ const querySchema = z.strictObject({
 export function validate(schema, payload) {
   requireThat(Buffer.byteLength(JSON.stringify(payload ?? {})) <= 8192, 'Intelligence input is too large.');
   const result = schema.safeParse(payload ?? {});
-  requireThat(result.success, 'Invalid intelligence parameters.');
+  if (!result.success) {
+    // Attach the offending field names for the Rovo adapter. The message stays
+    // stable because the UI translates it by exact string.
+    const error = new WorkspaceError('INVALID', 'Invalid intelligence parameters.');
+    Object.assign(error, describeIssues(result.error));
+    throw error;
+  }
   return result.data;
 }
 

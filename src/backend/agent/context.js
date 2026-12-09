@@ -27,11 +27,33 @@ export function actionAccount(context) {
 }
 
 /**
- * Remove the runtime `context` object before schema validation so action
- * inputs can be strict. Unknown keys supplied by the model are still rejected.
+ * Keys that the hosted Rovo/MCP runtime adds to an action payload next to the
+ * inputs the model extracted. They describe the invocation, not the request:
+ *
+ *   context       identifiers for the page or chat the user invoked the agent
+ *                 from (cloudId, moduleKey, jira/confluence context, accountId,
+ *                 agentId, userAccess).
+ *   contextToken  an opaque platform token used by Rovo to correlate the
+ *                 invocation. It is not an input and must never be trusted.
+ *   orgId         the Atlassian organisation identifier of the installation.
+ *
+ * Rovo started sending `contextToken` (and later `orgId`) at the top level of
+ * the payload. Before this list existed, only `context` was removed, so every
+ * hosted invocation carried an undeclared `contextToken` key. The strict input
+ * schemas rejected it with INVALID, which is why hosted Rovo answered with a
+ * generic invalid-request message instead of business data. Keep this list in
+ * sync with the runtime documentation: unknown keys that are *not* listed here
+ * are still rejected, so a model cannot smuggle fields into a write.
+ */
+export const ROVO_RUNTIME_KEYS = Object.freeze(['context', 'contextToken', 'orgId']);
+
+/**
+ * Remove the runtime envelope before schema validation so action inputs can be
+ * strict. Unknown keys supplied by the model are still rejected.
  */
 export function actionInputs(payload) {
-  if (!payload || typeof payload !== 'object') return {};
-  const { context: _runtimeContext, ...inputs } = payload;
-  return inputs;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return {};
+  return Object.fromEntries(
+    Object.entries(payload).filter(([key]) => !ROVO_RUNTIME_KEYS.includes(key)),
+  );
 }

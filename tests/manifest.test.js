@@ -39,6 +39,36 @@ test('every MCP tool is a declared, read-only action', () => {
   }
 });
 
+test('every action declares a valid input schema for Rovo and MCP', () => {
+  // The documented types are string, integer, number and boolean. An implicit
+  // (omitted) `inputs` map produces an unstable tool definition, so zero-input
+  // actions must say `inputs: {}` explicitly.
+  const types = new Set(['string', 'integer', 'number', 'boolean']);
+  assert.ok(actionModules.length > 0);
+  for (const action of actionModules) {
+    assert.equal(typeof action.inputs, 'object', `${action.key} must declare inputs`);
+    assert.ok(!Array.isArray(action.inputs), `${action.key} inputs must be a map`);
+    for (const [name, input] of Object.entries(action.inputs)) {
+      assert.match(name, /^[a-zA-Z0-9_-]+$/, `${action.key}.${name} is not a valid input name`);
+      assert.ok(types.has(input.type), `${action.key}.${name} has an unsupported type ${input.type}`);
+      assert.equal(typeof input.required, 'boolean', `${action.key}.${name} required must be boolean`);
+      assert.ok(typeof input.title === 'string' && input.title.length > 0,
+        `${action.key}.${name} needs a title`);
+    }
+  }
+
+  for (const key of ['businesshub-business-overview', 'businesshub-executive-report']) {
+    assert.deepEqual(actions.get(key).inputs, {}, `${key} is a zero-argument action`);
+  }
+
+  // Declared inputs must match what the Rovo wrapper normalises and what the
+  // backend schemas accept. This guards against a manifest/handler drift.
+  assert.deepEqual(Object.keys(actions.get('businesshub-simulate-scenario').inputs).sort(),
+    ['entityId', 'kind', 'value']);
+  assert.deepEqual(Object.keys(actions.get('businesshub-enterprise-report').inputs).sort(),
+    ['department', 'from', 'period', 'to', 'workflowCode']);
+});
+
 test('MCP never exposes task preparation or creation', () => {
   const tools = manifest.modules['rovo:mcp'][0].tools;
   assert.equal(tools.includes('businesshub-prepare-task'), false,

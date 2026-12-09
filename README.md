@@ -9,7 +9,7 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.14.0
+- **Current development version:** 4.15.0
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
@@ -387,6 +387,21 @@ The agent is instructed to quote recorded values, separate facts from rule-based
 recommendations, respect restricted sections and never claim that chat created a
 task. Task creation requires the in-app confirmation dialog.
 
+#### Hosted request envelope
+
+Rovo and Rovo MCP add a runtime envelope to the action payload next to the
+model-extracted inputs: `context` (cloud, module, page and agent identifiers),
+`contextToken` and `orgId`. The backend removes exactly those three keys before
+strict validation and never uses them for identity. Any other undeclared key is
+still rejected, so a prompt cannot smuggle a field into an action.
+
+Every invocation logs one structured line, for example
+`{"event":"businesshub.rovo.action","action":"executive-report","outcome":"ok"}`.
+Rejected requests log `"outcome":"invalid-input"` with the error code and failing
+field names; unexpected faults log `"outcome":"failed"` with an incident code
+that also appears in the reply. See [Phase 12](PHASE12.md) for the 4.14.0
+regression that this envelope handling fixes.
+
 ### Rovo MCP
 
 `rovo:mcp` exposes ten **read-only** analysis and simulation tools. The prepare and create
@@ -480,6 +495,7 @@ The project was built in phases:
 | 9 | Enterprise risk, evidence, scenarios, forecasting and confirmed actions |
 | 10 | English/Turkish, scheduled risk alerts, demo ledger and final development verification |
 | 11 | Inception Technologies demo, budget clarity, layout polish and validation hardening |
+| 12 | Hosted Rovo payload envelope fix and action diagnostics |
 
 Phase reports with evidence, test results and limitations:
 
@@ -491,15 +507,16 @@ Phase reports with evidence, test results and limitations:
 - [Phase 9 — Enterprise Intelligence and Rovo Copilot](PHASE9.md)
 - [Phase 10 — Multilingual workspace and final development release](PHASE10.md)
 - [Phase 11 — Demo coherence, budget clarity and layout polish](PHASE11.md)
+- [Phase 12 — Hosted Rovo payload envelope fix](PHASE12.md)
 
 ### Current status
 
-- **4.14.0** deployed to the existing Jira development installation on
-  December 8, 2026; the installation reports **Up-to-date**. See
-  [Phase 11](PHASE11.md) for the deployment status, verification scope and
-  manual steps.
-- **109/109** automated tests and **1/1** built-frontend integration test,
-  including EN/TR, light/dark and four viewport widths.
+- **4.15.0** deployed to the existing Jira development installation on
+  December 9, 2026; the installation reports **Up-to-date**. See
+  [Phase 12](PHASE12.md) for the root cause, hosted verification steps and
+  deployment status.
+- **122/122** automated tests and **1/1** built-frontend integration test,
+  including hosted Rovo payloads, EN/TR, light/dark and four viewport widths.
 - Clean `forge lint`, clean frontend TypeScript/Vite build.
 - Zero known npm audit vulnerabilities in both npm projects.
 - Not published to the Atlassian Marketplace.

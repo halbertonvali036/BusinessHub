@@ -214,6 +214,10 @@ modules:
         Read recorded company-wide facts from BusinessHub: headcount, campaigns,
         projects, tasks and workflows, plus detected risks and rule-based
         recommendations. Use for general business health questions.
+      # An explicit empty input map matches the documented action schema. Rovo
+      # and MCP then publish a valid zero-argument tool instead of an implicit
+      # one, which keeps the serialized tool definition stable across releases.
+      inputs: {}
     - key: businesshub-financial-analysis
       name: Financial analysis
       function: bhFinance
@@ -222,6 +226,7 @@ modules:
         Read recorded department budgets, spend, remaining envelope, budget
         approvals and expense transactions, with overrun and approval-backlog
         risks. Non-finance roles receive a restricted response instead of figures.
+      inputs: {}
     - key: businesshub-delivery-risks
       name: Delivery risks
       function: bhDelivery
@@ -230,6 +235,7 @@ modules:
         Read recorded delivery state: overdue tasks with keys and due dates,
         blocked projects, unassigned work, review backlog and Jira linkage
         status. Use for delivery, project and task questions.
+      inputs: {}
     - key: businesshub-workload-analysis
       name: Workload analysis
       function: bhWorkload
@@ -238,6 +244,7 @@ modules:
         Read recorded workload: open and overdue tasks per person, people
         carrying five or more open tasks, unassigned tasks, and for HR or admin
         also open vacancies and pending leave. Use for capacity questions.
+      inputs: {}
     - key: businesshub-campaign-analysis
       name: Campaign analysis
       function: bhCampaigns
@@ -246,6 +253,7 @@ modules:
         Read recorded campaign performance: status, channel, budget, spend,
         attributed revenue and return on investment per campaign, plus campaigns
         nearing or exceeding their budget.
+      inputs: {}
     - key: businesshub-sales-analysis
       name: Sales analysis
       function: bhSales
@@ -254,6 +262,7 @@ modules:
         Read recorded sales data: open deals, pipeline value, weighted forecast,
         deals past their forecast close date, and customer health with ARR.
         Requires the sales, finance or admin role.
+      inputs: {}
     - key: businesshub-workflow-analysis
       name: Workflow analysis
       function: bhWorkflows
@@ -263,6 +272,7 @@ modules:
         per-stage bottlenecks, workflows stalled for 14 days or more, workflows
         awaiting HR staffing, and mismatches between campaign, workflow and
         project records.
+      inputs: {}
     - key: businesshub-executive-report
       name: Executive report
       function: bhReport
@@ -271,6 +281,7 @@ modules:
         Build a structured executive report from recorded BusinessHub facts,
         with financial, marketing, sales, delivery, workflow and people
         sections, risk counts and rule-based recommendations.
+      inputs: {}
     - key: businesshub-prepare-task
       name: Prepare a delivery task
       function: bhPrepareTask

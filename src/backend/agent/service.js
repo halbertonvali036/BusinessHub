@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { allowed, hash } from '../access.js';
-import { requireThat, WorkspaceError } from '../errors.js';
+import { requireThat, WorkspaceError, describeIssues } from '../errors.js';
 import { buildAnalysis, buildReport } from './analytics.js';
 import { actionInputs } from './context.js';
 import { CONFIRMATION_TTL_MS } from './confirmation.js';
@@ -57,7 +57,15 @@ const confirmSchema = z.strictObject({
 
 function parse(schema, payload) {
   const result = schema.safeParse(payload ?? {});
-  requireThat(result.success, 'Invalid AI assistant request. Check the supplied values.');
+  if (!result.success) {
+    // Keep the human-facing message stable (the UI translates it by exact
+    // string) and attach machine-readable diagnostics instead. The Rovo wrapper
+    // returns these fields so a model can retry with a corrected request rather
+    // than reporting a generic invalid-request failure.
+    const error = new WorkspaceError('INVALID', 'Invalid AI assistant request. Check the supplied values.');
+    Object.assign(error, describeIssues(result.error));
+    throw error;
+  }
   return result.data;
 }
 
@@ -312,19 +320,24 @@ export function createAgentService({ service, jira, confirmations }) {
     async action(key, account, payload) {
       // Rovo includes a runtime `context` object in the payload. Strip it so
       // the action inputs can be validated strictly, and so a model cannot
-      // smuggle extra fields into a write.
+      // smuggle extra fields into a write. Unknown fields are still rejected.
       const data = actionInputs(payload);
       if (!['prepare-jira-task', 'create-jira-task'].includes(key)) parse(z.strictObject({}), data);
+      // Labels and rule-based text follow the workspace language, the same way
+      // the in-app AI page does. The prompt still decides the answer language;
+      // recorded record names and figures are never translated.
+      const loaded = await session(account);
+      const locale = loaded.workspace.settings.language ?? 'en';
       switch (key) {
-        case 'business-overview': return focused(await session(account), 'overview');
-        case 'financial-analysis': return focused(await session(account), 'finance');
-        case 'delivery-risks': return focused(await session(account), 'delivery');
-        case 'workload-analysis': return focused(await session(account), 'workload');
-        case 'campaign-analysis': return focused(await session(account), 'marketing');
-        case 'sales-analysis': return focused(await session(account), 'sales');
-        case 'workflow-analysis': return focused(await session(account), 'workflows');
+        case 'business-overview': return focused(loaded, 'overview', locale);
+        case 'financial-analysis': return focused(loaded, 'finance', locale);
+        case 'delivery-risks': return focused(loaded, 'delivery', locale);
+        case 'workload-analysis': return focused(loaded, 'workload', locale);
+        case 'campaign-analysis': return focused(loaded, 'marketing', locale);
+        case 'sales-analysis': return focused(loaded, 'sales', locale);
+        case 'workflow-analysis': return focused(loaded, 'workflows', locale);
         case 'executive-report': {
-          const report = buildReport(analyse(await session(account)));
+          const report = buildReport(analyse(loaded, locale), locale);
           return { ...report, focus: 'executive', disclosure: disclosure(report) };
         }
         case 'prepare-jira-task': return this.prepareTask(account, data);
