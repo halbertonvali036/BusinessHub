@@ -14,6 +14,11 @@ Deployed **4.6.0** to the existing **development** environment.
   logs contained no error lines in the 15 minutes after deployment (there were
   no hosted invocations in that window).
 
+> **Historical note (December 17, 2026):** Phase 8 shipped **eight** read-only
+> MCP tools in 4.6.0. Phase 9 added two more read-only `GET` tools, so the
+> current manifest deployed in 4.16.0 exposes **ten** read-only MCP tools. The
+> eight-tool references below describe the Phase 8 release.
+
 ## Scope and outcome
 
 Phase 8 was asked to audit the Rovo integration, evaluate Teamwork Graph and

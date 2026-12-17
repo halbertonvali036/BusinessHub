@@ -27,6 +27,14 @@ record was modified, no RBAC rule was relaxed and no database was reset.
 - **Forge CLI:** clean lint; **4.15.0** deployed to the existing Jira
   **development** installation. See [Deployment status](#deployment-status).
 
+> **Dependency audit correction (December 17, 2026):** The 4.15.0 `npm audit`
+> result reported below was stale. An audit of the deployed 4.15.0 tree found
+> moderate advisories through `@forge/bridge` 7.4.0 and `semver` 6.3.1.
+> Release **4.16.0** updates both npm projects to `@forge/bridge` 7.5.1, adds a
+> `semver@6` override to 6.3.2, and reports 0 vulnerabilities in both projects.
+> The 4.16.0 deployment keeps the same Forge app ID, manifest, scopes and
+> development installation.
+
 ---
 
 ## Root cause
@@ -191,8 +199,8 @@ npm run test:browser            1/1 passing
 npm --prefix static/hello-world run typecheck   clean
 npm --prefix static/hello-world run build       clean
 npx forge lint                 No issues found
-npm audit (root)               0 vulnerabilities
-npm audit (static/hello-world) 0 vulnerabilities
+npm audit (root)               0 vulnerabilities (4.15.0 claim was stale; 0 in 4.16.0)
+npm audit (static/hello-world) 0 vulnerabilities (4.15.0 claim was stale; 0 in 4.16.0)
 ```
 
 The browser test uses the freshly built Custom UI and the existing Bridge fixture;
