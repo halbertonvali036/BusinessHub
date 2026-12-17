@@ -2,6 +2,7 @@ import type { Insight, WorkspaceState } from '../types';
 import { activeCampaigns, openPipeline, overviewMetrics } from '../store/selectors';
 import { t, tCount } from '../i18n';
 import { formatCurrency, formatPercent } from '../utils/format';
+import { isOverdue } from '../utils/cn';
 
 /**
  * Rule-based insight engine for the Overview page.
@@ -53,7 +54,7 @@ export function deriveInsights(state: WorkspaceState): Insight[] {
   }
 
   const overdueTasks = state.tasks.filter(
-    (task) => task.status !== 'done' && task.dueDate && task.dueDate < new Date().toISOString().slice(0, 10),
+    (task) => task.status !== 'done' && task.dueDate && isOverdue(task.dueDate),
   );
   if (overdueTasks.length > 0) {
     insights.push({

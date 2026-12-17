@@ -346,10 +346,7 @@ export function SalesPage({ navigate, focusId }: SalesPageProps) {
                 width={52}
               />
               <Tooltip
-                formatter={(value, name) => [
-                  formatCurrency(Number(value)),
-                  name === 'pipeline' ? t('Pipeline') : t('Won'),
-                ]}
+                formatter={(value) => formatCurrency(Number(value))}
                 contentStyle={{
                   background: chart.tooltipBg,
                   border: `1px solid ${chart.tooltipBorder}`,

@@ -147,7 +147,6 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
 
   const pendingLeave = state.leaveRequests.filter((request) => request.status === 'pending');
   const openTasks = state.tasks.filter((task) => task.status !== 'done');
-  const overdueTasks = openTasks.filter((task) => new Date(task.dueDate) < new Date());
   const blockedProjects = state.projects.filter((project) => project.status === 'blocked');
   const atRiskCustomers = state.customers.filter((customer) => customer.health === 'at-risk');
   const jiraLinked = state.tasks.filter((task) => task.jiraSynced).length;
@@ -357,10 +356,10 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
       {
         id: 'overdue',
         label: 'Overdue tasks',
-        value: String(overdueTasks.length),
+        value: String(metrics.overdueTasks),
         icon: Clock,
-        tone: overdueTasks.length > 0 ? 'danger' : 'success',
-        hint: overdueTasks.length > 0 ? 'Rebalance the board' : 'Everything on time',
+        tone: metrics.overdueTasks > 0 ? 'danger' : 'success',
+        hint: metrics.overdueTasks > 0 ? 'Rebalance the board' : 'Everything on time',
       },
       {
         id: 'jira',
@@ -518,10 +517,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     width={54}
                   />
                   <Tooltip
-                    formatter={(value, name) => [
-                      formatCurrency(Number(value)),
-                      name === 'revenue' ? t('Revenue') : t('Expenses'),
-                    ]}
+                    formatter={(value) => formatCurrency(Number(value))}
                     contentStyle={{
                       background: chart.tooltipBg,
                       border: `1px solid ${chart.tooltipBorder}`,
@@ -767,7 +763,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                     <Tooltip
                       cursor={{ fill: 'rgba(79,70,229,0.06)' }}
                       contentStyle={{ background: chart.tooltipBg, border: `1px solid ${chart.tooltipBorder}`, borderRadius: 12, fontSize: 12 }}
-                      formatter={(value, name) => [formatCurrency(Number(value)), name === 'budget' ? t('Budget') : t('Spend')]}
+                      formatter={(value) => formatCurrency(Number(value))}
                     />
                     <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 11, color: chart.axis, paddingTop: 8 }} />
                     <Bar dataKey="budget" fill={chart.palette.brand} radius={[3, 3, 0, 0]} barSize={14} name={t("Budget")} />
@@ -846,7 +842,7 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
           <Card>
             <CardHeader title={t("Delivery risk")} description={t("Live blockers from project and task records.")} icon={AlertTriangle} />
             <CardBody className="space-y-3">
-              <RiskRow label={t("Overdue tasks")} value={overdueTasks.length} tone={overdueTasks.length > 0 ? 'danger' : 'success'} />
+              <RiskRow label={t("Overdue tasks")} value={metrics.overdueTasks} tone={metrics.overdueTasks > 0 ? 'danger' : 'success'} />
               <RiskRow label={t("Blocked projects")} value={blockedProjects.length} tone={blockedProjects.length > 0 ? 'danger' : 'success'} />
               <RiskRow
                 label={t("Jira awaiting result")}

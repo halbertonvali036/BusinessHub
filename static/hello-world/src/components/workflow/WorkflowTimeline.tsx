@@ -10,8 +10,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Workflow, WorkspaceState } from '../../types';
-import { cn } from '../../utils/cn';
-import { daysUntil } from '../../utils/cn';
+import { cn, daysUntil, isOverdue } from '../../utils/cn';
 import { formatCurrency, formatDate, relativeTime } from '../../utils/format';
 import { Badge } from '../ui/Badge';
 import type { BadgeTone } from '../ui/Badge';
@@ -60,7 +59,7 @@ function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[]
   const jiraLinked = tasks.filter((task) => task.jiraSynced).length;
   const jiraPending = tasks.filter((task) => task.jiraState === 'pending').length;
   const overdue = tasks.filter(
-    (task) => task.status !== 'done' && new Date(task.dueDate) < new Date(),
+    (task) => task.status !== 'done' && isOverdue(task.dueDate),
   ).length;
 
   const order: Record<string, number> = {

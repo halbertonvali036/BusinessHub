@@ -30,7 +30,7 @@ import {
   workflowProgress,
 } from '../../store/selectors';
 import type { Workflow } from '../../types';
-import { cn, isoOffsetDays } from '../../utils/cn';
+import { cn, isOverdue, isoOffsetDays } from '../../utils/cn';
 import { formatCurrency, formatDate, formatDateTime, relativeTime } from '../../utils/format';
 import { Avatar, AvatarStack } from '../ui/Avatar';
 import { Badge, StatusBadge, statusDefinition } from '../ui/Badge';
@@ -143,7 +143,7 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
     }
     if (workflow.status === 'in-flight') {
       const overdue = projectTasks.filter(
-        (task) => task.status !== 'done' && new Date(task.dueDate) < new Date(),
+        (task) => task.status !== 'done' && isOverdue(task.dueDate),
       ).length;
       return {
         tone: overdue > 0 ? ('warning' as const) : ('positive' as const),

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { storage } from './support/sqlite.js';
 import { createAgentService } from '../src/backend/agent/service.js';
+import { createRovoActions } from '../src/backend/agent/rovo.js';
+import { createIntelligenceService } from '../src/backend/intelligence/service.js';
 
 async function run() {
   const { db, service, sql, repo } = storage();
@@ -44,6 +46,27 @@ async function run() {
     await time('repository including SELECT', () => repo.load());
     await time('workspace.load service', () => service.load(account));
     await time('assistant.insights service', () => agent.insights(account, { focus: 'finance' }));
+
+    // Separate the cost of the app's action handlers from the time spent in
+    // Forge, network transport and Rovo chat. The in-memory fixture has no
+    // hosted quota service or model. No task is prepared for confirmation.
+    const actions = createRovoActions({
+      agent, intelligence: createIntelligenceService({ service }), logger: {},
+    });
+    const context = { principal: { accountId: account, accountType: 'atlassian' } };
+    const cases = {
+      'enterprise-report': { department: 'finance', period: 'monthly' },
+      'simulate-scenario': { kind: 'budget', entityId: 'finance', value: 50000 },
+      'prepare-jira-task': { project: session.workspace.projects[0].key, title: 'Review delivery risks', priority: 'medium' },
+    };
+    for (const [key, inputs] of Object.entries(cases)) {
+      await time(`local Rovo handler: ${key}`, async () => {
+        const result = await actions[key](inputs, context);
+        assert.equal(result.ok, true, `${key}: ${result.code}`);
+        return result;
+      });
+    }
+    assert.equal((await service.load(account)).revision, session.revision);
   } finally {
     db.close();
   }

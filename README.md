@@ -9,8 +9,8 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.17.0
-- **Forge production version:** 2.0.0 (same code, separate version history)
+- **Current development version:** 4.19.0
+- **Forge production version:** 2.1.0 (same code, separate version history)
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
@@ -515,10 +515,22 @@ Phase reports with evidence, test results and limitations:
 
 ### Current status
 
-- **4.17.0** deployed to the existing Jira development installation.
-  The installation reports **Up-to-date** and Forge confirmed Runs on
-  Atlassian eligibility. Campaign edits now omit unchanged budget requests
-  and workflows from SQL deltas. Reads convert monetary amounts once after
+- **4.19.0** deployed to the existing Jira development installation and
+  **2.1.0** deployed to the production environment. Both passed Forge lint;
+  production was eligible for Runs on Atlassian. The production environment
+  has no separate site installation; the existing installation remains on
+  development.
+- Release follow-up fixes:
+  - Chart tooltips now show one translated series label per value on the
+    overview, marketing and sales charts.
+  - Overdue task counts use UTC calendar days consistently across Overview,
+    Sidebar, workflow views and insights, matching the server rule (a task
+    due today is not overdue).
+  - The frontend preloads the hashed `@forge/bridge` chunk via a Vite build
+    plugin. In a local throttled simulation it reached the first bridge call
+    about 20–26% earlier; this is not a hosted benchmark and adds no caching.
+- **4.17.0** introduced smaller SQL edit deltas: campaign edits omit unchanged
+  budget requests and workflows, and reads convert monetary amounts once after
   replay. Existing revisions and stored amounts are unchanged.
 - **4.16.0** (December 17, 2026)
   updates `@forge/bridge` to 7.5.1 in both npm projects, adds a `semver@6`
@@ -526,13 +538,21 @@ Phase reports with evidence, test results and limitations:
   ID, manifest, scopes and installation unchanged. See
   [Phase 12](PHASE12.md) for the hosted Rovo payload envelope fix carried
   forward from 4.15.0.
-- **123/123** automated tests and **1/1** built-frontend integration test,
-  including simulated Rovo payloads, EN/TR, light/dark and four viewport widths.
-- Clean `forge lint`, clean frontend TypeScript/Vite build.
+- **124/124** automated tests and **1/1** built-frontend integration test,
+  including a UTC overdue regression test, simulated Rovo payloads, EN/TR,
+  light/dark, four viewport widths, optional local page/dialog inspection
+  (`BH_INSPECT=1`) and mocked recovery from resolver failures.
+- Clean `forge lint` and clean frontend TypeScript/Vite build.
 - Both `npm audit` checks returned zero vulnerabilities at release review.
 - Hosted development checks included Jira administrator access, global page
   navigation, recorded analysis and a live Rovo executive report. External MCP
-  tool execution requires separate site enablement and OAuth consent.
+  OAuth consent did not complete its callback locally, so live MCP tool
+  execution remains unverified; external MCP exposure was restored to
+  **Disabled**.
+- Fresh-install demo seeding, all eight roles and cross-role workflows remain
+  verified only locally through a simulated Bridge/Jira fixture because no
+  separate Jira site or distinct non-administrator accounts are available;
+  see [Release checks](RELEASE-CHECKS.md) for the full distinction.
 - Not published to the Atlassian Marketplace.
 - Teamwork Graph evaluated; see [Phase 10](PHASE10.md#teamwork-graph-and-codegeist)
   for the decision and bonus criteria.

@@ -10,7 +10,7 @@ import type {
   Workflow,
   WorkflowStage,
 } from '../types';
-import { percent, sum } from '../utils/cn';
+import { isOverdue, percent, sum } from '../utils/cn';
 
 /** Pure selectors shared by pages. No React and no side effects. */
 
@@ -168,7 +168,7 @@ export function overviewMetrics(state: WorkspaceState) {
     openPipeline: openPipeline(state),
     openLeads: state.leads.filter((lead) => lead.stage !== 'won' && lead.stage !== 'lost').length,
     overdueTasks: state.tasks.filter(
-      (task) => task.status !== 'done' && new Date(task.dueDate) < new Date(),
+      (task) => task.status !== 'done' && isOverdue(task.dueDate),
     ).length,
   };
 }

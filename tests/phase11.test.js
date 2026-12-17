@@ -4,9 +4,11 @@ import test from 'node:test';
 import { createAgentService } from '../src/backend/agent/service.js';
 import { applyBusinessCommand, initialWorkspace } from '../src/backend/domain.js';
 import { createSeedState } from '../static/hello-world/src/data/mockData.ts';
+import { daysUntil, isOverdue } from '../static/hello-world/src/utils/cn.ts';
 import {
   committedBudget,
   eligibleCampaignOwners,
+  overviewMetrics,
 } from '../static/hello-world/src/store/selectors.ts';
 import { storage } from './support/sqlite.js';
 
@@ -39,6 +41,20 @@ const campaign = (ownerId, overrides = {}) => ({
   ownerId,
   goal: 'Validate the Phase 11 campaign rules end to end.',
   ...overrides,
+});
+
+test('deadlines stay current through the UTC due date and completed tasks never count as overdue', () => {
+  const atMidnight = Date.parse('2026-12-18T00:00:00Z');
+  assert.equal(daysUntil('2026-12-17', atMidnight - 1), 0);
+  assert.equal(daysUntil('2026-12-17', atMidnight), -1);
+  assert.equal(daysUntil('2026-12-18', atMidnight - 1), 1);
+  assert.equal(isOverdue(d()), false);
+  const state = createSeedState();
+  state.tasks = [
+    { status: 'todo', dueDate: d(-1) }, { status: 'done', dueDate: d(-1) },
+    { status: 'in-progress', dueDate: d() }, { status: 'review', dueDate: d(1) },
+  ];
+  assert.equal(overviewMetrics(state).overdueTasks, 1);
 });
 
 test('Inception Technologies seed has the exact required counts, budgets and fictional identity', () => {

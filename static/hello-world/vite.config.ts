@@ -12,7 +12,28 @@ import react from '@vitejs/plugin-react';
  */
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'preload-forge-bridge',
+      apply: 'build',
+      transformIndexHtml(_html, { bundle }) {
+        // The first workspace read needs Bridge. Fetch its hashed chunk alongside
+        // the entry script, but let the existing iframe check decide when to run
+        // it. Preloading does not invoke a resolver or cache any workspace data.
+        for (const file of Object.values(bundle ?? {})) {
+          if (file.type === 'chunk' && file.isDynamicEntry &&
+              file.moduleIds.some((id) => id.endsWith('/@forge/bridge/out/index.js'))) {
+            return [{
+              tag: 'link',
+              attrs: { rel: 'modulepreload', crossorigin: '', href: `./${file.fileName}` },
+              injectTo: 'head-prepend',
+            }];
+          }
+        }
+      },
+    },
+  ],
   build: {
     outDir: 'build',
     emptyOutDir: true,

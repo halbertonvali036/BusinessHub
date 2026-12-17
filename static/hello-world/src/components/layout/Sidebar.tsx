@@ -16,7 +16,7 @@ import {
 } from '../../config/navigation';
 import type { Navigate } from '../../hooks/useHashRoute';
 import type { RouteKey } from '../../types';
-import { cn } from '../../utils/cn';
+import { cn, isOverdue } from '../../utils/cn';
 import { BrandMark, BrandName } from '../brand/BrandMark';
 import { Avatar } from '../ui/Avatar';
 import { Tooltip } from '../ui/Tooltip';
@@ -54,7 +54,7 @@ export function Sidebar({
     (workflow) => workflow.status !== 'completed' && workflow.status !== 'rejected',
   ).length;
   const overdueTasks = state.tasks.filter(
-    (task) => task.status !== 'done' && new Date(task.dueDate) < new Date(),
+    (task) => task.status !== 'done' && isOverdue(task.dueDate),
   ).length;
 
   const counts: Partial<Record<RouteKey, number>> = {

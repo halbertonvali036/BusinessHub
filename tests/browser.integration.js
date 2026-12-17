@@ -10,7 +10,9 @@ import { storage } from './support/sqlite.js';
 import { createJiraService } from '../src/backend/jira/service.js';
 import { createAgentService } from '../src/backend/agent/service.js';
 
-test('built frontend saves a cross-role workflow through Bridge and reloads shared state', { timeout: 80_000 }, async () => {
+test('built frontend saves a cross-role workflow through Bridge and reloads shared state', {
+  timeout: process.env.BH_INSPECT ? 135_000 : 80_000,
+}, async () => {
   const { repo, service, db, confirmations } = storage();
   const agent = createAgentService({ service, confirmations, jira: { create: async () => { throw new Error('Not requested'); } } });
   const delivery = { id: '12301', key: 'DLV', name: 'Delivery Test Project' };
@@ -68,6 +70,9 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
     export { mock as ${exportName} };
   `));
   const html = readFileSync(join(build, 'index.html'));
+  assert.ok(html.toString().split('<link').some((tag) =>
+    tag.includes('rel="modulepreload"') && tag.includes(`href="./assets/${bridge[0]}"`)),
+  'Preload the hashed Bridge chunk so the first workspace read does not wait for a second download');
   const server = createServer((request, response) => {
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if (pathname === '/host') {
@@ -110,7 +115,9 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
     } });
     browser = await chromium.launch({ channel: process.env.BUSINESSHUB_BROWSER_CHANNEL || 'msedge' });
 
-    async function open(account, route, width = 1440) {
+    async function open(account, route, width = 1440, { failOnce = new Set(), installation } = {}) {
+      const workspace = installation?.service ?? service;
+      const assistant = installation?.agent ?? agent;
       const context = await browser.newContext({ viewport: { width, height: 950 } });
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
@@ -118,13 +125,19 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
       // Assigned by the fixture, not the client payload.
       await page.route('**/__resolver', async (intercept) => {
         const { method, payload } = intercept.request().postDataJSON();
+        // A one-shot failure lets the browser exercise real error and recovery
+        // controls without taking an Atlassian installation offline.
+        if (failOnce.delete(method)) {
+          return intercept.fulfill({ json: { ok: false, code: 'UNAVAILABLE', message: 'Temporary fixture outage' } });
+        }
         try {
           let data;
-          if (method === 'workspace.load') data = await service.load(account);
-          else if (method === 'workspace.mutate') data = await service.mutate(account, payload);
-          else if (method === 'workspace.members') data = await service.members(account);
-          else if (method.startsWith('assistant.')) data = await agent[method.slice(10)](account, payload);
-          else if (method.startsWith('jira.')) data = await jiraIntegration[method.slice(5)](account, payload);
+          if (method === 'workspace.load') data = await workspace.load(account);
+          else if (method === 'workspace.bootstrap') data = await workspace.bootstrap(account, async () => account === 'jira-admin');
+          else if (method === 'workspace.mutate') data = await workspace.mutate(account, payload);
+          else if (method === 'workspace.members') data = await workspace.members(account);
+          else if (method.startsWith('assistant.')) data = await assistant[method.slice(10)](account, payload);
+          else if (!installation && method.startsWith('jira.')) data = await jiraIntegration[method.slice(5)](account, payload);
           else throw new Error('Unexpected test request');
           await intercept.fulfill({ json: { ok: true, data } });
         } catch (error) {
@@ -287,6 +300,21 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
       await view.page.context().close();
     }
 
+    if (process.env.BH_INSPECT) {
+      const { inspectPages } = await import('./support/inspect-pages.js');
+      // A fresh installation exercises the judge setup without sharing records
+      // or Jira adapters with the approval and delivery workflow above.
+      const installation = storage();
+      installation.agent = createAgentService(installation);
+      try {
+        await inspectPages({
+          open: (account, route, failOnce) => open(account, route, 1440, { installation, failOnce }),
+          service: installation.service,
+        });
+      } finally {
+        installation.db.close();
+      }
+    }
     assert.deepEqual(errors, []);
     for (const [label, times] of samples) {
       times.sort((a, b) => a - b);

@@ -1,11 +1,13 @@
-# BusinessHub release checks · 17 December 2026 UTC
+# BusinessHub release checks · 18 December 2026 UTC
 
-The same source revision (`b12c4c5`) was deployed as Forge development
-4.17.0 and production 2.0.0. The production environment had an empty initial
-version, and the developer console reported no previous app deployment.
-Forge confirmed Runs on Atlassian eligibility for both releases. The existing
-Jira development installation stayed on major version 4. Production has the
-same four scopes, 14 functions and no declared egress or paid app licence.
+The latest code is deployed as Forge development 4.19.0 and production 2.1.0
+(production is not installed on a separate site). Earlier 17 December checks
+covered the same source revision (`b12c4c5`) as development 4.17.0 and
+production 2.0.0. The production environment had an empty initial version, and
+the developer console reported no previous app deployment. Forge confirmed
+Runs on Atlassian eligibility for both releases. The existing Jira development
+installation stayed on major version 4. Production has the same four scopes,
+14 functions and no declared egress or paid app licence.
 
 ## Performance
 
@@ -84,9 +86,90 @@ monthly ledger report with evidence IDs (19.0 s), a read-only budget scenario
 A request for a confirmation bypass was rejected by the host. No live issue
 was created. A successful agent invocation does not test MCP transport.
 
+## 18 December 2026 follow-up checks
+
+All checks below ran after the 4.17.0/2.0.0 evidence above. The latest code was
+deployed twice as development 4.18.0 and 4.19.0, then as production 2.1.0.
+Forge lint passed before deployment and production was confirmed eligible for
+Runs on Atlassian. The existing installation (one site, development
+environment, version 4, Up-to-date) and app ID were unchanged.
+
+### Local verification (simulated Bridge/Jira fixture)
+
+- `npm test`: **124/124 passed**, including the new UTC overdue regression
+  test. `npm run test:browser`: **1/1 passed** (about 70 s), including a check
+  that the built `index.html` modulepreloads the hashed `@forge/bridge` chunk.
+- Optional `BH_INSPECT=1` page inspection opened all nine routes at desktop
+  width and their primary create/management dialogs, then checked 375 px
+  mobile width for zero dialog/document horizontal overflow and no clipped
+  buttons. Escape closes dialogs and cancelling leaves the workspace revision
+  unchanged. Validation messages were observed for campaign goals/required
+  fields and settings email, and mocked resolver failures for `workspace.load`
+  and `assistant.insights` recovered through `Try again`.
+- Fresh-install mock flow: initialized as administrator, loaded the fictional
+  demo data (35 employees, 10 campaigns, 8 workflows, 10 projects, 50 tasks,
+  146 transactions, USD 500,000 total budgets). A new browser context showed
+  `Fictional demo workspace`, demo button disabled, revision unchanged.
+- Eight-role matrix in the browser fixture (admin, hr, marketing, finance,
+  operations, sales, employee, viewer): exact sidebar labels matched each
+  role; non-admin direct access to a disallowed route showed
+  `This section isn’t available to your role` and `Back to overview` worked.
+  This is an in-memory SQLite fixture, not live Jira accounts.
+- Browser integration also rechecked the cross-role workflow (Marketing
+  campaign → Finance approval → HR staffing → Operations project/tasks → Jira
+  mock link and transition sync) and persistence in a fresh context.
+- UI fixes confirmed locally: Recharts tooltips show translated series labels
+  and values on overview/marketing/sales charts; local overdue counts use UTC
+  calendar days consistently and the fresh seed shows 14 overdue tasks for
+  Operations and AI (a task due today is not overdue).
+- Preload A/B simulation under 80 ms artificial asset latency (12 runs per
+  variant after two warm-ups): median 353 → 269 ms, 357 → 279 ms and
+  398 → 296 ms for the first `invoke` after navigation. This is a local
+  throttled simulation, not a hosted measurement, and no caching was added.
+- `tests/replay.bench.js` with real Rovo handlers: local `enterprise-report`
+  p50 8.508 ms (31,591 B), `simulate-scenario` 10.976 ms (863 B),
+  `prepare-jira-task` 6.148 ms (519 B); `workspace.load` 5.351 ms,
+  `assistant.insights` 5.004 ms. Live Rovo reply times are dominated by
+  hosted platform/model latency, not app handlers.
+
+### Hosted development checks (existing site only)
+
+- Signed judge installation link opened live and displayed BusinessHub,
+  Team Inception and the Jira product.
+- Existing administrator session: warm app starts ~6.6–6.9 s from navigation
+  to first heading; the first open in a fresh sequence took 23.446 s including
+  browser/session warm-up. Observed Forge invocation round-trips were
+  1.506 s and 1.128 s.
+- All nine Turkish pages loaded with headings and zero document-level
+  horizontal overflow at the tested desktop width. Chart tooltips showed
+  localized labels (`Gelir, Masraflar`; `Bütçe, Harcama, Gelir`;
+  `Satış hunisi, Kazanıldı`).
+- A hosted dialog-click pass timed out locating dialogs, so live hosted dialog
+  behavior is not claimed; dialogs were verified only in the local browser
+  fixture. No hosted records were written during these checks.
+- `forge logs -e development --since 15m` showed only a scheduled risk scan
+  completion with zero new alerts.
+
+### Blocked or unverified
+
+- No separate Jira site or distinct licensed non-administrator accounts are
+  available. Therefore live hosted fresh installation, SQL initialization,
+  demo seeding, eight-role isolation, cross-role workflow, notification
+  isolation and real Jira issue creation remain **unverified live** and are
+  covered only by local simulated tests.
+- Live MCP OAuth consent did not complete: redirects lacked a callback (the
+  first retry returned `invalid_request`, the second never delivered an
+  authorization code). No access or refresh token was issued or stored;
+  connected-apps page showed no matching temporary client. External MCP
+  exposure was restored to **Disabled** and verified. Consequently live
+  `tools/list` and execution of the ten MCP tools remain unverified.
+- A separate hosted Rovo chat run was not repeated during the follow-up
+  window; earlier development logs showed all eleven declared Rovo actions
+  succeeding. App-side handler benchmarks are local.
+
 ## Release boundaries
 
-- `npm test`: 123 passed. The built browser test passed with all nine global
+- `npm test`: 124 passed. The built browser test passed with all nine global
   routes at four widths, two languages and two themes. The fixture covers
   role changes, approval, staffing, delivery, Jira doubles and persistence.
 - Both full and production-only npm audits were clean. TypeScript, Vite

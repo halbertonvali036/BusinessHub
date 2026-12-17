@@ -309,10 +309,7 @@ export function MarketingPage({ navigate, focusId }: MarketingPageProps) {
                 width={58}
               />
               <Tooltip
-                formatter={(value, name) => [
-                  formatCurrency(Number(value)),
-                  name === 'budget' ? t('Budget') : name === 'spend' ? t('Spend') : t('Revenue'),
-                ]}
+                formatter={(value) => formatCurrency(Number(value))}
                 labelFormatter={(label) =>
                   chartData.find((point) => point.name === label)?.fullName ?? String(label)
                 }

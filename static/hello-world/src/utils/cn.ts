@@ -78,11 +78,12 @@ export function isoOffsetHours(hours: number): string {
   return date.toISOString();
 }
 
-export function daysUntil(isoDate: string): number {
-  const target = new Date(`${isoDate.slice(0, 10)}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
+// Forge risk scans and Rovo use UTC calendar dates for BusinessHub deadlines.
+// A task remains due today through the whole UTC day, even when the viewer's
+// local clock has crossed midnight. ISO date-only strings parse as UTC.
+export function daysUntil(isoDate: string, now = Date.now()): number {
+  const day = 86_400_000;
+  return Math.floor(Date.parse(isoDate.slice(0, 10)) / day) - Math.floor(now / day);
 }
 
 export function isOverdue(isoDate: string): boolean {
