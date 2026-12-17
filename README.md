@@ -9,11 +9,15 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.16.0
+- **Current development version:** 4.17.0
+- **Forge production version:** 2.0.0 (same code, separate version history)
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
 - **AI:** Rovo agent plus ten read-only Rovo MCP tools
+
+[Judge installation and testing guide](JUDGES.md)
+· [Evaluation privacy policy](PRIVACY.md)
 
 ---
 
@@ -511,22 +515,24 @@ Phase reports with evidence, test results and limitations:
 
 ### Current status
 
-- **4.16.0** deployed to the existing Jira development installation on
-  December 17, 2026; the installation reports **Up-to-date**. This release
+- **4.17.0** deployed to the existing Jira development installation.
+  The installation reports **Up-to-date** and Forge confirmed Runs on
+  Atlassian eligibility. Campaign edits now omit unchanged budget requests
+  and workflows from SQL deltas. Reads convert monetary amounts once after
+  replay. Existing revisions and stored amounts are unchanged.
+- **4.16.0** (December 17, 2026)
   updates `@forge/bridge` to 7.5.1 in both npm projects, adds a `semver@6`
   override to 6.3.2 for the frontend build tooling, and keeps the existing app
   ID, manifest, scopes and installation unchanged. See
   [Phase 12](PHASE12.md) for the hosted Rovo payload envelope fix carried
   forward from 4.15.0.
-- **122/122** automated tests and **1/1** built-frontend integration test,
-  including hosted Rovo payloads, EN/TR, light/dark and four viewport widths.
+- **123/123** automated tests and **1/1** built-frontend integration test,
+  including simulated Rovo payloads, EN/TR, light/dark and four viewport widths.
 - Clean `forge lint`, clean frontend TypeScript/Vite build.
-- Zero known npm audit vulnerabilities in both npm projects.
-- Hosted development checks confirmed the renewed Forge authentication, Jira
-  REST access and admin permissions, the existing development installation, and
-  scheduled SQL maintenance and risk-scan invocations in `forge logs`. A live
-  Rovo chat/MCP call still requires a signed-in Jira session on the development
-  site.
+- Both `npm audit` checks returned zero vulnerabilities at release review.
+- Hosted development checks included Jira administrator access, global page
+  navigation, recorded analysis and a live Rovo executive report. External MCP
+  tool execution requires separate site enablement and OAuth consent.
 - Not published to the Atlassian Marketplace.
 - Teamwork Graph evaluated; see [Phase 10](PHASE10.md#teamwork-graph-and-codegeist)
   for the decision and bonus criteria.
