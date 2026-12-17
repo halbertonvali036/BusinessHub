@@ -234,6 +234,31 @@ test('campaign dates reject past deadlines and reversed windows while preserving
   }
 });
 
+test('campaign replay keeps linked amounts and names without rewriting unchanged collections', async () => {
+  const { db, service } = storage();
+  try {
+    await service.bootstrap(admin, async () => true);
+    const seeded = await send(service, admin, { type: 'SEED_DEMO' });
+    const pending = seeded.workspace.campaigns.find((item) => item.status === 'pending-approval' && item.workflowId);
+    const edit = (patch) => send(service, admin, { type: 'UPDATE_CAMPAIGN', campaignId: pending.id, patch });
+    await edit({ name: 'Revised campaign', budget: 1234.56 });
+    await edit({ goal: 'Check persistence' });
+    const row = db.prepare('SELECT changes FROM bh_revision ORDER BY revision DESC LIMIT 1').get();
+    const delta = JSON.parse(row.changes).workspace;
+    assert.ok(delta.campaigns);
+    assert.equal(delta.workflows, undefined);
+    assert.equal(delta.budgetRequests, undefined);
+    const { workspace } = await service.load(admin);
+    const request = workspace.budgetRequests.find((item) => item.campaignId === pending.id && item.status === 'pending');
+    assert.equal(request.title, 'Revised campaign budget');
+    assert.equal(request.amount, 1234.56);
+    assert.equal(workspace.workflows.find((item) => item.id === pending.workflowId).name, 'Revised campaign');
+    assert.equal(workspace.campaigns.find((item) => item.id === pending.id).budget, 1234.56);
+  } finally {
+    db.close();
+  }
+});
+
 test('campaign budget preview matches Finance reservations and still blocks an over-committed approval', async () => {
   const state = createSeedState();
   const marketing = state.departments.find(({ id }) => id === 'marketing');

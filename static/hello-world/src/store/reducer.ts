@@ -453,15 +453,26 @@ export function businessHubReducer(state: WorkspaceState, action: BusinessHubAct
       if (!campaign) return state;
 
       const updated = { ...campaign, ...action.patch };
+      // Forge SQL deltas store a whole collection when its reference changes.
+      // Preserve existing references for edits such as a new campaign goal,
+      // but still repair a linked record if its stored values are out of sync.
+      const title = `${updated.name} budget`;
+      const syncBudget = state.budgetRequests.some((request) =>
+        request.campaignId === campaign.id && request.status === 'pending' &&
+        (request.amount !== updated.budget || request.title !== title),
+      );
+      const syncWorkflow = state.workflows.some((workflow) =>
+        workflow.campaignId === campaign.id && workflow.name !== updated.name,
+      );
       let next: WorkspaceState = {
         ...state,
         campaigns: state.campaigns.map((item) => (item.id === campaign.id ? updated : item)),
-        budgetRequests: state.budgetRequests.map((request) =>
+        budgetRequests: !syncBudget ? state.budgetRequests : state.budgetRequests.map((request) =>
           request.campaignId === campaign.id && request.status === 'pending'
-            ? { ...request, amount: updated.budget, title: `${updated.name} budget` }
+            ? { ...request, amount: updated.budget, title }
             : request,
         ),
-        workflows: state.workflows.map((workflow) =>
+        workflows: !syncWorkflow ? state.workflows : state.workflows.map((workflow) =>
           workflow.campaignId === campaign.id ? { ...workflow, name: updated.name } : workflow,
         ),
       };

@@ -77,7 +77,9 @@ export function createRevisionRepository(sql) {
       if (checkpointIndex < 0) throw new Error('Checkpoint missing');
       let state;
       for (const row of rows.slice(0, checkpointIndex + 1).reverse()) {
-        const changes = convertMoney(JSON.parse(row.changes), dollars);
+        // Each delta replaces entire collections. Keep cents during replay so
+        // later edits can supersede earlier rows without converting them all.
+        const changes = JSON.parse(row.changes);
         state = {
           workspace: { ...state?.workspace, ...changes.workspace },
           members: changes.members ?? state?.members,
@@ -85,7 +87,7 @@ export function createRevisionRepository(sql) {
           riskMonitor: changes.riskMonitor ?? state?.riskMonitor,
         };
       }
-      return { revision: Number(rows[0].revision), state };
+      return { revision: Number(rows[0].revision), state: convertMoney(state, dollars) };
     },
     async findRequest(key) {
       const { rows } = await query('SELECT fingerprint FROM bh_revision WHERE request_key = ?', key);

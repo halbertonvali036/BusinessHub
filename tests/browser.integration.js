@@ -86,6 +86,14 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
   const errors = [];
+  // Optional local timings include Playwright and the fixture transport. Do
+  // not interpret them as Forge network or hosted model response times.
+  const samples = new Map();
+  function measure(name, start) {
+    if (!process.env.BH_TIMINGS) return;
+    if (!samples.has(name)) samples.set(name, []);
+    samples.get(name).push(performance.now() - start);
+  }
   let browser;
   try {
     await service.bootstrap('admin-fixture', async () => true);
@@ -123,12 +131,13 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
           await intercept.fulfill({ json: { ok: false, code: error.code ?? 'UNAVAILABLE', message: error.message } });
         }
       });
+      const started = performance.now();
       await page.goto(`${base}/host`);
       async function navigate(path) {
         await page.locator('iframe').evaluate((frame, hash) => { frame.contentWindow.location.hash = `#/${hash}`; }, path);
       }
       await navigate(route);
-      return { page, frame: page.frameLocator('iframe'), navigate };
+      return { page, frame: page.frameLocator('iframe'), navigate, started };
     }
     const marketing = await open('marketing', 'marketing', 390);
     const { frame } = marketing;
@@ -194,6 +203,7 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
     for (const width of [375, 768, 1440, 1920]) {
       const view = await open('admin-fixture', 'overview', width);
       await view.frame.getByRole('heading', { name: /Good (morning|afternoon|evening)/ }).waitFor();
+      measure('new context: host to overview heading', view.started);
       const overflow = async () => view.page.locator('iframe').evaluate((frame) => {
         const doc = frame.contentDocument;
         return {
@@ -218,8 +228,10 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
           await view.frame.locator('html.dark').waitFor();
         }
         for (const [path, name] of Object.entries(englishHeadings)) {
+          const start = performance.now();
           await view.navigate(path);
           await view.frame.locator('main').getByRole('heading', { level: 1, name, exact: true }).waitFor();
+          if (path !== 'overview' || darkTheme) measure('EN route to heading', start);
           assert.ok((await overflow()).horizontal <= 1, `${width}px English ${path} overflows (${darkTheme ? 'dark' : 'light'})`);
         }
       }
@@ -248,8 +260,10 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
           settings: 'Ayarlar',
         };
         for (const [path, name] of Object.entries(turkishHeadings)) {
+          const start = performance.now();
           await view.navigate(path);
           await view.frame.locator('main').getByRole('heading', { level: 1, name, exact: true }).waitFor();
+          measure('TR route to heading', start);
           assert.ok((await overflow()).horizontal <= 1, `${width}px Turkish ${path} overflows (${darkTheme ? 'dark' : 'light'})`);
           if (width === 375 && !darkTheme && path === 'ai') {
             await button(view.frame, 'Rovo’da aç').click();
@@ -274,6 +288,11 @@ test('built frontend saves a cross-role workflow through Bridge and reloads shar
     }
 
     assert.deepEqual(errors, []);
+    for (const [label, times] of samples) {
+      times.sort((a, b) => a - b);
+      const percentile = (p) => times[Math.ceil(times.length * p) - 1].toFixed(1);
+      console.log(`${label}: n=${times.length}, p50=${percentile(.5)}ms p95=${percentile(.95)}ms`);
+    }
   } finally {
     await browser?.close();
     server.close();
