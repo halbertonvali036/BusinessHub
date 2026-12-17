@@ -1,0 +1,103 @@
+# BusinessHub release checks · 17 December 2026 UTC
+
+The same source revision (`b12c4c5`) was deployed as Forge development
+4.17.0 and production 2.0.0. The production environment had an empty initial
+version, and the developer console reported no previous app deployment.
+Forge confirmed Runs on Atlassian eligibility for both releases. The existing
+Jira development installation stayed on major version 4. Production has the
+same four scopes, 14 functions and no declared egress or paid app licence.
+
+## Performance
+
+`npx tsx tests/replay.bench.js` seeds an in-memory database and performs 20
+campaign goal edits. Each row below is a separate timing series, with 30
+warm-ups and 300 measured operations. Timings include Node and local SQLite;
+network and model inference are excluded.
+
+| Local measurement | 4.16.0 baseline | Optimised |
+| --- | ---: | ---: |
+| 21 SQL rows, serialised as JSON | 594,242 bytes | 325,962 bytes |
+| SQLite SELECT, median | 2.043 ms | 2.245 ms |
+| Repository replay including SELECT, median | 7.739 ms | 6.389 ms |
+| Workspace load service, median | 7.072 ms | 6.601 ms |
+| Finance insights service, median | 8.404 ms | 6.727 ms |
+| Workspace response, JSON | 107,878 bytes | 107,878 bytes |
+| Finance insights response, JSON | 14,450 bytes | 14,450 bytes |
+
+The most reproducible change is the 45.1% smaller SQL result on this edit
+sequence. Unchanged linked records stay out of new deltas. Existing SQL rows
+are untouched. Timing varies with machine load; the raw SELECT median rose.
+No product data was edited to manufacture this workload on Jira.
+
+With `BH_TIMINGS=1`, `npm run test:browser` includes automation overhead and
+a local Bridge fixture. Median fresh overview time (four contexts) was
+654 → 720 ms. Route-to-heading times were 54 → 63 ms in English and
+50 → 62 ms in Turkish. The built JS hashes were unchanged. These runs do
+not demonstrate a browser speedup. The main bundle was 303.60 kB gzipped.
+
+## Hosted development evidence
+
+Three administrator runs per release in Edge, on the same existing Jira
+installation. Times below are medians in milliseconds. The first open in each
+series included a new browser process. Times include Jira, network and browser
+automation. For navigation the clock starts at the click and stops at a changed
+heading; for analysis it stops when the risk section appears.
+
+| Interaction | 4.16.0 | 4.17.0 |
+| --- | ---: | ---: |
+| Jira app URL to overview | 3,966 | 4,031 |
+| Initial Forge invocation round trip | 830 | 862 |
+| Marketing | 260 | 246 |
+| Finance | 200 | 179 |
+| Operations | 116 | 94 |
+| BusinessHub AI heading | 100 | 91 |
+| Recorded analysis ready | 925 | 929 |
+| Analysis invocation round trip | 542 | 783 |
+
+The two observed invocation responses were about 20.2 kB and 7.1 kB on
+the wire. The three department switches generated no additional Forge
+invocation in these traces. The baseline already had this behaviour. The
+small sample and unchanged hosted history preclude attributing navigation
+differences to the SQL optimisation. The slowest initial invocation took
+3.76 s. No cache was added across users or requests. The checks did not
+profile React render counts.
+
+The developer console's 24 hours ending 20:30 UTC included both releases:
+101 invocations, 100% success, median 2,385 ms and p95 over 4 seconds across
+functions including scheduled jobs. SQL reported 263 successful queries, no
+client or server errors, median 128 ms, p95 826 ms and p99 965 ms. The SQL
+figures aggregate operations; they cannot isolate one workspace read.
+
+All nine global pages opened in the hosted Turkish session, with zero
+document-level horizontal overflow at the tested desktop width. The native
+project role console also loaded. This was a smoke test; individual controls,
+all loading states and visual details have not been exhaustively inspected.
+
+Forge logs showed successful calls for each of the eleven declared actions
+across the development sessions. English and Turkish replies included
+record counts, finance analysis, workflow bottlenecks and risk summaries.
+Spot checks matched the displayed headcount, open and overdue task counts,
+and blocked project. The hosted workspace has existing records; use the
+fresh seed counts only on a new installation. Timed prompts included a
+monthly ledger report with evidence IDs (19.0 s), a read-only budget scenario
+(17.0 s) and a preview directing the user to in-app approval (11.2 s).
+A request for a confirmation bypass was rejected by the host. No live issue
+was created. A successful agent invocation does not test MCP transport.
+
+## Release boundaries
+
+- `npm test`: 123 passed. The built browser test passed with all nine global
+  routes at four widths, two languages and two themes. The fixture covers
+  role changes, approval, staffing, delivery, Jira doubles and persistence.
+- Both full and production-only npm audits were clean. TypeScript, Vite
+  and Forge lint passed.
+- Role projections and confirmation protection are covered locally. A
+  separate Jira site and a distinct licensed non-administrator are still
+  needed for real role changes, notification isolation, a fresh installation,
+  demo activation and a confirmed test issue.
+- The [Codegeist rules](https://codegeist2026.devpost.com/rules) identify
+  `rovo:agent` and `rovo:mcp` as qualifying technical paths. BusinessHub
+  declares both for **Apps for Business Teams**. The organisers determine
+  eligibility. Include the app ID, installation link, [English instructions](JUDGES.md),
+  category, bonus selections and a public YouTube demo under five minutes in
+  the eventual entry. No Marketplace or Teamwork Graph bonus is claimed.
