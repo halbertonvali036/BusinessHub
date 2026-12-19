@@ -57,6 +57,9 @@ test-results/
 # Private judge/verification notes: contain site hostnames and identifiers
 FINAL_JUDGE_VERIFICATION.md
 
+# Live verification runs: video, screenshots and observed hosted records
+demo-live/
+
 # Local databases, dumps and diagnostic archives
 *.db
 *.sqlite
