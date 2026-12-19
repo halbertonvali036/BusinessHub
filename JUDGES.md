@@ -7,6 +7,30 @@ app ID is `2eb22fe1-cf48-4070-af97-d3654051a7a7`. The MCP endpoint below
 connects tools; it cannot install the app. If no link accompanies this guide,
 installation is pending. No local build, Forge CLI or API key is needed.
 
+## Quick evaluation path (about 10 minutes)
+
+If time is short, these five steps exercise the app end to end. Each one points
+at the detailed section that explains what to look for.
+
+1. **Install and open.** Follow the private installation link on a disposable
+   Jira Cloud site (the **Free** plan is enough), select the site and **Jira**,
+   and let provisioning finish. Open **Apps → BusinessHub** and choose
+   **Initialize as Jira administrator**. → *Install and initialise*, steps 2–3.
+2. **Seed and look around.** Go to **Settings → Workspace data → Load fictional
+   demo data → Load demo data**, then open the overview and check the recorded
+   figures. → *Install and initialise*, step 4.
+3. **Ask the assistant.** Open **BusinessHub AI**. If Rovo is enabled on the
+   site, choose **Open in Rovo**, select **BusinessHub AI**, and ask
+   *"Which campaigns are blocked right now, and why?"* → *Check the agent and
+   tools*.
+4. **Run a hand-off.** Open **Marketing → New campaign** and choose
+   **Create & request budget**. Then grant a second licensed account the
+   Finance role and approve from that account — the requester cannot approve
+   their own request. → *Test permissions and a hand-off*.
+5. **Optional, MCP.** A site administrator enables external tools for
+   BusinessHub, then connect an MCP client to the endpoint in *Check the agent
+   and tools* and run `tools/list`. Expect exactly ten read-only tools.
+
 ## Install and initialise
 
 1. Use an authorised, disposable Jira Cloud site with an existing test
@@ -95,6 +119,9 @@ recorded facts, rule-based suggestions and model recommendations.
 For MCP, use **BusinessHub Insights** in Rovo Studio, or an approved OAuth
 2.1 client if the site administrator already allows external tools in
 **Atlassian Administration → Apps → Sites → Connected apps → BusinessHub**.
+External tools are disabled by default: a site or organisation administrator
+must enable them for BusinessHub before any MCP client can connect, and should
+disable them again after testing.
 Do not expand site access just for this test. Connect to
 `https://mcp.atlassian.com/forge/2eb22fe1-cf48-4070-af97-d3654051a7a7`,
 authorise the correct site and list tools. Expect the ten read-only actions
