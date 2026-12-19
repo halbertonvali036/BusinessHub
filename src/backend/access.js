@@ -76,8 +76,11 @@ export function present(entry, account) {
       })) : [],
       vacancies: hr ? w.vacancies : [], candidates: hr ? w.candidates : [],
       leaveRequests: hr ? w.leaveRequests : [],
+      // Workflow participants outside Marketing and Finance see the campaign
+      // record without its money columns. `budgetRestricted` is the signal the
+      // UI must use: a withheld amount is not the same fact as a zero amount.
       campaigns: marketing || finance ? w.campaigns : canWorkflow
-        ? w.campaigns.map((item) => ({ ...item, budget: 0, spend: 0, revenue: 0 })) : [],
+        ? w.campaigns.map((item) => ({ ...item, budget: 0, spend: 0, revenue: 0, budgetRestricted: true })) : [],
       budgetRequests: finance ? w.budgetRequests : marketing
         ? w.budgetRequests.filter((item) => item.kind === 'campaign') : [],
       workflows: canWorkflow ? w.workflows.map((item) => finance ? item : ({

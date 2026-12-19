@@ -23,6 +23,7 @@ import { useBusinessHub } from '../../context/BusinessHubContext';
 import type { Navigate } from '../../hooks/useHashRoute';
 import { resolvePersonName } from '../../store/reducer';
 import {
+  campaignBudgetRestricted,
   getCampaign,
   getEmployee,
   getProject,
@@ -677,9 +678,11 @@ export function WorkflowDetail({ workflow, navigate }: WorkflowDetailProps) {
               <LinkedRow
                 label={t("Campaign")}
                 value={campaign?.name ?? t('Not linked')}
-                meta={campaign
-                  ? t('{amount} budget', { amount: formatCurrency(campaign.budget, { compact: true }) })
-                  : undefined}
+                meta={!campaign
+                  ? undefined
+                  : campaignBudgetRestricted(campaign)
+                    ? t('Budget restricted')
+                    : t('{amount} budget', { amount: formatCurrency(campaign.budget, { compact: true }) })}
                 onClick={campaign ? () => navigate('marketing', { focus: campaign.id }) : undefined}
               />
               <LinkedRow

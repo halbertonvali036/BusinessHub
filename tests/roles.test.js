@@ -8,6 +8,8 @@ import { createRoleConsole, permissions } from '../src/backend/roles.js';
 import { createAgentService } from '../src/backend/agent/service.js';
 import { createDirectory } from '../src/backend/directory.js';
 import { canOpenRoute } from '../static/hello-world/src/config/navigation.ts';
+import { buildStages } from '../static/hello-world/src/components/workflow/WorkflowTimeline.tsx';
+import { formatCurrency } from '../static/hello-world/src/utils/format.ts';
 
 const admin = 'roles-admin';
 async function send(service, account, command) {
@@ -208,6 +210,46 @@ test('every department denies direct mutations by all other non-admin roles', as
       }
     }
     assert.equal((await store.service.load(admin)).revision, before);
+  } finally { store.db.close(); }
+});
+
+test('a campaign budget withheld from a role is never rendered as a zero amount', async () => {
+  const store = await fixture();
+  try {
+    // Roles that join a workflow but may not see campaign money receive zeroed
+    // amounts, so the timeline must key off the projection flag instead.
+    const withheld = ['hr', 'operations'];
+    const permitted = ['marketing', 'finance'];
+    for (const role of [...withheld, ...permitted, 'admin']) {
+      const account = role === 'admin' ? admin : `user-${role}`;
+      const { workspace } = await store.service.load(account);
+      const workflow = workspace.workflows.find((item) =>
+        workspace.campaigns.some((campaign) => campaign.id === item.campaignId));
+      assert.ok(workflow, `${role} must see a workflow with a linked campaign`);
+      const campaign = workspace.campaigns.find((item) => item.id === workflow.campaignId);
+      const marketing = buildStages(workflow, workspace).find((stage) => stage.id === 'marketing');
+
+      if (withheld.includes(role)) {
+        assert.equal(campaign.budgetRestricted, true, role);
+        assert.equal(campaign.budget, 0, role);
+        assert.doesNotMatch(marketing.detail, /\$\s?0\b/, `${role} must not be shown a $0 budget`);
+        assert.match(marketing.detail, /budget restricted$/, role);
+        assert.equal(marketing.detail, `${campaign.channel} · budget restricted`, role);
+      } else {
+        assert.equal(campaign.budgetRestricted, undefined, role);
+        assert.ok(campaign.budget > 0, role);
+        assert.equal(
+          marketing.detail,
+          `${campaign.channel} · ${formatCurrency(campaign.budget, { compact: true })} budget`,
+          role,
+        );
+        assert.doesNotMatch(marketing.detail, /restricted/, role);
+      }
+    }
+    // Employee and Viewer never receive campaign records at all.
+    for (const role of ['employee', 'viewer']) {
+      assert.deepEqual((await store.service.load(`user-${role}`)).workspace.campaigns, []);
+    }
   } finally { store.db.close(); }
 });
 

@@ -157,15 +157,61 @@ environment, version 4, Up-to-date) and app ID were unchanged.
   demo seeding, eight-role isolation, cross-role workflow, notification
   isolation and real Jira issue creation remain **unverified live** and are
   covered only by local simulated tests.
-- Live MCP OAuth consent did not complete: redirects lacked a callback (the
-  first retry returned `invalid_request`, the second never delivered an
-  authorization code). No access or refresh token was issued or stored;
-  connected-apps page showed no matching temporary client. External MCP
-  exposure was restored to **Disabled** and verified. Consequently live
-  `tools/list` and execution of the ten MCP tools remain unverified.
+- **Superseded by the 19 December section below.** Live MCP OAuth consent did
+  not complete: redirects lacked a callback (the first retry returned
+  `invalid_request`, the second never delivered an authorization code). No
+  access or refresh token was issued or stored; connected-apps page showed no
+  matching temporary client. External MCP exposure was restored to **Disabled**
+  and verified. Consequently live `tools/list` and execution of the ten MCP
+  tools remain unverified.
 - A separate hosted Rovo chat run was not repeated during the follow-up
   window; earlier development logs showed all eleven declared Rovo actions
   succeeding. App-side handler benchmarks are local.
+
+## 19 December 2026 live MCP verification
+
+The MCP gap recorded under *Blocked or unverified* above was closed on
+19 December 2026 against the existing **development** installation. Site
+hostnames, site and authorisation-server identifiers, client IDs and all token
+material are deliberately omitted from this public file.
+
+### OAuth
+
+- OAuth protected-resource metadata and authorisation-server metadata were
+  discovered from the published endpoints.
+- Dynamic client registration succeeded, PKCE (S256) was used, and a loopback
+  callback received the authorization code with matching state.
+- Consent completed for an administrator account and for a second, non-admin
+  account.
+
+### Protocol and tool surface
+
+- `initialize` and `tools/list` both succeeded.
+- `tools/list` returned **exactly 10 read-only tools**. No prepare/create tool
+  is exposed on the MCP endpoint.
+
+### Tool execution and RBAC
+
+- All 10 tools were called with real requests on the development installation.
+- `simulate-scenario` returned baseline `120000` and proposed `130000` for the
+  administrator, and `FORBIDDEN` for Marketing and Viewer. The Viewer forecast
+  came back as `restricted`.
+- Per-request RBAC was exercised across all eight roles.
+- After the test membership was revoked, a still-valid token returned
+  `NO_ACCESS`.
+
+### Cleanup
+
+- Tokens were revoked and external MCP exposure was restored to **Disabled**.
+
+### Still not live-verified
+
+These remain unverified on live Jira and are covered only by local simulated
+tests:
+
+- A fresh installation on a separate Jira site.
+- The full Marketing → Finance → HR → Operations → Jira write flow.
+- Real Jira issue creation and transition.
 
 ## Release boundaries
 

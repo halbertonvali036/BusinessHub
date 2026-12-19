@@ -1,6 +1,6 @@
 import { ChevronRight, Clock, Flag } from 'lucide-react';
 import type { Campaign, Workflow, WorkspaceState } from '../../types';
-import { workflowProgress } from '../../store/selectors';
+import { campaignBudgetRestricted, workflowProgress } from '../../store/selectors';
 import { cn } from '../../utils/cn';
 import { formatCurrency, relativeTime } from '../../utils/format';
 import { AvatarStack } from '../ui/Avatar';
@@ -55,7 +55,9 @@ export function WorkflowCard({ workflow, campaign, state, selected, onSelect }: 
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-2xs text-muted">
-        {campaign ? (
+        {campaign && campaignBudgetRestricted(campaign) ? (
+          <span className="font-medium text-ink">{t("Budget restricted")}</span>
+        ) : campaign ? (
           <>
             <span className="font-medium text-ink">{formatCurrency(campaign.budget, { compact: true })}</span>
             <span aria-hidden="true">·</span>

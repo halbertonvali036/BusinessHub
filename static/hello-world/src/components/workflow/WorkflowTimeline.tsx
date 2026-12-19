@@ -15,6 +15,7 @@ import { formatCurrency, formatDate, relativeTime } from '../../utils/format';
 import { Badge } from '../ui/Badge';
 import type { BadgeTone } from '../ui/Badge';
 import { ProgressBar } from '../ui/ProgressBar';
+import { campaignBudgetRestricted } from '../../store/selectors';
 import { t, tCount } from '../../i18n';
 
 type StageState = 'complete' | 'current' | 'waiting' | 'failed';
@@ -47,7 +48,7 @@ const STATE_LABEL: Record<StageState, { label: string; tone: BadgeTone }> = {
  * request, assignees, project and tasks), never from a decorative status
  * string. That keeps the visual story and the persisted state in sync.
  */
-function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[] {
+export function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[] {
   const campaign = state.campaigns.find((item) => item.id === workflow.campaignId);
   const request = state.budgetRequests.find((item) => item.id === workflow.budgetRequestId);
   const project = state.projects.find((item) => item.id === workflow.projectId);
@@ -97,12 +98,14 @@ function buildStages(workflow: Workflow, state: WorkspaceState): TimelineStage[]
       owner: 'Campaign brief',
       icon: Megaphone,
       state: stageState(0),
-      detail: campaign
-        ? t('{channel} · {amount} budget', {
-            channel: campaign.channel,
-            amount: formatCurrency(campaign.budget, { compact: true }),
-          })
-        : t('Campaign record'),
+      detail: !campaign
+        ? t('Campaign record')
+        : campaignBudgetRestricted(campaign)
+          ? t('{channel} · budget restricted', { channel: campaign.channel })
+          : t('{channel} · {amount} budget', {
+              channel: campaign.channel,
+              amount: formatCurrency(campaign.budget, { compact: true }),
+            }),
       meta: campaign ? `${campaign.goal}` : undefined,
       date: workflow.createdAt,
     },

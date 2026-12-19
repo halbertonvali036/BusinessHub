@@ -75,6 +75,28 @@ test('locale changes format the same USD amount and preserve record text and unk
   }
 });
 
+test('Turkish percent copy adds a sign only when the value arrives unformatted', () => {
+  try {
+    setLocale('tr');
+    // Intl puts the Turkish sign in front of the number itself.
+    assert.equal(formatPercent(65), '%65');
+    const hint = t('{percent} of posted revenue', { percent: formatPercent(65) });
+    assert.equal(hint, 'kaydedilmiş gelirin %65’i');
+    assert.doesNotMatch(hint, /%%/);
+    assert.doesNotMatch(t('Marketing budget utilisation: {percent}', { percent: formatPercent(42) }), /%%/);
+    // A source string that keeps its own "%" is given a raw number, so there the
+    // sign does belong in the translation.
+    assert.equal(t('{percent}% complete', { percent: 40 }), '%40 tamamlandı');
+    for (const [source, translation] of Object.entries(TR_MESSAGES)) {
+      if (/\{percent\}(?!%)/.test(source)) {
+        assert.doesNotMatch(translation, /%\{percent\}/, source);
+      }
+    }
+  } finally {
+    setLocale('en');
+  }
+});
+
 test('scheduled risks survive concurrent runs, respect department and preferences, and appear in both languages', async () => {
   const { repo, db, service } = storage();
   const admin = 'risk-test-admin';

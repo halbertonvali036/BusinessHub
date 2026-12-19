@@ -54,6 +54,9 @@ test-results/
 .cache/
 .npm/
 
+# Private judge/verification notes: contain site hostnames and identifiers
+FINAL_JUDGE_VERIFICATION.md
+
 # Local databases, dumps and diagnostic archives
 *.db
 *.sqlite

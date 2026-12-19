@@ -420,7 +420,9 @@ export const TR_PART2 = {
   '{amount} blocked': '{amount} engellendi',
   '{amount} remaining': '{amount} kaldı',
   '{amount} spent': '{amount} harcandı',
-  '{percent} of posted revenue': 'kaydedilmiş gelirin %{percent}’i',
+  // {percent} already arrives from formatPercent(), which renders the Turkish
+  // sign position itself ("%65"). A literal "%" here would produce "%%65".
+  '{percent} of posted revenue': 'kaydedilmiş gelirin {percent}’i',
   '{connected} of {total} projects are connected to Jira. Issue creation uses your own Jira permissions.':
     '{total} projenin {connected} tanesi Jira’ya bağlı. Issue oluşturma kendi Jira izinlerinizi kullanır.',
   '{count} unread': '{count} okunmamış',

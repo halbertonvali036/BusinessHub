@@ -84,6 +84,12 @@ export type Campaign = {
   revenue: number;
   budgetRequestId?: string;
   workflowId?: string;
+  /**
+   * Set by the server projection when this role may not see campaign money.
+   * `budget`, `spend` and `revenue` are then zero placeholders, not records:
+   * read this flag instead of testing the amounts for zero.
+   */
+  budgetRestricted?: boolean;
 };
 
 export type CampaignInput = {

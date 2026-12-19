@@ -40,6 +40,7 @@ import { useBusinessHub } from '../context/BusinessHubContext';
 import type { Navigate } from '../hooks/useHashRoute';
 import { useChartTheme } from '../hooks/useChartTheme';
 import {
+  campaignBudgetRestricted,
   campaignRoi,
   departmentUtilization,
   financialSeries,
@@ -887,7 +888,11 @@ export function OverviewPage({ navigate }: OverviewPageProps) {
                 <p className="truncate text-sm font-semibold text-ink">{workflowInFocus.name}</p>
                 <p className="mt-0.5 text-2xs text-muted">
                   {workflowInFocus.code}
-                  {focusCampaign ? ` · ${focusCampaign.channel} · ${formatCurrency(focusCampaign.budget, { compact: true })}` : ''}
+                  {focusCampaign
+                    ? ` · ${focusCampaign.channel} · ${campaignBudgetRestricted(focusCampaign)
+                      ? t("Budget restricted")
+                      : formatCurrency(focusCampaign.budget, { compact: true })}`
+                    : ''}
                   {' · updated '}
                   {relativeTime(workflowInFocus.updatedAt)}
                 </p>

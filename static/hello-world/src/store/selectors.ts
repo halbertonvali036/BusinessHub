@@ -295,6 +295,18 @@ export function financeMetrics(state: WorkspaceState) {
   };
 }
 
+/**
+ * True when the caller's role projection withheld this campaign's money.
+ *
+ * HR, Operations, Employee and Viewer receive campaigns with `budget`, `spend`
+ * and `revenue` replaced by zero, so screens must ask this question rather than
+ * compare an amount against zero: an approved $18,000 budget would otherwise be
+ * published to those roles as "$0 budget".
+ */
+export function campaignBudgetRestricted(campaign?: Campaign): boolean {
+  return campaign?.budgetRestricted === true;
+}
+
 export function campaignRoi(campaign: Campaign): number {
   if (campaign.spend <= 0) return 0;
   return Math.round(((campaign.revenue - campaign.spend) / campaign.spend) * 100);
