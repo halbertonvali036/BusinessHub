@@ -13,16 +13,18 @@ If time is short, these five steps exercise the app end to end. Each one points
 at the detailed section that explains what to look for.
 
 1. **Install and open.** Follow the private installation link on a disposable
-   Jira Cloud site (the **Free** plan is enough), select the site and **Jira**,
-   and let provisioning finish. Open **Apps → BusinessHub** and choose
-   **Initialize as Jira administrator**. → *Install and initialise*, steps 2–3.
+   Jira Cloud site, select the site and **Jira**, and let provisioning finish.
+   Open **Apps → BusinessHub** and choose **Initialize as Jira administrator**.
+   The **Free** plan runs the app itself, but it does not include Rovo chat —
+   see step 3. → *Install and initialise*, steps 2–3.
 2. **Seed and look around.** Go to **Settings → Workspace data → Load fictional
    demo data → Load demo data**, then open the overview and check the recorded
    figures. → *Install and initialise*, step 4.
 3. **Ask the assistant.** Open **BusinessHub AI**. If Rovo is enabled on the
    site, choose **Open in Rovo**, select **BusinessHub AI**, and ask
-   *"Which campaigns are blocked right now, and why?"* → *Check the agent and
-   tools*.
+   *"Which campaigns are blocked right now, and why?"* Rovo chat is **not
+   available on the Jira Free plan**; on a Free site the page still shows the
+   recorded analysis. → *Check the agent and tools*.
 4. **Run a hand-off.** Open **Marketing → New campaign** and choose
    **Create & request budget**. Then grant a second licensed account the
    Finance role and approve from that account — the requester cannot approve
@@ -43,9 +45,12 @@ at the detailed section that explains what to look for.
    transitions. Allow the app to finish provisioning before opening it.
 3. Open **Apps → BusinessHub**. Accept user consent if prompted. Select
    **Initialize as Jira administrator** once. This creates the installation's
-   first workspace revision and BusinessHub administrator. Reload and verify
-   the same workspace opens. If another workspace already exists, stop and
-   check the site and installation before proceeding.
+   first workspace revision and BusinessHub administrator. If the first attempt
+   shows an error immediately after installation, wait a few seconds and press
+   the button again: retrying is safe and does not create a second workspace or
+   a second administrator. Reload and verify the same workspace opens. If
+   another workspace already exists, stop and check the site and installation
+   before proceeding.
 4. In the empty workspace, go to **Settings → Workspace data → Load fictional
    demo data → Load demo data**. This is an intentional write. Never merge
    into an existing workspace for evaluation. On a fresh seed, expect
@@ -102,6 +107,13 @@ compare recorded analysis with **Open in Rovo** and select **BusinessHub AI**
 if prompted. Native chat requires Rovo on the site. Use a fresh chat or ask
 for a refresh after changes. Compare figures at the same revision; distinguish
 recorded facts, rule-based suggestions and model recommendations.
+
+Rovo chat is not available on the **Jira Free** plan, where it is reported as
+unavailable. This is a plan limitation, not an app fault. To evaluate chat, use
+a Standard, Premium or Enterprise site, or a Forge demo site
+(`forge site provision`, then `forge install --demo-site`). Without Rovo, the
+in-app **BusinessHub AI** page still shows the same recorded analysis, and the
+MCP tools below remain testable.
 
 | Action / MCP tool suffix | Example check |
 | --- | --- |

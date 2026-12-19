@@ -1,6 +1,22 @@
-import { requireThat } from './errors.js';
+import { requireThat, WorkspaceError } from './errors.js';
 
 const INTERVAL = 24;
+const SCHEMA_RETRIES = 2;
+const SCHEMA_BACKOFF_MS = 150;
+
+const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+/**
+ * True when the engine says the revision table is absent rather than empty.
+ *
+ * MySQL reports ER_NO_SUCH_TABLE (1146) with "… doesn't exist"; the SQLite
+ * double used by the tests says "no such table". Both spellings are matched so
+ * the healing path does not depend on one engine's wording.
+ */
+function schemaMissing(error) {
+  const text = `${error?.message ?? ''} ${error?.code ?? ''} ${error?.errno ?? ''}`;
+  return /no such table|unknown table|doesn'?t exist|does not exist|\b1146\b/i.test(text);
+}
 const MAX_BYTES = 600_000; // Leave room under Forge SQL's 1 MiB single request cap.
 const monetaryFields = {
   departments: ['budget', 'spent'], campaigns: ['budget', 'spend', 'revenue'],
@@ -63,10 +79,36 @@ function encodeFull(state, previous) {
   return result;
 }
 
-export function createRevisionRepository(sql) {
+export function createRevisionRepository(sql, { ensureSchema, pause = sleep } = {}) {
   const query = (text, ...args) => sql.prepare(text).bindParams(...args).execute();
   return {
+    /**
+     * Read the current revision, creating the schema first if this
+     * installation has never had it.
+     *
+     * `migrate()` runs from the initialise path and the hourly trigger, so on a
+     * brand-new installation the very first read would otherwise hit a table
+     * that does not exist yet and surface as a generic storage failure. The
+     * migration runner is idempotent, so healing here cannot duplicate a table
+     * or a row; `ensureSchema` is only consulted on the missing-table error, so
+     * ordinary reads pay nothing for it.
+     */
     async load() {
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          return await this.read();
+        } catch (error) {
+          if (!schemaMissing(error)) throw error;
+          if (!ensureSchema || attempt >= SCHEMA_RETRIES) {
+            throw new WorkspaceError('UNAVAILABLE',
+              'BusinessHub is finishing setup on this site. Please try again in a few seconds.');
+          }
+          await ensureSchema();
+          await pause(SCHEMA_BACKOFF_MS * (attempt + 1));
+        }
+      }
+    },
+    async read() {
       // A single statement gives a consistent view when another user commits.
       const { rows } = await sql.executeRaw(`SELECT revision, checkpoint, changes
         FROM bh_revision WHERE revision >=

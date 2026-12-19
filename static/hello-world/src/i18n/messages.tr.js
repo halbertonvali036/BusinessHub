@@ -59,6 +59,7 @@ export const TR_SERVER_MESSAGES = {
   'Assignee not found.': 'Atanacak kişi bulunamadı.',
   'BusinessHub could not complete that request. Try again from the BusinessHub AI page.': 'BusinessHub isteği tamamlayamadı. BusinessHub AI sayfasından tekrar deneyin.',
   'BusinessHub project not found.': 'BusinessHub projesi bulunamadı.',
+  'BusinessHub is finishing setup on this site. Please try again in a few seconds.': 'BusinessHub bu sitede kurulumu tamamlıyor. Lütfen birkaç saniye sonra tekrar deneyin.',
   'BusinessHub storage is not ready or temporarily unavailable.': 'BusinessHub depolaması hazır değil veya geçici olarak kullanılamıyor.',
   'BusinessHub task not found.': 'BusinessHub görevi bulunamadı.',
   'Campaign spend must stay within its approved budget.': 'Kampanya harcaması onaylanan bütçeyi aşamaz.',

@@ -75,6 +75,25 @@ test('locale changes format the same USD amount and preserve record text and unk
   }
 });
 
+test('transient setup and initialisation messages exist in English and Turkish', () => {
+  // These two are produced by backend JS rather than a scanned t() call site,
+  // so the catalogue sweep above cannot see them.
+  const english = [
+    'BusinessHub is finishing setup on this site. Please try again in a few seconds.',
+    'A Jira administrator must initialize BusinessHub first.',
+  ];
+  for (const source of english) {
+    assert.ok(Object.hasOwn(TR_SERVER_MESSAGES, source), `missing Turkish entry: ${source}`);
+    assert.notEqual(TR_SERVER_MESSAGES[source], source, source);
+  }
+  try {
+    setLocale('tr');
+    assert.match(t(english[0]), /kurulumu tamamlıyor/);
+  } finally {
+    setLocale('en');
+  }
+});
+
 test('Turkish percent copy adds a sign only when the value arrives unformatted', () => {
   try {
     setLocale('tr');

@@ -9,8 +9,8 @@ deterministic business analytics and a grounded Rovo agent.
 
 Built by **Team Inception** for **Codegeist 2026 — Apps for Business Teams**.
 
-- **Current development version:** 4.20.0
-- **Forge production version:** 2.2.0 (same source, separate version history)
+- **Current development version:** 4.21.0
+- **Forge production version:** 2.3.0 (same source, separate version history)
 - **Platform:** Atlassian Forge, Jira Cloud
 - **Runtime:** Node.js 24.x Forge runtime, Custom UI frontend
 - **Data:** Forge SQL, one database per installation
@@ -517,11 +517,11 @@ Phase reports with evidence, test results and limitations:
 
 As of 19 December 2026 UTC.
 
-- **4.20.0** on the Jira development installation and **2.2.0** in the
-  production environment, from the same source. Both passed `forge lint`, and
-  production was confirmed eligible for Runs on Atlassian, with no major
-  version bump and no new scopes.
-- **126/126** automated tests and **1/1** built-frontend integration test cover
+- **4.21.0** on the Jira development installation and **2.3.0** in the
+  production environment, from the same source, both including the first-install
+  fix below. Both passed `forge lint` and both were confirmed eligible for Runs
+  on Atlassian, with no major version bump and no new scopes.
+- **130/130** automated tests and **1/1** built-frontend integration test cover
   role projections, command authorization, the cross-department hand-off, Jira
   doubles, UTC overdue rules, EN/TR copy and recovery from resolver failures —
   all local, against a simulated Bridge/Jira fixture rather than hosted Jira.
@@ -538,14 +538,22 @@ As of 19 December 2026 UTC.
   returned to **Disabled**.
 - **Live Rovo:** Forge logs show all eleven agent actions succeeding in hosted
   chat sessions, and the preview action returns no confirmation code.
+- **Fresh installation verified live:** production 2.2.0 was installed with the
+  signed link on a separate Jira Cloud site on the Free plan. Administrator
+  initialisation and the demo data load both succeeded (35 employees,
+  10 campaigns, 10 projects visible). The first initialisation attempt showed a
+  transient error and the second succeeded; retrying was safe and created no
+  second workspace. **Fixed in 4.21.0 and production 2.3.0** — a brand-new
+  installation now creates its schema on the first read, so the setup screen
+  appears directly instead of a storage error. The fresh-site evidence above was
+  recorded on 2.2.0, before that fix.
 - **Fixed in 4.20.0:** the Turkish percentage caption no longer prints a double
   percent sign, and roles that may not see campaign money now read
   "budget restricted" instead of a zero budget.
-- **Not yet verified live:** a fresh installation on a separate Jira site.
 - **Not yet verified live:** the full Marketing → Finance → HR → Operations →
   Jira write flow.
 - **Not yet verified live:** real Jira issue creation and transition.
-  These three are covered by the automated tests above; see
+  These two are covered by the automated tests above; see
   [Release checks](RELEASE-CHECKS.md) for the full distinction between local
   and hosted evidence.
 - Not published to the Atlassian Marketplace. Teamwork Graph is not integrated;

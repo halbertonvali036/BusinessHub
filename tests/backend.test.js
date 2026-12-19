@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { identity } from '../src/backend/access.js';
+import { createRevisionRepository } from '../src/backend/repository.js';
 import { storage } from './support/sqlite.js';
 
 const admin = 'trusted-admin';
@@ -237,4 +238,66 @@ test('recruitment and CRM CRUD preserve linked records', async () => {
     const deleted = await send(service, sales, { type: 'DELETE_CUSTOMER', customerId });
     assert.equal(deleted.workspace.leads[0].customerId, undefined);
   } finally { db.close(); }
+});
+
+test('a first read on a new installation creates the schema instead of failing', async () => {
+  // Reproduces the fresh-site defect: migrate() runs from initialise and the
+  // hourly trigger, so without healing the very first read hits a table that
+  // does not exist and surfaces as a generic storage failure.
+  const store = storage(':memory:', { migrated: false });
+  try {
+    await assert.rejects(store.repo.read(), /no such table/i,
+      'the fixture must start without the revision table');
+
+    // The healed read reports an uninitialised workspace, which is the state
+    // the setup screen expects, rather than an unexplained storage error.
+    await assert.rejects(store.service.load(admin), { code: 'NOT_INITIALIZED' });
+    assert.equal(await store.repo.read(), null, 'the schema now exists and is empty');
+
+    const session = await setup(store.service);
+    assert.equal(session.revision, 1);
+    assert.equal(session.role, 'admin');
+  } finally { store.db.close(); }
+});
+
+test('an unhealable missing schema reports a transient setup message, not a raw error', async () => {
+  const store = storage(':memory:', { migrated: false });
+  try {
+    // No ensureSchema: the bounded retry is exhausted immediately.
+    const bare = createRevisionRepository(store.sql);
+    await assert.rejects(bare.load(), (error) => {
+      assert.equal(error.code, 'UNAVAILABLE');
+      assert.match(error.message, /finishing setup on this site/);
+      return true;
+    });
+  } finally { store.db.close(); }
+});
+
+test('repeated and concurrent initialise calls never duplicate the workspace or administrator', async () => {
+  const store = storage();
+  try {
+    const first = await setup(store.service);
+    assert.equal(first.revision, 1);
+
+    // A second press of the setup button, and two presses racing each other,
+    // must all return the same revision 1 workspace with one administrator.
+    const again = await setup(store.service);
+    assert.equal(again.revision, 1);
+    const raced = await Promise.all([setup(store.service), setup(store.service)]);
+    assert.deepEqual(raced.map((item) => item.revision), [1, 1]);
+
+    const entry = await store.repo.load();
+    const members = Object.values(entry.state.members);
+    assert.equal(entry.revision, 1);
+    assert.deepEqual(members, [{ account: admin, role: 'admin' }]);
+    assert.equal(members.filter((item) => item.role === 'admin').length, 1);
+
+    // A different Jira administrator pressing setup on an existing workspace is
+    // refused rather than silently granted a second administrator membership.
+    await assert.rejects(store.service.bootstrap('second-jira-admin', async () => true),
+      { code: 'NO_ACCESS' });
+    const after = await store.repo.load();
+    assert.equal(after.revision, 1);
+    assert.deepEqual(Object.values(after.state.members), [{ account: admin, role: 'admin' }]);
+  } finally { store.db.close(); }
 });

@@ -18,7 +18,10 @@ import { createIntelligenceQuota } from './backend/intelligence/quota.js';
 import { createRiskMonitor } from './backend/risk-monitor.js';
 
 const resolver = new Resolver();
-const repository = createRevisionRepository(sql);
+// A fresh installation has no tables until migrate() runs, and migrate() runs
+// from initialise and the hourly trigger. Passing it here lets the first read on
+// a new site create the schema instead of reporting a storage failure.
+const repository = createRevisionRepository(sql, { ensureSchema: migrate });
 const monitorRisks = createRiskMonitor(repository);
 const directory = createDirectory((path, options) => api.asUser().requestJira(path, options));
 const service = createWorkspaceService(repository, { eligibleUser: directory.eligibleUser });

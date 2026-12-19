@@ -6,7 +6,12 @@ import { createConfirmationStore } from '../../src/backend/agent/confirmation.js
 
 // Run actual parameterized statements and uniqueness constraints. SQLite
 // requires an index statement separate from MySQL's inline index declaration.
-export function storage(file = ':memory:') {
+/**
+ * @param {string} file
+ * @param {{ migrated?: boolean }} [options] `migrated: false` leaves the
+ *   database empty so the first-read-on-a-new-installation path can be tested.
+ */
+export function storage(file = ':memory:', { migrated = true } = {}) {
   const db = new DatabaseSync(file);
   const migrate = () => {
     db.exec(revisionTable.replace(/,\n  INDEX \w+ \(\w+, revision\)/g, ''));
@@ -16,7 +21,7 @@ export function storage(file = ':memory:') {
     db.exec('CREATE INDEX IF NOT EXISTS bh_confirmation_expiry ON bh_agent_confirmation(expires_at)');
     db.exec(intelligenceQuotaTable);
   };
-  migrate();
+  if (migrated) migrate();
   function execute(statement, args = []) {
     // SQLite's equivalent atomic upsert for the MySQL fixed-window quota.
     if (statement.includes('ON DUPLICATE KEY UPDATE')) {
@@ -34,7 +39,11 @@ export function storage(file = ':memory:') {
     executeRaw: async (statement) => execute(statement),
     prepare: (statement) => ({ bindParams: (...args) => ({ execute: async () => execute(statement, args) }) }),
   };
-  const repo = createRevisionRepository(sql);
+  // Mirror production wiring: a read heals a missing schema. Backoff is
+  // removed so the retry path does not slow the suite down.
+  const repo = createRevisionRepository(sql, {
+    ensureSchema: async () => migrate(), pause: async () => {},
+  });
   return {
     db, migrate, repo, sql,
     // Fixtures stand in for Jira's active Atlassian directory users.
